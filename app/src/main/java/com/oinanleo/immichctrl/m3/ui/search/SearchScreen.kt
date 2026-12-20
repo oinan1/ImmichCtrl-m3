@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -111,6 +114,14 @@ fun SearchScreen() {
     // 官方 SearchBar：输入由 TextFieldState 管理，回车自动触发 onSearch
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
+    // 展开后主动请求输入框焦点，让键盘跟手弹出
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(searchBarState.isExpanded) {
+        if (searchBarState.isExpanded) {
+            delay(100)
+            searchFocus.requestFocus()
+        }
+    }
 
     fun submit(q: String) {
         query = q.trim()
@@ -128,6 +139,7 @@ fun SearchScreen() {
                         SearchBarDefaults.InputField(
                             textFieldState = textFieldState,
                             searchBarState = searchBarState,
+                            modifier = Modifier.focusRequester(searchFocus),
                             onSearch = { q -> submit(q) },
                             placeholder = {
                                 Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
