@@ -55,6 +55,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -172,6 +173,13 @@ fun PeopleScreen() {
             isRefreshing = people.refreshing,
             onRefresh = { people.reload(silent = true) },
             state = refreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = refreshState,
+                    isRefreshing = people.refreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            },
             threshold = 32.dp,
             modifier = Modifier.fillMaxSize(),
         ) {

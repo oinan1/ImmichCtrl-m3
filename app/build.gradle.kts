@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "com.oinanleo.immichctrl.m3"
-        minSdk = 35
+        minSdk = 26
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
         versionCode = 65

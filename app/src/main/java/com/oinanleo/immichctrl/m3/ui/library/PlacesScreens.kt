@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,6 +118,13 @@ fun PlacesScreen() {
             isRefreshing = places.refreshing,
             onRefresh = { places.reload(silent = true) },
             state = refreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = refreshState,
+                    isRefreshing = places.refreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            },
             threshold = 32.dp,
             modifier = Modifier.fillMaxSize(),
         ) {

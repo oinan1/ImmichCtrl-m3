@@ -389,7 +389,10 @@ fun AssetGrid(
     val refreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = source.refreshing,
-        onRefresh = { source.pullRefresh() },
+        onRefresh = {
+            android.util.Log.w("PTR", "onRefresh fired for ${source.key}")
+            source.pullRefresh()
+        },
         state = refreshState,
         threshold = 32.dp,
         modifier = modifier.fillMaxSize(),
@@ -494,14 +497,6 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier),
             size = if (cols <= 2) "preview" else "thumbnail",
         )
-        if (!selecting && indicator && cols <= 5 && (a.isLocalOnly || a.onDevice)) {
-            Icon(
-                if (a.isLocalOnly) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone,
-                if (a.isLocalOnly) stringResource(R.string.only_on_this_phone) else stringResource(R.string.backed_up_from_this_phone),
-                Modifier.align(Alignment.TopStart).padding(5.dp).size(15.dp),
-                tint = Color.White,
-            )
-        }
         if (!selecting && (a.isVideo || a.stackCount > 1 || (a.livePhotoVideoId != null && cols <= 4))) {
             Row(Modifier.align(Alignment.TopEnd).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (a.isVideo) {

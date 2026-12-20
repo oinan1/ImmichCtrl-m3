@@ -424,7 +424,7 @@ private fun PhoneNavHost(navController: NavHostController) {
 ) { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
-            LocalAlbumScreen(r.bucketId, r.name)
+            Page { LocalAlbumScreen(r.bucketId, r.name) }
         }
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
@@ -435,11 +435,17 @@ private fun PhoneNavHost(navController: NavHostController) {
             val r = it.toRoute<TrimRoute>()
             DarkScreen { com.oinanleo.immichctrl.m3.ui.viewer.TrimScreen(r.assetId, r.localUri, r.name, r.takenMs) }
         }
-        composable<SettingsRoute> { SettingsScreen() }
+        composable<SettingsRoute> { Page { SettingsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
     }
+}
+
+/** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。 */
+@Composable
+private fun Page(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
 }
 
 @Composable
@@ -449,8 +455,8 @@ private fun AppNavHost(navController: NavHostController) {
         startDestination = PhotosRoute,
         modifier = Modifier,
         enterTransition = { slideInHorizontally { it } },
-        exitTransition = { slideOutHorizontally { -it / 2 } + scaleOut(targetScale = 0.7f) + fadeOut() },
-        popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
+        exitTransition = { slideOutHorizontally { -it } },
+        popEnterTransition = { slideInHorizontally { -it } },
         popExitTransition = { slideOutHorizontally { it } },
     ) {
         composable<PhotosRoute>(
@@ -458,20 +464,20 @@ private fun AppNavHost(navController: NavHostController) {
         exitTransition = { fadeOut(tween(150)) },
         popEnterTransition = { fadeIn(tween(150)) },
         popExitTransition = { fadeOut(tween(150)) },
-) { PhotosScreen() }
+) { Page { PhotosScreen() } }
         composable<SearchRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
         popEnterTransition = { fadeIn(tween(150)) },
         popExitTransition = { fadeOut(tween(150)) },
-) { SearchScreen() }
+) { Page { SearchScreen() } }
         composable<LibraryRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
         popEnterTransition = { fadeIn(tween(150)) },
         popExitTransition = { fadeOut(tween(150)) },
-) { LibraryScreen() }
-        composable<YouRoute> { YouScreen() }
+) { Page { LibraryScreen() } }
+        composable<YouRoute> { Page { YouScreen() } }
 
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
@@ -482,39 +488,39 @@ private fun AppNavHost(navController: NavHostController) {
         exitTransition = { fadeOut(tween(150)) },
         popEnterTransition = { fadeIn(tween(150)) },
         popExitTransition = { fadeOut(tween(150)) },
-) { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) }
-        composable<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id) }
-        composable<PickAssetsRoute> { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) }
-        composable<PeopleRoute> { PeopleScreen() }
-        composable<PersonRoute> { PersonScreen(it.toRoute<PersonRoute>().id) }
-        composable<PlacesRoute> { PlacesScreen() }
-        composable<MapRoute> { MapScreen() }
-        composable<PlaceRoute> { PlaceScreen(it.toRoute<PlaceRoute>().city) }
-        composable<CollectionRoute> { CollectionScreen(it.toRoute<CollectionRoute>().kind) }
-        composable<LockedRoute> { LockedScreen() }
-        composable<SharedLinksRoute> { SharedLinksScreen() }
-        composable<PartnersRoute> { PartnersScreen() }
+) { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
+        composable<AlbumRoute> { Page { AlbumScreen(it.toRoute<AlbumRoute>().id) } }
+        composable<PickAssetsRoute> { Page { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) } }
+        composable<PeopleRoute> { Page { PeopleScreen() } }
+        composable<PersonRoute> { Page { PersonScreen(it.toRoute<PersonRoute>().id) } }
+        composable<PlacesRoute> { Page { PlacesScreen() } }
+        composable<MapRoute> { Page { MapScreen() } }
+        composable<PlaceRoute> { Page { PlaceScreen(it.toRoute<PlaceRoute>().city) } }
+        composable<CollectionRoute> { Page { CollectionScreen(it.toRoute<CollectionRoute>().kind) } }
+        composable<LockedRoute> { Page { LockedScreen() } }
+        composable<SharedLinksRoute> { Page { SharedLinksScreen() } }
+        composable<PartnersRoute> { Page { PartnersScreen() } }
         composable<PartnerRoute> {
             val r = it.toRoute<PartnerRoute>()
-            PartnerScreen(r.userId, r.name)
+            Page { PartnerScreen(r.userId, r.name) }
         }
-        composable<TagsRoute> { TagsScreen() }
+        composable<TagsRoute> { Page { TagsScreen() } }
         composable<TagRoute> {
             val r = it.toRoute<TagRoute>()
-            TagScreen(r.id, r.name)
+            Page { TagScreen(r.id, r.name) }
         }
-        composable<FoldersRoute> { FoldersScreen(it.toRoute<FoldersRoute>().path) }
+        composable<FoldersRoute> { Page { FoldersScreen(it.toRoute<FoldersRoute>().path) } }
         composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
-        composable<BackupRoute> { BackupScreen() }
+        composable<BackupRoute> { Page { BackupScreen() } }
         composable<SettingsRoute> { SettingsScreen() }
-        composable<AccountsRoute> { AccountsScreen() }
-        composable<AdminRoute> { AdminScreen() }
-        composable<LocalAlbumsRoute> { LocalAlbumsScreen() }
+        composable<AccountsRoute> { Page { AccountsScreen() } }
+        composable<AdminRoute> { Page { AdminScreen() } }
+        composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
             LocalAlbumScreen(r.bucketId, r.name)
         }
-        composable<FreeUpSpaceRoute> { FreeUpSpaceScreen() }
+        composable<FreeUpSpaceRoute> { Page { FreeUpSpaceScreen() } }
         composable<ExternalViewRoute> { DarkScreen { ExternalViewScreen() } }
         composable<EditorRoute> { DarkScreen { EditorScreen(it.toRoute<EditorRoute>().assetId) } }
         composable<TrimRoute> {
@@ -525,9 +531,9 @@ private fun AppNavHost(navController: NavHostController) {
             val r = it.toRoute<SlideshowRoute>()
             DarkScreen { SlideshowScreen(r.source, r.index) }
         }
-        composable<DuplicatesRoute> { DuplicatesScreen() }
-        composable<OfflineAlbumRoute> { OfflineAlbumScreen(it.toRoute<OfflineAlbumRoute>().albumId) }
-        composable<NetworkingRoute> { NetworkingScreen() }
+        composable<DuplicatesRoute> { Page { DuplicatesScreen() } }
+        composable<OfflineAlbumRoute> { Page { OfflineAlbumScreen(it.toRoute<OfflineAlbumRoute>().albumId) } }
+        composable<NetworkingRoute> { Page { NetworkingScreen() } }
         composable<SessionsRoute> { com.oinanleo.immichctrl.m3.ui.settings.SessionsScreen() }
         composable<ApiKeysRoute> { com.oinanleo.immichctrl.m3.ui.settings.ApiKeysScreen() }
         composable<NotificationsRoute> { com.oinanleo.immichctrl.m3.ui.settings.NotificationsScreen() }

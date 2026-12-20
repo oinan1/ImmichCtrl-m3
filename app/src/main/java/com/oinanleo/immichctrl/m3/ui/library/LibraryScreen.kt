@@ -155,6 +155,13 @@ fun LibraryScreen() {
         isRefreshing = partners.refreshing,
         onRefresh = { partners.reload(silent = true) },
         state = refreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = refreshState,
+                    isRefreshing = partners.refreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            },
         threshold = 32.dp,
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -242,6 +249,13 @@ fun AlbumsScreen(shared: Boolean) {
             isRefreshing = albums.refreshing,
             onRefresh = { albums.reload(silent = true) },
             state = refreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = refreshState,
+                    isRefreshing = albums.refreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            },
             threshold = 32.dp,
             modifier = Modifier.fillMaxSize(),
         ) {
