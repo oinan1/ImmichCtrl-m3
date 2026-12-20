@@ -363,10 +363,60 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 // Videos: the seekbar sits on its own glass bar above the island.
                 val vp = videoPlayer
                 if (a.isVideo && vp != null) {
-                    
+VideoControls(
+    vp,
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 4.dp),
+)
                     Spacer(Modifier.height(10.dp))
                 }
-                
+Row(
+    Modifier.glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(2.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    when {
+        readOnly -> {
+            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+        }
+        a.isLocalOnly -> {
+            if (c.sessions.active.value != null) IslandAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) }
+            IslandAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) }
+            if (a.isVideo && a.localUri != null) IslandAction(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) {
+                nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs))
+            }
+            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+            IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false }
+        }
+        isTrash -> {
+            IslandAction(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) }
+            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+            IslandAction(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true }
+        }
+        isLocked -> {
+            IslandAction(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)) }
+            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+            IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false }
+            IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
+        }
+        else -> {
+            IslandAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) }
+            if (mine) {
+                IslandAction(if (a.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (a.isFavorite) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) {
+                    c.setFavorite(listOf(a), !a.isFavorite)
+                }
+                if (a.isImage) IslandAction(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) }
+                else IslandAction(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) {
+                    nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs))
+                }
+            }
+            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+            if (mine) IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) {
+                if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false)
+            }
+            IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
+        }
+    }
+}
             }
         }
     }

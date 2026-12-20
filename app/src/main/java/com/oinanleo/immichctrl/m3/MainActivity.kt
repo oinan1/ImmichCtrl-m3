@@ -16,7 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.toArgb
-import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
+import com.oinanleo.immichctrl.m3.data.settings.ThemeChoice
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
@@ -72,14 +72,17 @@ class MainActivity : FragmentActivity() {
                     )
                 }
             }
-            // Ctrl / Signal follows the phone's dark theme: edge to edge over the app's background, with light bar
-            // icons in dark mode and dark icons in light mode.
-            val dark = isSystemInDarkTheme()
+            // 跟随应用主题：深色用浅色栏图标，浅色用深色栏图标。
+            val dark = when (settings.theme) {
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+                ThemeChoice.DARK, ThemeChoice.BLACK -> true
+                ThemeChoice.LIGHT -> false
+            }
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
                 else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                window.decorView.setBackgroundColor((if (dark) CtrlColors.Dark else CtrlColors.Light).background.toArgb())
+                window.decorView.setBackgroundColor((if (dark) Color.BLACK else Color.WHITE).toArgb())
                 onDispose { }
             }
             ImmichCtrlTheme(settings.theme, settings.dynamicColor) {

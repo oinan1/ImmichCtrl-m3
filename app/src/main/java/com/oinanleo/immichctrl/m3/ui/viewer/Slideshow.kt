@@ -180,7 +180,25 @@ fun SlideshowScreen(sourceKey: String, startIndex: Int) {
             }
         }
         AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-            
+Column(
+    Modifier.navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(12.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { nav.back() }) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
+        IconButton(onClick = ::prev) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.previous)) }
+        IconButton(onClick = { playing = !playing }) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) stringResource(R.string.pause) else stringResource(R.string.play)) }
+        IconButton(onClick = ::next) { Icon(Icons.Filled.SkipNext, stringResource(R.string.lock_next)) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(3, 5, 10, 20).forEach { s ->
+            FilterChip(settings.slideSeconds == s, onClick = { scope.launch { c.settings.update { it.copy(slideSeconds = s) } } }, label = { Text(stringResource(R.string.seconds_short, s)) })
+        }
+        FilterChip(settings.slideShuffle, onClick = { scope.launch { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } } }, label = { Text(stringResource(R.string.shuffle)) }, leadingIcon = { Icon(Icons.Outlined.Shuffle, null) })
+        FilterChip(settings.slideLoop, onClick = { scope.launch { c.settings.update { it.copy(slideLoop = !it.slideLoop) } } }, label = { Text(stringResource(R.string.loop)) }, leadingIcon = { Icon(Icons.Outlined.Repeat, null) })
+    }
+    Text(stringResource(R.string.of, pos + 1, order.size), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+}
         }
     }
 }
@@ -289,7 +307,12 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
             }
         }
         asset?.let { a ->
-            
+Row(
+    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
+) {
+    IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) stringResource(R.string.play) else stringResource(R.string.pause)) }
+    IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
+}
         }
     }
     shareFlow.Dialog()
@@ -330,7 +353,21 @@ fun ExternalViewScreen() {
             }
         }
         IconButton(onClick = ::close, modifier = Modifier.statusBarsPadding().padding(4.dp)) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White) }
-        
+Row(
+    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (asset.isVideo) 72.dp else 20.dp)
+        .glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(2.dp),
+) {
+    if (!c.settings.settings.value.readOnly) {
+        IconButton(onClick = { (context as? MainActivity)?.uploadShared(listOf(uri)); close() }) { Icon(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) }
+        IconButton(onClick = { pickAlbum = true }) { Icon(Icons.Outlined.LibraryAdd, stringResource(R.string.upload_to_an_album)) }
+    }
+    IconButton(onClick = {
+        val send = Intent(Intent.ACTION_SEND).setType(mime.ifBlank { "*/*" }).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        com.oinanleo.immichctrl.m3.data.security.expectAppReturn(context)
+        context.startActivity(Intent.createChooser(send, null))
+    }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
+}
     }
     if (pickAlbum) {
         AlbumPickerSheet(onDismiss = { pickAlbum = false }) { id, name ->
