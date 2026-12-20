@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.data.api.explore
@@ -116,8 +118,9 @@ fun SearchScreen() {
     val textFieldState = rememberTextFieldState()
     // 展开后主动请求输入框焦点，让键盘跟手弹出
     val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(searchBarState.isExpanded) {
-        if (searchBarState.isExpanded) {
+    val searchExpanded by remember { derivedStateOf { searchBarState.progress > 0.5f } }
+    LaunchedEffect(searchExpanded) {
+        if (searchExpanded) {
             delay(100)
             searchFocus.requestFocus()
         }
