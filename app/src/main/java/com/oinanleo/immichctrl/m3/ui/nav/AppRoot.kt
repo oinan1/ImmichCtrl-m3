@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -344,7 +343,7 @@ private fun PhoneLayout(
                         .zIndex(1f),
                     expanded = true,
                     content = {
-                        AppBarRow {
+                        Row(Modifier.fillMaxWidth()) {
                             tabs.forEachIndexed { i, top ->
                                 val selected = i == selectedIndex
                                 NavigationBarItem(
