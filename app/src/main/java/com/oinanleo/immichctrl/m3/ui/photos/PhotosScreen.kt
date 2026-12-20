@@ -195,7 +195,9 @@ fun PhotosScreen() {
                         // 长按头像进入/退出只读模式
                         CtrlAvatarButton(
                             stringResource(R.string.you),
-                            onClick = { if (!settings.readOnly) nav.navigate(YouRoute) },
+                            onClick = {
+                                if (settings.readOnly) toggleReadOnly = true else nav.navigate(YouRoute)
+                            },
                             onLongClick = { toggleReadOnly = true },
                         ) { ProfileAvatar(acc.userId, acc.name) }
                     }
