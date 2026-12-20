@@ -1,4 +1,6 @@
 package com.oinanleo.immichctrl.m3.ui.library
+import androidx.compose.animation.core.LinearOutSlowInEasing
+
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 
