@@ -442,10 +442,12 @@ private fun PhoneNavHost(navController: NavHostController) {
     }
 }
 
-/** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。 */
+/** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。 */
 @Composable
 private fun Page(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+    val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
+    val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
+    Box(Modifier.fillMaxSize().background(bg)) { content() }
 }
 
 @Composable
