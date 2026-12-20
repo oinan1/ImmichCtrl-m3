@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.search
 
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSwitch
@@ -192,24 +194,28 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
                     selected = f.favorites,
                     onClick = { f = f.copy(favorites = !f.favorites) },
                     label = { Text(stringResource(R.string.only_favourites)) },
+                    shapes = FilterChipDefaults.shapes(),
                     leadingIcon = if (f.favorites) CheckIcon else null,
                 )
                 FilterChip(
                     selected = f.includeArchived,
                     onClick = { f = f.copy(includeArchived = !f.includeArchived) },
                     label = { Text(stringResource(R.string.include_archived)) },
+                    shapes = FilterChipDefaults.shapes(),
                     leadingIcon = if (f.includeArchived) CheckIcon else null,
                 )
                 FilterChip(
                     selected = f.notInAlbum,
                     onClick = { f = f.copy(notInAlbum = !f.notInAlbum) },
                     label = { Text(stringResource(R.string.only_photos_not_in_any_album)) },
+                    shapes = FilterChipDefaults.shapes(),
                     leadingIcon = if (f.notInAlbum) CheckIcon else null,
                 )
                 FilterChip(
                     selected = f.oldestFirst,
                     onClick = { f = f.copy(oldestFirst = !f.oldestFirst) },
                     label = { Text(stringResource(R.string.oldest_first_not_for_smart_search)) },
+                    shapes = FilterChipDefaults.shapes(),
                     leadingIcon = if (f.oldestFirst) CheckIcon else null,
                 )
             }

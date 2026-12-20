@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.library
 import androidx.compose.animation.core.LinearOutSlowInEasing
 
@@ -68,6 +70,12 @@ import com.oinanleo.immichctrl.m3.ui.nav.DuplicatesRoute
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAlbumsRoute
 import com.oinanleo.immichctrl.m3.ui.nav.OfflineAlbumRoute
 import kotlinx.coroutines.launch
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -162,17 +170,11 @@ fun LibraryScreen() {
         state = refreshState,
         modifier = Modifier.fillMaxSize(),
         indicator = {
-            val scaleFraction =
-                if (albums.refreshing) 1f
-                else LinearOutSlowInEasing.transform(refreshState.distanceFraction).coerceIn(0f, 1f)
-            Box(
-                Modifier.align(Alignment.TopCenter).graphicsLayer {
-                    scaleX = scaleFraction
-                    scaleY = scaleFraction
-                },
-            ) {
-                com.oinanleo.immichctrl.m3.ui.components.LoadingIndicator()
-            }
+            PullToRefreshDefaults.LoadingIndicator(
+                state = refreshState,
+                isRefreshing = albums.refreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         },
     ) {
         LazyVerticalGrid(
@@ -245,8 +247,22 @@ fun LibraryScreen() {
                         Text(stringResource(R.string.albums), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         albums.value?.let { Text("${it.size}", style = CtrlType.Mono, color = CtrlColors.Muted, modifier = Modifier.padding(end = 4.dp)) }
                         IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
-                        IconButton(onClick = { scope.launch { c.settings.update { it.copy(albumGrid = !it.albumGrid) } } }) {
-                            Icon(if (settings.albumGrid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, if (settings.albumGrid) stringResource(R.string.list) else stringResource(R.string.grid))
+                        // 照官方 SingleSelectConnectedButtonGroupSample：相连按钮组，网格/列表单选，选中用实心图标
+                        ToggleButton(
+                            checked = settings.albumGrid,
+                            onCheckedChange = { scope.launch { c.settings.update { it.copy(albumGrid = true) } } },
+                            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        ) {
+                            Icon(if (settings.albumGrid) Icons.Filled.GridView else Icons.Outlined.GridView, stringResource(R.string.grid))
+                        }
+                        ToggleButton(
+                            checked = !settings.albumGrid,
+                            onCheckedChange = { scope.launch { c.settings.update { it.copy(albumGrid = false) } } },
+                            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        ) {
+                            Icon(if (!settings.albumGrid) Icons.AutoMirrored.Filled.ViewList else Icons.AutoMirrored.Outlined.ViewList, stringResource(R.string.list))
                         }
                         if (!settings.readOnly) IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.new_album)) }
                     }

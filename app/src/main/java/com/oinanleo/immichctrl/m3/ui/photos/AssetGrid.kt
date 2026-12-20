@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.photos
 
 import androidx.compose.animation.AnimatedVisibility
@@ -381,17 +383,11 @@ fun AssetGrid(
         state = refreshState,
         modifier = modifier.fillMaxSize(),
         indicator = {
-            val scaleFraction =
-                if (source.refreshing) 1f
-                else LinearOutSlowInEasing.transform(refreshState.distanceFraction).coerceIn(0f, 1f)
-            Box(
-                Modifier.align(Alignment.TopCenter).graphicsLayer {
-                    scaleX = scaleFraction
-                    scaleY = scaleFraction
-                },
-            ) {
-                com.oinanleo.immichctrl.m3.ui.components.LoadingIndicator()
-            }
+            PullToRefreshDefaults.LoadingIndicator(
+                state = refreshState,
+                isRefreshing = source.refreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         },
     ) {
         content()

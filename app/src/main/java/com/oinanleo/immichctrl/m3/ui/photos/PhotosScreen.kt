@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -108,10 +109,11 @@ fun PhotosScreen() {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
-    SourceGrid(
-        source = source,
+    Box(Modifier.fillMaxSize()) {
+        SourceGrid(
+            source = source,
         context = SelectionContext.TIMELINE,
-        topPadding = top,
+        topPadding = top + 56.dp,
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
         scrollerTopInset = 64.dp,
         empty = {
@@ -126,51 +128,8 @@ fun PhotosScreen() {
         header = {
             item(key = "photos-header") {
                 Column {
-                    Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 4.dp)) {
-                        CtrlTopBar(trailing = {
-                            if (settings.readOnly) {
-                                Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
-                            } else {
-                                val backupLabel = when {
-                                    backingUp -> stringResource(R.string.backing_up)
-                                    settings.backupEnabled -> stringResource(R.string.backup_is_on)
-                                    else -> stringResource(R.string.backup_is_off)
-                                }
-                                CtrlSquareButton(
-                                    when {
-                                        backingUp -> Icons.Outlined.CloudUpload
-                                        settings.backupEnabled -> Icons.Outlined.CloudDone
-                                        else -> Icons.Outlined.CloudOff
-                                    },
-                                    backupLabel,
-                                    onClick = { nav.navigate(BackupRoute) },
-                                    tint = if (settings.backupEnabled || backingUp) CtrlColors.AccentText else CtrlColors.Muted,
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (backingUp) CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack, strokeWidth = 2.dp)
-                                        Icon(
-                                            when {
-                                                backingUp -> Icons.Outlined.CloudUpload
-                                                settings.backupEnabled -> Icons.Outlined.CloudDone
-                                                else -> Icons.Outlined.CloudOff
-                                            },
-                                            null,
-                                            Modifier.size(if (backingUp) 14.dp else 20.dp),
-                                            tint = if (settings.backupEnabled || backingUp) CtrlColors.AccentText else CtrlColors.Muted,
-                                        )
-                                    }
-                                }
-                            }
-                            if (acc != null) {
-                                // Long-press the avatar for read-only mode (handy before handing the phone to a child).
-                                CtrlAvatarButton(
-                                    stringResource(R.string.you),
-                                    onClick = { if (!settings.readOnly) nav.navigate(YouRoute) },
-                                    onLongClick = { toggleReadOnly = true },
-                                ) { ProfileAvatar(acc.userId, acc.name) }
-                            }
-                        })
-                        Spacer(Modifier.height(18.dp))
+                    Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 4.dp, bottom = 4.dp)) {
+)
                         CtrlLabel(
                             if (settings.readOnly) stringResource(R.string.read_only_mode)
                             else if (backingUp) stringResource(R.string.backing_up)
@@ -193,6 +152,62 @@ fun PhotosScreen() {
             }
         },
     )
+
+        // 顶部固定悬浮条：备份与头像按钮一直浮着，带实体背景
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+                .statusBarsPadding(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
+                CtrlTopBar(trailing = {
+                    if (settings.readOnly) {
+                        Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
+                    } else {
+                        val backupLabel = when {
+                            backingUp -> stringResource(R.string.backing_up)
+                            settings.backupEnabled -> stringResource(R.string.backup_is_on)
+                            else -> stringResource(R.string.backup_is_off)
+                        }
+                        CtrlSquareButton(
+                            when {
+                                backingUp -> Icons.Outlined.CloudUpload
+                                settings.backupEnabled -> Icons.Outlined.CloudDone
+                                else -> Icons.Outlined.CloudOff
+                            },
+                            backupLabel,
+                            onClick = { nav.navigate(BackupRoute) },
+                            tint = if (settings.backupEnabled || backingUp) CtrlColors.AccentText else CtrlColors.Muted,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (backingUp) CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack, strokeWidth = 2.dp)
+                                Icon(
+                                    when {
+                                        backingUp -> Icons.Outlined.CloudUpload
+                                        settings.backupEnabled -> Icons.Outlined.CloudDone
+                                        else -> Icons.Outlined.CloudOff
+                                    },
+                                    null,
+                                    Modifier.size(if (backingUp) 14.dp else 20.dp),
+                                    tint = if (settings.backupEnabled || backingUp) CtrlColors.AccentText else CtrlColors.Muted,
+                                )
+                            }
+                        }
+                    }
+                    if (acc != null) {
+                        // 长按头像进入/退出只读模式
+                        CtrlAvatarButton(
+                            stringResource(R.string.you),
+                            onClick = { if (!settings.readOnly) nav.navigate(YouRoute) },
+                            onLongClick = { toggleReadOnly = true },
+                        ) { ProfileAvatar(acc.userId, acc.name) }
+                    }
+                })
+            }
+        }
+    }
 
     if (toggleReadOnly) {
         ReadOnlyDialog(settings.readOnly, onDismiss = { toggleReadOnly = false })

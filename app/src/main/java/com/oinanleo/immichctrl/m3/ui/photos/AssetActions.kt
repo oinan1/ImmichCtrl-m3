@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -357,11 +358,15 @@ fun SelectionBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-            .glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Button)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = ::done) { Icon(Icons.Filled.Close, stringResource(R.string.clear_selection)) }
             Text(
                 stringResource(R.string.selected_2, selection.size),
@@ -379,17 +384,21 @@ fun SelectionBar(
                     BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
                 }
                 else -> {
-                    if (anyLocal) BarAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(assets); done() }
+                    // 官方式底部条：只留 分享 / 添加到相册 / 删除 三个直接动作，
+                    // 上传、收藏等收进右侧强调色圆形「更多」按钮的弹层里
                     BarAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, assets) }
-                    if (anyRemote) {
-                        val allFav = assets.all { it.isFavorite }
-                        BarAction(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (allFav) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) {
-                            c.setFavorite(assets, !allFav); done()
-                        }
-                    }
-                    BarAction(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true }
+                    if (anyRemote) BarAction(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true }
                     BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
-                    if (anyRemote || anyOnPhone) IconButton(onClick = { more = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                    if (anyRemote || anyOnPhone) {
+                        Spacer(Modifier.width(4.dp))
+                        FilledIconButton(
+                            onClick = { more = true },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                    }
                 }
             }
         }
@@ -407,6 +416,16 @@ fun SelectionBar(
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(stringResource(R.string.count_selected, countLabel(assets.size, R.plurals.count_items)))
                 fun act(block: () -> Unit) { block(); more = false; done() }
+                if (anyLocal) {
+                    ActionItem(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { act { c.upload(assets) } }
+                }
+                if (anyRemote) {
+                    val allFav = assets.all { it.isFavorite }
+                    ActionItem(
+                        if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        if (allFav) stringResource(R.string.unfavourite) else stringResource(R.string.favourite),
+                    ) { act { c.setFavorite(assets, !allFav) } }
+                }
                 if (anyRemote) {
                     if (context == SelectionContext.ARCHIVE) {
                         ActionItem(Icons.Outlined.Unarchive, stringResource(R.string.unarchive)) { act { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)) } }
