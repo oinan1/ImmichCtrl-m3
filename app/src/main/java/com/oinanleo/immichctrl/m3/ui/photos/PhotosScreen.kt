@@ -111,7 +111,26 @@ fun PhotosScreen() {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            // 诊断探针：主页下拉手势是否到达本层
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var logged = false
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (ch.pressed && !logged && (ch.position - down.position).getDistance() > 150f) {
+                            logged = true
+                            android.util.Log.w("PTR", "root drag downY=${down.position.y} curY=${ch.position.y}")
+                        }
+                        if (!ch.pressed) break
+                    }
+                }
+            },
+    ) {
         SourceGrid(
             source = source,
         context = SelectionContext.TIMELINE,

@@ -2,6 +2,8 @@
 
 package com.oinanleo.immichctrl.m3.ui.photos
 
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -505,8 +507,17 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
-    // 选中时照片变圆形（带过渡动画），中央打一个主题色底的勾
+    // 选中时照片变圆形（带过渡动画）
     val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
+    // 打开照片的放大动画：网格缩略图与查看器共享边界
+    val animatedScope = LocalAnimatedScope.current
+    val sharedModifier =
+        if (animatedScope != null && !selecting) {
+            Modifier.sharedElement(
+                rememberSharedContentState(key = "asset:${a.id}"),
+                animatedVisibilityScope = animatedScope,
+            )
+        } else Modifier
     Box(Modifier.fillMaxSize().background(CtrlColors.Surface)) {
         AssetThumb(
             a,
@@ -514,7 +525,8 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 .fillMaxSize()
                 .scale(scale)
                 .clip(RoundedCornerShape(corner))
-                .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier),
+                .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier)
+                .then(sharedModifier),
             size = if (cols <= 2) "preview" else "thumbnail",
         )
         if (!selecting && (a.isVideo || a.stackCount > 1 || (a.livePhotoVideoId != null && cols <= 4))) {

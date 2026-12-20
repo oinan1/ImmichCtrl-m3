@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -262,6 +264,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     )
                 } else {
                     Box(Modifier.fillMaxSize()) {
+                        val animatedScope = LocalAnimatedScope.current
                         ZoomableImage(
                             asset = a,
                             loadOriginal = settings.loadOriginal,
@@ -269,6 +272,12 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onDismiss = { nav.back() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
+                            modifier = if (animatedScope != null) {
+                                Modifier.sharedElement(
+                                    rememberSharedContentState(key = "asset:${a.id}"),
+                                    animatedVisibilityScope = animatedScope,
+                                )
+                            } else Modifier,
                         )
                         val motion = a.livePhotoVideoId
                         if (motion != null && playLive && pager.settledPage == page) {
