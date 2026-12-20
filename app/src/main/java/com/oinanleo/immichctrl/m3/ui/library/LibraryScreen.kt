@@ -150,9 +150,17 @@ fun LibraryScreen() {
     val partnersWithMe = partners.value.orEmpty()
 
 
+    val refreshState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = partners.refreshing,
+        onRefresh = { partners.reload(silent = true) },
+        state = refreshState,
+        threshold = 32.dp,
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
+    }            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -229,6 +237,14 @@ fun AlbumsScreen(shared: Boolean) {
                 },
             )
         }
+        val refreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = albums.refreshing,
+            onRefresh = { albums.reload(silent = true) },
+            state = refreshState,
+            threshold = 32.dp,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         when (val s = albums.state) {
             is Load.Loading -> LoadingView()
             is Load.Err -> ErrorView(s.message) { albums.reload() }
@@ -241,7 +257,7 @@ fun AlbumsScreen(shared: Boolean) {
                 items(sortAlbums(s.value, settings.albumSort), key = { it.id }) { a -> AlbumCard(a) { nav.album(a.id) } }
             }
         }
-    }
+        }    }
 }
 
 private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {

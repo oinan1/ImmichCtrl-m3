@@ -391,7 +391,7 @@ fun AssetGrid(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
         state = refreshState,
-        threshold = 56.dp,
+        threshold = 32.dp,
         modifier = modifier.fillMaxSize(),
         indicator = {
             PullToRefreshDefaults.LoadingIndicator(
@@ -525,14 +525,6 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 Modifier.align(Alignment.BottomEnd).padding(5.dp).size(16.dp),
                 tint = Color.White,
             )
-        }
-        if (selecting && selected) {
-            Box(
-                Modifier.align(Alignment.Center).size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            }
         }
     }
 }

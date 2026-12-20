@@ -336,27 +336,10 @@ private fun PhoneLayout(
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { if (it.height > 0) overlayHeight = with(density) { it.height.toDp() } },
             ) {
-                // 照官方 OverflowingHorizontalFloatingToolbarSample：悬浮工具栏 + AppBarRow
-                HorizontalFloatingToolbar(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset(y = -FloatingToolbarDefaults.ScreenOffset)
-                        .zIndex(1f),
-                    expanded = true,
-                    content = {
-                        Row(Modifier.fillMaxWidth()) {
-                            tabs.forEachIndexed { i, top ->
-                                val selected = i == selectedIndex
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { onSelect(i) },
-                                    icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label, modifier = Modifier.size(22.dp)) },
-                                    label = { Text(top.item.label) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    },
+                com.oinanleo.immichctrl.m3.ui.components.CtrlBottomBar(
+                    items = tabs.map { it.item },
+                    selectedIndex = selectedIndex,
+                    onSelect = onSelect,
                 )
             }
         }

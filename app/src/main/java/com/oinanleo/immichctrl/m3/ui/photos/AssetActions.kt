@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +48,9 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -359,25 +364,19 @@ fun SelectionBar(
         }
     }
 
-    Column(
-        modifier
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Button)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+            .padding(horizontal = 12.dp)
+            .offset(y = -FloatingToolbarDefaults.ScreenOffset)
+            .zIndex(1f),
+        leadingContent = {
             IconButton(onClick = ::done) { Icon(Icons.Filled.Close, stringResource(R.string.clear_selection)) }
-            Text(
-                stringResource(R.string.selected_2, selection.size),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             when (context) {
                 SelectionContext.TRASH -> {
                     BarAction(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(assets); done() }
@@ -508,7 +507,14 @@ fun SelectionBar(
                 }
             }
         }
-    }
+        },
+        content = {
+            Text(
+                stringResource(R.string.selected_2, selection.size),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
+    )
 
     shareFlow.Dialog(onDone = ::done)
 

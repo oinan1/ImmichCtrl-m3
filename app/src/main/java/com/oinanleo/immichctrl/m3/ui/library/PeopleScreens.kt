@@ -54,6 +54,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -165,6 +167,14 @@ fun PeopleScreen() {
                 IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, stringResource(R.string.people_select)) }
             }
         }
+        val refreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = people.refreshing,
+            onRefresh = { people.reload(silent = true) },
+            state = refreshState,
+            threshold = 32.dp,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         when (val s = people.state) {
             is Load.Loading -> LoadingView()
             is Load.Err -> ErrorView(s.message) { people.reload() }
@@ -262,7 +272,7 @@ fun PeopleScreen() {
                 }
             }
         }
-    }
+        }    }
 
     if (mergingPicked) {
         val chosen = all.filter { it.id in picked }

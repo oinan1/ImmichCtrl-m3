@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.time.LocalDate
@@ -179,7 +180,8 @@ class TimelineSource(
         refreshing = true
         scope.launch {
             try {
-                engine.syncNow()
+                // 最多等 3 秒同步；卡住也照样拉服务器刷新
+                withTimeoutOrNull(3000) { engine.syncNow() }
             } finally {
                 refresh(silent = true)
             }
