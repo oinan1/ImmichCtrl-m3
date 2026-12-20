@@ -3,6 +3,8 @@ package com.oinanleo.immichctrl.m3.ui.photos
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -437,15 +439,17 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
 
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
-    val scale by animateFloatAsState(if (selected) 0.86f else 1f, label = "sel-scale")
-    Box(Modifier.fillMaxSize().clip(CtrlShapes.Tile)) {
+    val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
+    Box(Modifier.fillMaxSize().background(CtrlColors.Surface)) {
         AssetThumb(
             a,
-            Modifier.fillMaxSize().scale(scale).clip(if (selected) RoundedCornerShape(10.dp) else CtrlShapes.Tile)
-                .then(if (selected) Modifier.border(2.dp, CtrlColors.Accent, RoundedCornerShape(10.dp)) else Modifier),
+            Modifier
+                .fillMaxSize()
+                .scale(scale)
+                .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier),
             size = if (cols <= 2) "preview" else "thumbnail",
         )
-        if (indicator && !selecting && cols <= 5 && (a.isLocalOnly || a.onDevice)) {
+        if (!selecting && indicator && cols <= 5 && (a.isLocalOnly || a.onDevice)) {
             Icon(
                 if (a.isLocalOnly) Icons.Outlined.CloudOff else Icons.Outlined.CloudDone,
                 if (a.isLocalOnly) stringResource(R.string.only_on_this_phone) else stringResource(R.string.backed_up_from_this_phone),
@@ -453,33 +457,37 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 tint = Color.White,
             )
         }
-        if (a.isVideo) {
+        if (!selecting && a.isVideo) {
             Badge(a.durationMs?.let { formatClock(it) } ?: "", Modifier.align(Alignment.TopEnd).padding(5.dp), icon = Icons.Filled.PlayArrow)
-        } else if (a.livePhotoVideoId != null && cols <= 4) {
+        } else if (!selecting && a.livePhotoVideoId != null && cols <= 4) {
             Icon(Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp), tint = Color.White)
         }
-        if (a.stackCount > 1 && cols <= 5) {
+        if (!selecting && a.stackCount > 1 && cols <= 5) {
             Badge(a.stackCount.toString(), Modifier.align(Alignment.BottomEnd).padding(5.dp), icon = Icons.Outlined.Collections)
         }
-        if (a.isFavorite && cols <= 5) {
+        if (!selecting && a.isFavorite && cols <= 5) {
             Icon(Icons.Filled.Favorite, stringResource(R.string.favourite), Modifier.align(Alignment.BottomStart).padding(5.dp).size(16.dp), tint = Color.White)
         }
         if (selecting) {
-            Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { SelectMark(selected) }
+            Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { SelectMark(selected) }
         }
     }
 }
 
+
 @Composable
 fun SelectMark(selected: Boolean) {
     if (selected) {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(CtrlColors.Accent), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(16.dp), tint = CtrlColors.OnAccent)
+        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(16.dp), tint = Color.White)
         }
     } else {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, RoundedCornerShape(7.dp)))
+        Box(
+            Modifier.size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
+        )
     }
 }
+
 
 /**
  * A thumb on the right edge for jumping through years of photos. Dragging shows the month there.
@@ -493,67 +501,94 @@ private fun GridFastScroller(
     modifier: Modifier = Modifier,
 ) {
     if (total < 40) return
-    val density = LocalDensity.current
+    // 照搬 LavenderPhotos FloatingScrollbar：右侧圆头胶囊，滚动时滑出，拖动连续跟随
     val scope = rememberCoroutineScope()
-    var trackPx by remember { mutableIntStateOf(0) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-    val thumbH = 48.dp
-    val thumbPx = with(density) { thumbH.toPx() }
-    val scrolling = state.isScrollInProgress || dragging
-    val listFraction = ((state.firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1)).coerceIn(0f, 1f)
-    val fraction = if (dragging) dragFraction else listFraction
-    val thumbY = ((trackPx - thumbPx) * fraction).roundToInt().coerceAtLeast(0)
-    val index = (fraction * (total - 1)).roundToInt()
-    var lastJump by remember { mutableIntStateOf(-1) }
+    val density = LocalDensity.current
 
-    Box(
-        modifier
-            .fillMaxHeight()
-            .width(40.dp)
-            .padding(vertical = 8.dp)
-            .onSizeChanged { trackPx = it.height }
-            .pointerInput(total) {
-                fun jump(y: Float) {
-                    dragFraction = ((y - thumbPx / 2) / (trackPx - thumbPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    val target = headerItems + (dragFraction * (total - 1)).roundToInt()
-                    if (target != lastJump) {
-                        lastJump = target
-                        scope.launch { state.scrollToItem(target) }
-                    }
-                }
-                detectVerticalDragGestures(
-                    onDragStart = { o -> dragging = true; jump(o.y) },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
-                    onVerticalDrag = { change, _ -> change.consume(); jump(change.position.y) },
-                )
-            },
-    ) {
-        AnimatedVisibility(scrolling, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.offset { IntOffset(0, thumbY) }.align(Alignment.TopEnd)) {
-            Box(
-                Modifier
-                    .padding(end = 4.dp)
-                    .size(width = 6.dp, height = thumbH)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (dragging) CtrlColors.Accent else CtrlColors.Muted.copy(alpha = 0.6f)),
-            )
+    val isScrolling by state.interactionSource.collectIsDraggedAsState()
+    var isDraggingHandle by remember { mutableStateOf(false) }
+
+    var showHandle by remember { mutableStateOf(false) }
+    LaunchedEffect(isScrolling, isDraggingHandle) {
+        if (isScrolling || isDraggingHandle) showHandle = true
+        else {
+            delay(2000)
+            showHandle = false
         }
     }
-    if (dragging) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val text = label(index) ?: "…"
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset { IntOffset(-with(density) { 52.dp.roundToPx() }, thumbY + with(density) { 8.dp.roundToPx() }) }
-                    .clip(CtrlShapes.Button)
-                    .background(CtrlColors.Accent)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text.uppercase(), style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.OnAccent)
+
+    var totalDrag by remember { mutableFloatStateOf(0f) }
+    var maxHeight by remember { mutableIntStateOf(0) }
+
+    val firstVisibleItemIndex by remember { derivedStateOf { state.firstVisibleItemIndex } }
+    LaunchedEffect(firstVisibleItemIndex, total) {
+        if (!isDraggingHandle) {
+            // 不是拖胶囊滚动的就只更新位置，防止跳动
+            with(density) {
+                totalDrag = ((firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1)) * maxHeight
+            }
+        }
+    }
+
+    AnimatedVisibility(
+        visible = showHandle,
+        enter = slideInHorizontally { width -> width },
+        exit = slideOutHorizontally { width -> width },
+    ) {
+        BoxWithConstraints(
+            modifier = modifier
+                .fillMaxHeight()
+                .onGloballyPositioned { maxHeight = it.size.height },
+        ) {
+            val thumbHeight = 48.dp
+            val thumbPosition by remember {
+                derivedStateOf {
+                    this@BoxWithConstraints.maxHeight * ((firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1))
+                }
+            }
+
+            @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
+            Box(Modifier.fillMaxHeight()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset {
+                            IntOffset(
+                                x = 8.dp.roundToPx(),
+                                y = thumbPosition.roundToPx(),
+                            )
+                        }
+                        .height(thumbHeight)
+                        .width(48.dp)
+                        .clip(
+                            RoundedCornerShape(
+                                topStart = 1000.dp,
+                                bottomStart = 1000.dp,
+                                topEnd = 0.dp,
+                                bottomEnd = 0.dp,
+                            ),
+                        )
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onDragStart = { isDraggingHandle = true },
+                                onVerticalDrag = { _, dragAmount ->
+                                    val scrollbarHeight = maxHeight.coerceAtLeast(1)
+                                    totalDrag += dragAmount
+                                    val newIndex = (totalDrag / scrollbarHeight) * (total - 1)
+                                    if (!newIndex.isNaN()) {
+                                        val target = (headerItems + newIndex.roundToInt())
+                                            .coerceIn(0, headerItems + total - 1)
+                                        scope.launch { state.scrollToItem(target) }
+                                    }
+                                },
+                                onDragEnd = { isDraggingHandle = false },
+                                onDragCancel = { isDraggingHandle = false },
+                            )
+                        },
+                )
             }
         }
     }
 }
+

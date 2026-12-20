@@ -1,6 +1,18 @@
 package com.oinanleo.immichctrl.m3.ui.components
+
+private val CardGroupCorner = 20.dp
+private val CardGroupInnerCorner = 4.dp
+private val CardGroupItemSpacing = 2.dp
 import com.oinanleo.immichctrl.m3.ui.components.glass
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -171,6 +183,21 @@ fun ProfileAvatar(userId: String, name: String, modifier: Modifier = Modifier.fi
  * A card of related rows with a mono section label above it. Rows draw a hairline at their top; the first one
  * sits under the card's own border.
  */
+/** 列表行前带圆形底色的图标（照搬 RikkaHub CardGroupIcon）。 */
+@Composable
+fun CardGroupIcon(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+) {
+    val animatedContainerColor by animateColorAsState(containerColor, label = "icon-bg")
+    val animatedContentColor by animateColorAsState(contentColor, label = "icon-fg")
+    Box(modifier.size(40.dp).background(animatedContainerColor, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(20.dp), tint = animatedContentColor)
+    }
+}
+
 @Composable
 fun Group(
     title: String? = null,
@@ -179,33 +206,32 @@ fun Group(
     padded: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 照搬 RikkaHub CardGroup：行自带背景、2dp 间距，首尾行被父级 20dp 圆角裁剪
     Column(modifier.fillMaxWidth().padding(horizontal = if (padded) Gutter else 0.dp, vertical = 8.dp)) {
-        if (title != null) CtrlLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .glass(),
-        ) {
-            // Shift the rows up by the first row's 1dp divider so it hides under the card's own border.
-            Column(
-                Modifier.fillMaxWidth().layout { measurable, constraints ->
-                    val hair = 1.dp.roundToPx()
-                    val placeable = measurable.measure(constraints)
-                    layout(placeable.width, (placeable.height - hair).coerceAtLeast(0)) { placeable.place(0, -hair) }
-                },
-                content = content,
+        if (title != null) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
             )
         }
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(CardGroupCorner)),
+            verticalArrangement = Arrangement.spacedBy(CardGroupItemSpacing),
+            content = content,
+        )
         if (footer != null) {
             Text(
                 footer,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
             )
         }
     }
 }
+
 
 @Composable
 fun GroupRow(
@@ -219,43 +245,49 @@ fun GroupRow(
     subtitleMaxLines: Int = 3,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        CtrlDivider()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 60.dp)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(18.dp), tint = if (iconTint == CtrlColors.Muted) CtrlColors.Text else iconTint)
-                }
-                Spacer(Modifier.width(14.dp))
+    // 照搬 RikkaHub CardGroup 行：按压时圆角从 4dp 涨到 20dp，行「浮」起来
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(if (isPressed) CardGroupCorner else CardGroupInnerCorner, label = "row-corner")
+    ListItem(
+        headlineContent = { Text(title, color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = if (!subtitle.isNullOrBlank()) {
+            {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = subtitleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = subtitleMaxLines,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        } else null,
+        leadingContent = if (icon != null) {
+            {
+                CardGroupIcon(
+                    icon,
+                    contentColor = if (iconTint == CtrlColors.Muted) MaterialTheme.colorScheme.onSecondaryContainer else iconTint,
+                )
             }
-            if (trailing != null) {
-                Spacer(Modifier.width(12.dp))
-                trailing()
-            } else if (showChevron) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
+        } else null,
+        trailingContent = trailing ?: if (showChevron) {
+            { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else null,
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+            headlineColor = titleColor,
+            supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(corner))
+            .then(
+                if (onClick != null) Modifier.clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
+                else Modifier
+            ),
+    )
 }
+
 
 @Composable
 fun GroupSwitch(

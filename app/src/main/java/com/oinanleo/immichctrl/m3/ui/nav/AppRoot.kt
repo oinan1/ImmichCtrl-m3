@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
 import com.oinanleo.immichctrl.m3.ui.components.glass
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -386,7 +390,15 @@ private fun PhoneScaffold() {
 
 @Composable
 private fun PhoneNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhonePhotosRoute, modifier = Modifier) {
+    NavHost(
+        navController,
+        startDestination = PhonePhotosRoute,
+        modifier = Modifier,
+        enterTransition = { slideInHorizontally { it } },
+        exitTransition = { slideOutHorizontally { -it / 2 } + scaleOut(targetScale = 0.7f) + fadeOut() },
+        popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
+        popExitTransition = { slideOutHorizontally { it } },
+    ) {
         composable<PhonePhotosRoute> { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() }
         composable<PhoneAlbumsRoute> { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
         composable<LocalAlbumRoute> {
@@ -411,7 +423,15 @@ private fun PhoneNavHost(navController: NavHostController) {
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhotosRoute, modifier = Modifier) {
+    NavHost(
+        navController,
+        startDestination = PhotosRoute,
+        modifier = Modifier,
+        enterTransition = { slideInHorizontally { it } },
+        exitTransition = { slideOutHorizontally { -it / 2 } + scaleOut(targetScale = 0.7f) + fadeOut() },
+        popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
+        popExitTransition = { slideOutHorizontally { it } },
+    ) {
         composable<PhotosRoute> { PhotosScreen() }
         composable<SearchRoute> { SearchScreen() }
         composable<LibraryRoute> { LibraryScreen() }

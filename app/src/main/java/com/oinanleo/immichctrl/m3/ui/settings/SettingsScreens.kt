@@ -72,6 +72,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Layers
 import com.oinanleo.immichctrl.m3.data.security.PinRequest
 import com.oinanleo.immichctrl.m3.Strings
+import com.oinanleo.immichctrl.m3.data.settings.ThemeChoice
 import com.oinanleo.immichctrl.m3.data.sync.SyncEngine
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -109,6 +110,12 @@ fun SettingsScreen() {
                 }
             }
             Group(androidx.compose.ui.res.stringResource(R.string.pulse_appearance)) {
+                GroupChoice(
+                    stringResource(R.string.theme),
+                    ThemeChoice.entries.map { it to Strings.str(it.label) },
+                    s.theme,
+                    Icons.Outlined.Palette,
+                ) { v -> update { it.copy(theme = v) } }
                 GroupSwitch(
                     androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper),
                     androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper_subtitle),
