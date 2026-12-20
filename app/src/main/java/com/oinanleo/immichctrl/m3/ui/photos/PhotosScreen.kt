@@ -129,7 +129,6 @@ fun PhotosScreen() {
             item(key = "photos-header") {
                 Column {
                     Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 4.dp, bottom = 4.dp)) {
-)
                         CtrlLabel(
                             if (settings.readOnly) stringResource(R.string.read_only_mode)
                             else if (backingUp) stringResource(R.string.backing_up)
