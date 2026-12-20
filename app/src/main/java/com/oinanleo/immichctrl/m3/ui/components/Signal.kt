@@ -32,9 +32,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -114,19 +119,16 @@ fun CtrlSquareButton(
     onLongClick: (() -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
-    Box(
-        modifier
-            .size(44.dp)
-            .clip(CtrlShapes.Control)
-            .background(container)
-            .border(1.dp, CtrlColors.ControlBorder, CtrlShapes.Control)
-            .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick)
-            .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
-        contentAlignment = Alignment.Center,
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier.size(44.dp),
+        enabled = enabled,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = tint),
     ) {
-        if (content != null) content() else Icon(icon, null, Modifier.size(20.dp), tint = if (enabled) tint else tint.copy(alpha = 0.38f))
+        if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp), tint = if (enabled) tint else tint.copy(alpha = 0.38f))
     }
 }
+
 
 /**
  * The 44dp square profile button: the picture (or [initials]) on the surface, a hairline border and a
@@ -142,32 +144,24 @@ fun CtrlAvatarButton(
     onLongClick: (() -> Unit)? = null,
     picture: @Composable () -> Unit,
 ) {
-    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(44.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .size(44.dp)
-                .clip(CtrlShapes.Control)
-                .background(CtrlColors.Surface)
-                .border(1.dp, CtrlColors.ControlBorder, CtrlShapes.Control)
+                .size(40.dp)
+                .clip(CircleShape)
                 .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
                 .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) { picture() }
         if (connected) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = (-1).dp, y = (-1).dp)
-                    .size(10.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(CtrlColors.Background)
-                    .padding(2.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(CtrlColors.Accent),
-            )
+            Badge(
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 2.dp),
+                containerColor = CtrlColors.Accent,
+            ) {}
         }
     }
 }
+
 
 /** A secondary card: surface, 1dp border, 22dp corners. */
 @Composable
@@ -177,14 +171,15 @@ fun CtrlCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .glass()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(padding),
-        content = content,
-    )
+    Card(
+        modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = CtrlShapes.Card,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(padding), content = content)
+    }
 }
+
 
 /** The one most important thing on a main screen: accent fill, near-black content, mono label row, giant number. */
 @Composable
