@@ -79,10 +79,10 @@ class MainActivity : FragmentActivity() {
                 ThemeChoice.LIGHT -> false
             }
             DisposableEffect(dark) {
-                val style = if (dark) SystemBarStyle.dark(androidx.compose.ui.graphics.Transparent)
-                else SystemBarStyle.light(androidx.compose.ui.graphics.Transparent, androidx.compose.ui.graphics.Transparent)
+                val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                window.decorView.setBackgroundColor((if (dark) androidx.compose.ui.graphics.Black else androidx.compose.ui.graphics.White).toArgb())
+                window.decorView.setBackgroundColor(if (dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
                 onDispose { }
             }
             ImmichCtrlTheme(settings.theme, settings.dynamicColor) {
