@@ -88,6 +88,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -273,6 +276,17 @@ fun AssetGrid(
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
                     modifier = Modifier
                         .fillMaxSize()
+                        // 诊断探针：观察下拉 delta 有没有传到列表层、有没有剩给下拉刷新层
+                        .nestedScroll(object : NestedScrollConnection {
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (available.y < 0) android.util.Log.w("PTR", "list preScroll dy=${"%.0f".format(available.y)}")
+                                return Offset.Zero
+                            }
+                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                                if (available.y < 0) android.util.Log.w("PTR", "list postScroll leftover dy=${"%.0f".format(available.y)}")
+                                return Offset.Zero
+                            }
+                        })
                         .onSizeChanged { gridWidth = it.width.coerceAtLeast(1) }
                         // Pinch: two fingers change the column count (consumed before the list can scroll).
                         .pointerInput(Unit) {
