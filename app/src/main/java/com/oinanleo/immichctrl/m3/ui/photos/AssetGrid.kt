@@ -3,7 +3,6 @@
 package com.oinanleo.immichctrl.m3.ui.photos
 
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -49,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
+import com.oinanleo.immichctrl.m3.ui.nav.LocalSharedTransitionScope
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlType
@@ -512,9 +512,10 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
     val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
     // 打开照片的放大动画：网格缩略图与查看器共享边界
     val animatedScope = LocalAnimatedScope.current
+    val sharedScope = LocalSharedTransitionScope.current
     val sharedModifier =
-        if (animatedScope != null && !selecting) {
-            with(animatedScope) {
+        if (animatedScope != null && sharedScope != null && !selecting) {
+            with(sharedScope) {
                 Modifier.sharedElement(
                     rememberSharedContentState(key = "asset:${a.id}"),
                     animatedVisibilityScope = animatedScope,

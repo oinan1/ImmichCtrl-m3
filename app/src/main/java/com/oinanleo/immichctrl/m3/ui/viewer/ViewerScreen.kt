@@ -9,7 +9,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -122,6 +121,7 @@ import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.components.toast
 import com.oinanleo.immichctrl.m3.ui.nav.EditorRoute
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
+import com.oinanleo.immichctrl.m3.ui.nav.LocalSharedTransitionScope
 import androidx.compose.material.icons.outlined.ContentCut
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
 import com.oinanleo.immichctrl.m3.ui.nav.SlideshowRoute
@@ -266,6 +266,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 } else {
                     Box(Modifier.fillMaxSize()) {
                         val animatedScope = LocalAnimatedScope.current
+                        val sharedScope = LocalSharedTransitionScope.current
                         ZoomableImage(
                             asset = a,
                             loadOriginal = settings.loadOriginal,
@@ -273,8 +274,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onDismiss = { nav.back() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
-                            modifier = if (animatedScope != null) {
-                                with(animatedScope) {
+                            modifier = if (animatedScope != null && sharedScope != null) {
+                                with(sharedScope) {
                                     Modifier.sharedElement(
                                         rememberSharedContentState(key = "asset:${a.id}"),
                                         animatedVisibilityScope = animatedScope,

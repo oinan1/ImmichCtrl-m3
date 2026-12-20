@@ -12,7 +12,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.compositionLocalOf
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -201,6 +202,9 @@ private fun androidx.navigation.NavDestination.blockedInReadOnly(): Boolean =
 
 /** 页面进入动画的作用域：给照片网格/查看器做共享元素（打开照片放大动画）。 */
 val LocalAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+/** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 private data class TopDest(val route: Any, val item: TabItem)
 
@@ -434,7 +438,7 @@ private fun PhoneNavHost(navController: NavHostController) {
         }
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
-            val scope = this@composable
+            val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
                 DarkScreen { ViewerScreen(r.source, r.index, r.assetId) }
             }
@@ -462,6 +466,8 @@ private fun Page(content: @Composable () -> Unit) {
 @Composable
 private fun AppNavHost(navController: NavHostController) {
     SharedTransitionLayout {
+        val sharedScope = this
+        CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope) {
         NavHost(
         navController,
         startDestination = PhotosRoute,
@@ -477,7 +483,7 @@ private fun AppNavHost(navController: NavHostController) {
         popEnterTransition = { fadeIn(tween(150)) },
         popExitTransition = { fadeOut(tween(150)) },
 ) {
-        val scope = this@composable
+        val scope = this
         CompositionLocalProvider(LocalAnimatedScope provides scope) { Page { PhotosScreen() } }
     }
         composable<SearchRoute>(
@@ -555,6 +561,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<AddAccountRoute> {
             SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
+    }
     }
 }
 }
