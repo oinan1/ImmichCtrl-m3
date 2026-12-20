@@ -160,7 +160,7 @@ fun LibraryScreen() {
     ) {
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-    }            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -203,7 +203,7 @@ fun LibraryScreen() {
                 }
             }
         }
-}
+    }}
 
 
 
