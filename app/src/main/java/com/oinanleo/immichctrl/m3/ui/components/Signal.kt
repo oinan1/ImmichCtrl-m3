@@ -387,7 +387,7 @@ fun CtrlAlertDialog(
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.border(1.dp, CtrlColors.CardBorder, CtrlShapes.Hero),
+        modifier = modifier,
         dismissButton = dismissButton,
         icon = icon,
         title = title,
@@ -420,9 +420,7 @@ fun CtrlDropdownMenu(
         offset = offset,
         shape = RoundedCornerShape(16.dp),
         containerColor = CtrlColors.Surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, CtrlColors.CardBorder),
+        tonalElevation = 3.dp,
         content = content,
     )
 }
@@ -441,9 +439,7 @@ fun androidx.compose.material3.ExposedDropdownMenuBoxScope.CtrlExposedDropdownMe
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         containerColor = CtrlColors.Surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, CtrlColors.CardBorder),
+        tonalElevation = 3.dp,
         content = content,
     )
 }

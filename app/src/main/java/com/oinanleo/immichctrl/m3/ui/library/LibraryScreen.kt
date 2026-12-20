@@ -302,7 +302,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(CtrlShapes.Card)
-            .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
+            ,
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -370,7 +370,7 @@ private fun TileView(t: Tile, modifier: Modifier) {
         modifier
             .clip(CtrlShapes.Button)
             .background(CtrlColors.Surface)
-            .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Button)
+            ,
             .clickable(onClick = t.onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -388,7 +388,7 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
     Column(
         Modifier
             .clip(CtrlShapes.Card)
-            .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
+            ,
             .clickable(onClick = onClick)
             .padding(6.dp),
     ) {

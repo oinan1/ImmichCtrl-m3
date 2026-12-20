@@ -231,7 +231,7 @@ private fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
             .width(112.dp)
             .height(160.dp)
             .clip(CtrlShapes.Card)
-            .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
+            ,
             .clickable(onClick = onClick),
     ) {
         AssetThumb(cover.id, cover.thumbhash, Modifier.fillMaxSize(), size = "preview")

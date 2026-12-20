@@ -255,7 +255,6 @@ fun MessageView(
         ) {
             Box(
                 Modifier.size(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Surface)
-                    .border(1.dp, com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.CardBorder, androidx.compose.foundation.shape.RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, null, Modifier.size(30.dp), tint = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.AccentText)
