@@ -21,20 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          # 先补齐依赖校验元数据（material3 1.5.0 等新依赖），再正式编译
-          UNSIGNED_RELEASE=true ./gradlew --write-verification-metadata sha256 :app:assembleRelease --no-daemon 2>&1 | tail -15
           UNSIGNED_RELEASE=true ./gradlew :app:assembleRelease --no-daemon 2>&1 | tail -40
-      - name: 上传更新后的校验元数据
-        if: always()
-        run: |
-          mkdir -p meta
-          [ -f gradle/verification-metadata.xml ] && cp gradle/verification-metadata.xml meta/verification-metadata.xml || echo "无元数据"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: verification-metadata
-          path: meta/
-          if-no-files-found: warn
       - name: 签名
         env:
           KS_B64: ${{ secrets.ZH_KEYSTORE_B64 }}
