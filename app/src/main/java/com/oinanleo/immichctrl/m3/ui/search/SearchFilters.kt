@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.search
 
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSwitch
@@ -182,10 +184,37 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
             }
 
             Section(stringResource(R.string.show))
-            Toggle(stringResource(R.string.only_favourites), f.favorites) { f = f.copy(favorites = it) }
-            Toggle(stringResource(R.string.include_archived), f.includeArchived) { f = f.copy(includeArchived = it) }
-            Toggle(stringResource(R.string.only_photos_not_in_any_album), f.notInAlbum) { f = f.copy(notInAlbum = it) }
-            Toggle(stringResource(R.string.oldest_first_not_for_smart_search), f.oldestFirst) { f = f.copy(oldestFirst = it) }
+            // 照官方 FilterChip 样例：选中时前导图标打勾、角形变换
+            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = f.favorites,
+                    onClick = { f = f.copy(favorites = !f.favorites) },
+                    label = { Text(stringResource(R.string.only_favourites)) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (f.favorites) CheckIcon else null,
+                )
+                FilterChip(
+                    selected = f.includeArchived,
+                    onClick = { f = f.copy(includeArchived = !f.includeArchived) },
+                    label = { Text(stringResource(R.string.include_archived)) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (f.includeArchived) CheckIcon else null,
+                )
+                FilterChip(
+                    selected = f.notInAlbum,
+                    onClick = { f = f.copy(notInAlbum = !f.notInAlbum) },
+                    label = { Text(stringResource(R.string.only_photos_not_in_any_album)) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (f.notInAlbum) CheckIcon else null,
+                )
+                FilterChip(
+                    selected = f.oldestFirst,
+                    onClick = { f = f.copy(oldestFirst = !f.oldestFirst) },
+                    label = { Text(stringResource(R.string.oldest_first_not_for_smart_search)) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (f.oldestFirst) CheckIcon else null,
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
             PillButton(stringResource(R.string.show_results), onClick = { onApply(f) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
@@ -213,6 +242,15 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
     }
 }
 
+/** 芯片选中时的对勾前导图标（照官方 FilterChip 样例）。 */
+private val CheckIcon: @Composable () -> Unit = {
+    Icon(
+        imageVector = Icons.Filled.Done,
+        contentDescription = null,
+        modifier = Modifier.size(FilterChipDefaults.IconSize),
+    )
+}
+
 @Composable
 private fun Section(title: String) {
     Text(
@@ -236,10 +274,3 @@ private fun ChipList(values: List<String>, selected: String?, onPick: (String?) 
     }
 }
 
-@Composable
-private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        CtrlSwitch(on, onChange)
-    }
-}

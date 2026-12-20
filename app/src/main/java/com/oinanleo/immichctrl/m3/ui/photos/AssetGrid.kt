@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.photos
 
 import androidx.compose.animation.AnimatedVisibility
@@ -375,6 +377,9 @@ fun AssetGrid(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
         modifier = modifier.fillMaxSize(),
+        indicator = { state, isRefreshing ->
+            PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing)
+        },
     ) {
         content()
     }

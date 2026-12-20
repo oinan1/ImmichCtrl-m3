@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.oinanleo.immichctrl.m3.ui.library
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -151,7 +153,14 @@ fun LibraryScreen() {
         }
     }
 
-    PullToRefreshBox(isRefreshing = albums.refreshing, onRefresh = { albums.reload(silent = true) }, modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = albums.refreshing,
+        onRefresh = { albums.reload(silent = true) },
+        modifier = Modifier.fillMaxSize(),
+        indicator = { state, isRefreshing ->
+            PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing)
+        },
+    ) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
