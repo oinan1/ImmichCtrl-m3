@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlType

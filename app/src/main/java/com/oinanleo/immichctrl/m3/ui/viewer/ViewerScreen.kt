@@ -121,6 +121,7 @@ import com.oinanleo.immichctrl.m3.ui.components.glass
 import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.components.toast
 import com.oinanleo.immichctrl.m3.ui.nav.EditorRoute
+import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
 import androidx.compose.material.icons.outlined.ContentCut
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
 import com.oinanleo.immichctrl.m3.ui.nav.SlideshowRoute
