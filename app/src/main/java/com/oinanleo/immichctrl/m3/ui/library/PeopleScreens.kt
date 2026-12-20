@@ -21,6 +21,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -193,8 +199,17 @@ fun PeopleScreen() {
                         }
                         items(shown, key = { it.id }) { p ->
                             val isPicked = p.id in picked
+                            val interaction = remember { MutableInteractionSource() }
+                            val pressed by interaction.collectIsPressedAsState()
+                            val corner by animateDpAsState(
+                                targetValue = if (pressed) 500.dp else 12.dp,
+                                animationSpec = tween(durationMillis = if (pressed) 220 else 320, easing = FastOutSlowInEasing),
+                                label = "person card corner",
+                            )
                             Column(
-                                Modifier.clip(MaterialTheme.shapes.medium).combinedClickable(
+                                Modifier.combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
                                     onClick = {
                                         if (selecting) { if (isPicked) picked.remove(p.id) else picked.add(p.id) } else nav.person(p.id)
                                     },
@@ -207,8 +222,11 @@ fun PeopleScreen() {
                                 ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Box {
-                                    PersonFace(p.id, p.updatedAt, Modifier.fillMaxWidth().aspectRatio(1f).alpha(if (selecting && !isPicked) 0.55f else 1f))
+                                Box(
+                                    Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner))
+                                        .alpha(if (selecting && !isPicked) 0.55f else 1f),
+                                ) {
+                                    PersonFace(p.id, p.updatedAt, Modifier.fillMaxSize())
                                     if (p.isFavorite) Icon(Icons.Filled.Favorite, stringResource(R.string.favourite), Modifier.align(Alignment.BottomEnd).size(18.dp), tint = MaterialTheme.colorScheme.error)
                                     if (isPicked) {
                                         Icon(
@@ -320,6 +338,7 @@ fun PersonScreen(id: String) {
         context = SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(p?.name?.ifBlank { Strings.str(R.string.unnamed_person) } ?: "") {
+                Box {
                 IconButton(onClick = { menu = true }, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 p?.let { person ->
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -349,6 +368,7 @@ fun PersonScreen(id: String) {
                             leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, null) },
                         )
                     }
+                }
                 }
             }
         },

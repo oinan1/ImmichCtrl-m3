@@ -562,6 +562,7 @@ fun TagScreen(id: String, name: String) {
         SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(name) {
+                Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
@@ -573,6 +574,7 @@ fun TagScreen(id: String, name: String) {
                             leadingIconColor = MaterialTheme.colorScheme.error,
                         ),
                     )
+                }
                 }
             }
         },

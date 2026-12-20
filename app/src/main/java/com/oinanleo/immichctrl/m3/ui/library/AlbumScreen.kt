@@ -170,6 +170,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                 if (canEdit && !readOnly) IconButton(onClick = { addMenu = true }) { Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_photos)) }
                 if (isOwner && !readOnly) IconButton(onClick = { sharing = true }) { Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.share)) }
                 if (a.shared && a.isActivityEnabled) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
+                Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
@@ -264,6 +265,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                             ),
                         )
                     }
+                }
                 }
             }
         },

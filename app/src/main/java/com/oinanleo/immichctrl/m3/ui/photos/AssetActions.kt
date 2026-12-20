@@ -402,9 +402,11 @@ fun SelectionBar(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             ),
+                        Box {
                         ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(
                             expanded = more,
+                        }
                             onDismissRequest = { more = false },
                             scrollState = rememberScrollState(),
                         ) {

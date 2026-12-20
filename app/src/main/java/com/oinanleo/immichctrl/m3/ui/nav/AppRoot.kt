@@ -34,6 +34,11 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.AppBarRow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +56,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -303,6 +309,7 @@ private fun MainScaffold() {
  * Phones: content runs edge to edge and scrolls under a floating glass island.
  * The island shows on the main tabs; pushed screens get the full height.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PhoneLayout(
     navController: NavHostController,
@@ -328,10 +335,27 @@ private fun PhoneLayout(
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { if (it.height > 0) overlayHeight = with(density) { it.height.toDp() } },
             ) {
-                com.oinanleo.immichctrl.m3.ui.components.CtrlBottomBar(
-                    items = tabs.map { it.item },
-                    selectedIndex = selectedIndex,
-                    onSelect = onSelect,
+                // 照官方 OverflowingHorizontalFloatingToolbarSample：悬浮工具栏 + AppBarRow
+                HorizontalFloatingToolbar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = -FloatingToolbarDefaults.ScreenOffset)
+                        .zIndex(1f),
+                    expanded = true,
+                    content = {
+                        AppBarRow {
+                            tabs.forEachIndexed { i, top ->
+                                val selected = i == selectedIndex
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { onSelect(i) },
+                                    icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label, modifier = Modifier.size(22.dp)) },
+                                    label = { Text(top.item.label) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -398,8 +422,8 @@ private fun PhoneNavHost(navController: NavHostController) {
         startDestination = PhonePhotosRoute,
         modifier = Modifier,
         enterTransition = { slideInHorizontally { it } },
-        exitTransition = { slideOutHorizontally { -it / 2 } + scaleOut(targetScale = 0.7f) + fadeOut() },
-        popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
+        exitTransition = { slideOutHorizontally { -it } },
+        popEnterTransition = { slideInHorizontally { -it } },
         popExitTransition = { slideOutHorizontally { it } },
     ) {
         composable<PhonePhotosRoute>(

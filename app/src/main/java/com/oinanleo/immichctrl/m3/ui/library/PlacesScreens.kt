@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -118,9 +124,18 @@ fun PlacesScreen() {
                     modifier = Modifier.navigationBarsPadding(),
                 ) {
                     items(s.value, key = { it.value }) { item ->
+                        // 按住变圆形、松开恢复（与相册卡片同款手感）
+                        val interaction = remember { MutableInteractionSource() }
+                        val pressed by interaction.collectIsPressedAsState()
+                        val corner by animateDpAsState(
+                            targetValue = if (pressed) 500.dp else 12.dp,
+                            animationSpec = tween(durationMillis = if (pressed) 220 else 320, easing = FastOutSlowInEasing),
+                            label = "place card corner",
+                        )
                         Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium)
-                                .clickable { nav.navigate(PlaceRoute(item.value)) },
+                            Modifier.fillMaxWidth().aspectRatio(1f)
+                                .clip(RoundedCornerShape(corner))
+                                .clickable(interactionSource = interaction, indication = null) { nav.navigate(PlaceRoute(item.value)) },
                         ) {
                             AssetThumb(item.data.id, item.data.thumbhash, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))

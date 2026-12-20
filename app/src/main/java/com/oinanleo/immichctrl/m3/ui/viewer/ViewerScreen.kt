@@ -419,11 +419,12 @@ Row(
             IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
         }
     }
-    DropdownMenu(
-        expanded = more,
-        onDismissRequest = { more = false },
-        scrollState = rememberScrollState(),
-    ) {
+    Box {
+        DropdownMenu(
+            expanded = more,
+            onDismissRequest = { more = false },
+            scrollState = rememberScrollState(),
+        ) {
         fun act(block: () -> Unit) { block(); more = false }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.add_to_album)) },
@@ -565,6 +566,7 @@ Row(
         }
     }
 }
+    }
             }
         }
     }

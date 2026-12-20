@@ -4,6 +4,8 @@ package com.oinanleo.immichctrl.m3.ui.photos
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
@@ -387,7 +389,7 @@ fun AssetGrid(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
         state = refreshState,
-        threshold = 40.dp,
+        threshold = 56.dp,
         modifier = modifier.fillMaxSize(),
         indicator = {
             PullToRefreshDefaults.LoadingIndicator(
@@ -438,6 +440,20 @@ private fun DayHeaderRow(item: DayHeader, selection: Selection) {
 }
 
 @Composable
+fun SelectMark(selected: Boolean) {
+    if (selected) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        }
+    } else {
+        Box(
+            Modifier.size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
+        )
+    }
+}
+
+
+@Composable
 private fun AssetRowView(row: AssetRow, cols: Int, selection: Selection, indicator: Boolean) {
     Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (i in 0 until cols) {
@@ -464,12 +480,15 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
+    // 选中时照片变圆形（带过渡动画），中央打一个主题色底的勾
+    val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
     Box(Modifier.fillMaxSize().background(CtrlColors.Surface)) {
         AssetThumb(
             a,
             Modifier
                 .fillMaxSize()
                 .scale(scale)
+                .clip(RoundedCornerShape(corner))
                 .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier),
             size = if (cols <= 2) "preview" else "thumbnail",
         )
@@ -492,25 +511,18 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
         if (!selecting && a.isFavorite && cols <= 5) {
             Icon(Icons.Filled.Favorite, stringResource(R.string.favourite), Modifier.align(Alignment.BottomStart).padding(5.dp).size(16.dp), tint = Color.White)
         }
-        if (selecting) {
-            Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { SelectMark(selected) }
+        if (selecting && selected) {
+            Box(
+                Modifier.align(Alignment.Center).size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
         }
     }
 }
 
 
-@Composable
-fun SelectMark(selected: Boolean) {
-    if (selected) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(16.dp), tint = Color.White)
-        }
-    } else {
-        Box(
-            Modifier.size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
-        )
-    }
-}
 
 
 /**
@@ -591,7 +603,7 @@ private fun GridFastScroller(
                                 bottomEnd = 0.dp,
                             ),
                         )
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(MaterialTheme.colorScheme.primary)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { isDraggingHandle = true },
@@ -612,7 +624,7 @@ private fun GridFastScroller(
                     Icon(
                         imageVector = Icons.Filled.Code,
                         contentDescription = stringResource(R.string.scrollbar_handle),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .offset(x = (-2).dp)
                             .size(24.dp)
@@ -648,7 +660,7 @@ private fun GridFastScroller(
                                 .height(32.dp)
                                 .wrapContentWidth()
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .background(MaterialTheme.colorScheme.primary)
                                 .padding(8.dp, 4.dp),
                         ) {
                             var lastLabel by remember { mutableStateOf<String?>(null) }
@@ -662,7 +674,7 @@ private fun GridFastScroller(
                             Text(
                                 text = labelText ?: "",
                                 fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.align(Alignment.CenterStart),
                             )
                         }

@@ -149,7 +149,7 @@ fun LibraryScreen() {
 
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -201,10 +201,30 @@ fun LibraryScreen() {
 fun AlbumsScreen(shared: Boolean) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var sortMenu by remember { mutableStateOf(false) }
     val albums = rememberLoader("albums-$shared") { c.api.albums().filter { if (shared) it.ownerUserId != c.me else true } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
-            TabTitle(if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums), padded = true)
+            TabTitle(
+                if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums),
+                padded = true,
+                trailing = {
+                    Box {
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            AlbumSort.entries.forEach { sort ->
+                                DropdownMenuItem(
+                                    text = { Text(sort.label) },
+                                    onClick = { sortMenu = false; scope.launch { c.settings.update { it.copy(albumSort = sort) } } },
+                                    trailingIcon = { if (sort == settings.albumSort) Icon(Icons.Filled.Check, null) },
+                                )
+                            }
+                        }
+                    }
+                },
+            )
         }
         when (val s = albums.state) {
             is Load.Loading -> LoadingView()
@@ -215,10 +235,19 @@ fun AlbumsScreen(shared: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(s.value, key = { it.id }) { a -> AlbumCard(a) { nav.album(a.id) } }
+                items(sortAlbums(s.value, settings.albumSort), key = { it.id }) { a -> AlbumCard(a) { nav.album(a.id) } }
             }
         }
     }
+}
+
+private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {
+    AlbumSort.ACTIVITY -> list.sortedByDescending { it.lastModifiedAssetTimestamp ?: it.updatedAt }
+    AlbumSort.NAME -> list.sortedBy { it.albumName.lowercase() }
+    AlbumSort.CREATED -> list.sortedByDescending { it.createdAt }
+    AlbumSort.NEWEST -> list.sortedByDescending { it.endDate ?: "" }
+    AlbumSort.OLDEST -> list.sortedBy { it.startDate ?: "9999" }
+    AlbumSort.COUNT -> list.sortedByDescending { it.assetCount }
 }
 
 private fun LazyGridScope.fullWidth(key: String, content: @Composable () -> Unit) {
@@ -241,7 +270,7 @@ private fun TileView(t: Tile, modifier: Modifier) {
     Row(
         modifier
             .clip(CtrlShapes.Button)
-            .background(CtrlColors.Surface)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = t.onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
