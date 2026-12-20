@@ -5,6 +5,7 @@ import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oinanleo.immichctrl.m3.ui.components.findActivity
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
