@@ -286,7 +286,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 assets.indices.forEach { k ->
-                    LinearProgressIndicator(
+                    androidx.compose.material3.LinearWavyProgressIndicator(
                         progress = { if (k < i) 1f else if (k == i) progress else 0f },
                         modifier = Modifier.weight(1f).height(3.dp),
                         color = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,

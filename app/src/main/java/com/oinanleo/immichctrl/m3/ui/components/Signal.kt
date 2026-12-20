@@ -38,9 +38,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -264,29 +265,26 @@ fun CtrlSwitch(
 }
 
 
-/** 6dp progress bar, 3dp corners. Light fill by default; [accent] for the primary metric. */
+/** Wavy progress bar (Material 3 Expressive). Light fill by default; [accent] for the primary metric. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CtrlProgress(progress: () -> Float, modifier: Modifier = Modifier, accent: Boolean = false) {
-    LinearProgressIndicator(
+    LinearWavyProgressIndicator(
         progress = progress,
-        modifier = modifier.height(6.dp).clip(RoundedCornerShape(percent = 50)),
+        modifier = modifier.height(6.dp),
         color = if (accent) CtrlColors.Accent else CtrlColors.Text,
         trackColor = CtrlColors.ProgressTrack,
-        strokeCap = StrokeCap.Butt,
-        gapSize = 0.dp,
-        drawStopIndicator = {},
     )
 }
 
 /** Indeterminate version of [CtrlProgress]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CtrlProgress(modifier: Modifier = Modifier, accent: Boolean = true) {
-    LinearProgressIndicator(
-        modifier = modifier.height(6.dp).clip(RoundedCornerShape(percent = 50)),
+    LinearWavyProgressIndicator(
+        modifier = modifier.height(6.dp),
         color = if (accent) CtrlColors.Accent else CtrlColors.Text,
         trackColor = CtrlColors.ProgressTrack,
-        strokeCap = StrokeCap.Butt,
-        gapSize = 0.dp,
     )
 }
 

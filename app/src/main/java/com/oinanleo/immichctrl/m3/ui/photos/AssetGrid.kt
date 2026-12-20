@@ -500,16 +500,29 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 tint = Color.White,
             )
         }
-        if (!selecting && a.isVideo) {
-            Badge(a.durationMs?.let { formatClock(it) } ?: "", Modifier.align(Alignment.TopEnd).padding(5.dp), icon = Icons.Filled.PlayArrow)
-        } else if (!selecting && a.livePhotoVideoId != null && cols <= 4) {
-            Icon(Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp), tint = Color.White)
-        }
-        if (!selecting && a.stackCount > 1 && cols <= 5) {
-            Badge(a.stackCount.toString(), Modifier.align(Alignment.BottomEnd).padding(5.dp), icon = Icons.Outlined.Collections)
+        if (!selecting && (a.isVideo || a.stackCount > 1 || (a.livePhotoVideoId != null && cols <= 4))) {
+            Row(Modifier.align(Alignment.TopEnd).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (a.isVideo) {
+                    Badge(a.durationMs?.let { formatClock(it) } ?: "", icon = Icons.Filled.PlayArrow)
+                } else if (a.livePhotoVideoId != null && cols <= 4) {
+                    Icon(Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), Modifier.size(16.dp), tint = Color.White)
+                }
+                if (a.stackCount > 1 && cols <= 5) {
+                    Badge(a.stackCount.toString(), icon = Icons.Outlined.Collections)
+                }
+            }
         }
         if (!selecting && a.isFavorite && cols <= 5) {
             Icon(Icons.Filled.Favorite, stringResource(R.string.favourite), Modifier.align(Alignment.BottomStart).padding(5.dp).size(16.dp), tint = Color.White)
+        }
+        // 右下角备份状态（照原版 Immich）：已备份且本地有 = 打勾云朵；已备份但本地没有 = 无勾云朵；未备份 = 不显示
+        if (!selecting && cols <= 5 && a.isRemote) {
+            Icon(
+                if (a.onDevice) Icons.Filled.CloudDone else Icons.Outlined.Cloud,
+                if (a.onDevice) stringResource(R.string.backed_up_from_this_phone) else stringResource(R.string.backed_up_indicator),
+                Modifier.align(Alignment.BottomEnd).padding(5.dp).size(16.dp),
+                tint = Color.White,
+            )
         }
         if (selecting && selected) {
             Box(

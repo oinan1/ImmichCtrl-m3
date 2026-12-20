@@ -126,6 +126,7 @@
     <string name="checking">Checking…</string>
     <string name="photo_access_is_off">Photo access is off</string>
     <string name="backed_up">%1$s backed up</string>
+    <string name="backed_up_indicator">Backed up</string>
     <string name="already_on_the_server">%1$s already on the server</string>
     <string name="couldn_t_be_uploaded">%1$s couldn\'t be uploaded</string>
     <string name="backup_finished">Backup finished</string>

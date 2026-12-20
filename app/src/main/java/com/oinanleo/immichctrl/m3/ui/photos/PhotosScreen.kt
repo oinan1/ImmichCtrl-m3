@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -175,7 +177,7 @@ fun PhotosScreen() {
                             onClick = { nav.navigate(BackupRoute) },
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                if (backingUp) CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack, strokeWidth = 2.dp)
+                                if (backingUp) LinearProgressIndicator(Modifier.width(22.dp), strokeCap = StrokeCap.Round)
                                 Icon(
                                     when {
                                         backingUp -> Icons.Outlined.CloudUpload

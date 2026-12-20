@@ -115,6 +115,7 @@
     <string name="checking">正在检查…</string>
     <string name="photo_access_is_off">照片访问权限已关闭</string>
     <string name="backed_up">已备份 %1$s</string>
+    <string name="backed_up_indicator">已备份</string>
     <string name="already_on_the_server">%1$s 已在服务器上</string>
     <string name="couldn_t_be_uploaded">无法上传 %1$s</string>
     <string name="backup_finished">备份完成</string>
