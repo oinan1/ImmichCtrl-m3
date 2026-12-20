@@ -382,11 +382,12 @@ fun AssetGrid(
         }
     }
 
-    val refreshState = rememberPullToRefreshState(positionalThreshold = 40.dp)
+    val refreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
         state = refreshState,
+        threshold = 40.dp,
         modifier = modifier.fillMaxSize(),
         indicator = {
             PullToRefreshDefaults.LoadingIndicator(

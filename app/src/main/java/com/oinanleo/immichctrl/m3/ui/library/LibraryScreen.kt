@@ -22,6 +22,8 @@ import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import com.oinanleo.immichctrl.m3.data.api.partners
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,21 +147,7 @@ fun LibraryScreen() {
     val partnersWithMe = partners.value.orEmpty()
 
 
-    val refreshState = rememberPullToRefreshState(positionalThreshold = 40.dp)
-    PullToRefreshBox(
-        isRefreshing = albums.refreshing,
-        onRefresh = { albums.reload(silent = true) },
-        state = refreshState,
-        modifier = Modifier.fillMaxSize(),
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = refreshState,
-                isRefreshing = albums.refreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-    ) {
-        LazyVerticalGrid(
+    LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
@@ -204,7 +192,6 @@ fun LibraryScreen() {
                 }
             }
         }
-    }
 }
 
 
