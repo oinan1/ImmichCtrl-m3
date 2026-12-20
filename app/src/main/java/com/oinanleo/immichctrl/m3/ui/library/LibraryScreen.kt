@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package com.oinanleo.immichctrl.m3.ui.library
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -82,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,7 +157,10 @@ fun LibraryScreen() {
         onRefresh = { albums.reload(silent = true) },
         modifier = Modifier.fillMaxSize(),
         indicator = { state, isRefreshing ->
-            PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing)
+            val scaleFraction = if (isRefreshing) 1f else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
+            Box(Modifier.graphicsLayer { scaleX = scaleFraction; scaleY = scaleFraction }) {
+                com.oinanleo.immichctrl.m3.ui.components.LoadingIndicator()
+            }
         },
     ) {
         LazyVerticalGrid(

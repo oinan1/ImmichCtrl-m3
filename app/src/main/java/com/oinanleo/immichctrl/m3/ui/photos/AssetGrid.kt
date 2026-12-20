@@ -1,8 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package com.oinanleo.immichctrl.m3.ui.photos
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
@@ -77,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -378,7 +378,10 @@ fun AssetGrid(
         onRefresh = { source.pullRefresh() },
         modifier = modifier.fillMaxSize(),
         indicator = { state, isRefreshing ->
-            PullToRefreshDefaults.LoadingIndicator(state = state, isRefreshing = isRefreshing)
+            val scaleFraction = if (isRefreshing) 1f else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
+            Box(Modifier.graphicsLayer { scaleX = scaleFraction; scaleY = scaleFraction }) {
+                com.oinanleo.immichctrl.m3.ui.components.LoadingIndicator()
+            }
         },
     ) {
         content()
