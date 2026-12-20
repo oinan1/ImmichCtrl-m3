@@ -387,6 +387,12 @@ fun AssetGrid(
     }
 
     val refreshState = rememberPullToRefreshState()
+    // 诊断：记录下拉距离，判断手势是否到达下拉刷新层
+    LaunchedEffect(refreshState) {
+        snapshotFlow { refreshState.distanceFraction }
+            .distinctUntilChanged()
+            .collect { f -> if (f > 0.01f) android.util.Log.w("PTR", "distance=$f") }
+    }
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = {
