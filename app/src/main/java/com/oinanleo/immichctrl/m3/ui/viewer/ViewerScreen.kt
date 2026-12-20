@@ -274,10 +274,12 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
                             modifier = if (animatedScope != null) {
-                                Modifier.sharedElement(
-                                    rememberSharedContentState(key = "asset:${a.id}"),
-                                    animatedVisibilityScope = animatedScope,
-                                )
+                                with(animatedScope) {
+                                    Modifier.sharedElement(
+                                        rememberSharedContentState(key = "asset:${a.id}"),
+                                        animatedVisibilityScope = animatedScope,
+                                    )
+                                }
                             } else Modifier,
                         )
                         val motion = a.livePhotoVideoId

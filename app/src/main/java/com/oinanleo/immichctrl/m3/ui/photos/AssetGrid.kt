@@ -514,10 +514,12 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
     val animatedScope = LocalAnimatedScope.current
     val sharedModifier =
         if (animatedScope != null && !selecting) {
-            Modifier.sharedElement(
-                rememberSharedContentState(key = "asset:${a.id}"),
-                animatedVisibilityScope = animatedScope,
-            )
+            with(animatedScope) {
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = "asset:${a.id}"),
+                    animatedVisibilityScope = animatedScope,
+                )
+            }
         } else Modifier
     Box(Modifier.fillMaxSize().background(CtrlColors.Surface)) {
         AssetThumb(
