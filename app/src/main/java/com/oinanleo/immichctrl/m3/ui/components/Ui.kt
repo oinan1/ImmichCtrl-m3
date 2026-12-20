@@ -1,5 +1,5 @@
 package com.oinanleo.immichctrl.m3.ui.components
-import com.oinanleo.immichctrl.m3.ui.theme.glass
+import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

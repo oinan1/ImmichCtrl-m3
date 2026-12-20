@@ -1,9 +1,12 @@
 package com.oinanleo.immichctrl.m3.ui.components
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.sp
-import com.oinanleo.immichctrl.m3.ui.theme.glass
+import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.animateColorAsState

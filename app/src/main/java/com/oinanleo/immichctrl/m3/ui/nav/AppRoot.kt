@@ -4,8 +4,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
-import com.oinanleo.immichctrl.m3.ui.theme.islandSource
-import com.oinanleo.immichctrl.m3.ui.theme.glass
+import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -387,7 +386,7 @@ private fun PhoneScaffold() {
 
 @Composable
 private fun PhoneNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhonePhotosRoute, modifier = Modifier.islandSource()) {
+    NavHost(navController, startDestination = PhonePhotosRoute, modifier = Modifier) {
         composable<PhonePhotosRoute> { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() }
         composable<PhoneAlbumsRoute> { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
         composable<LocalAlbumRoute> {
@@ -412,7 +411,7 @@ private fun PhoneNavHost(navController: NavHostController) {
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhotosRoute, modifier = Modifier.islandSource()) {
+    NavHost(navController, startDestination = PhotosRoute, modifier = Modifier) {
         composable<PhotosRoute> { PhotosScreen() }
         composable<SearchRoute> { SearchScreen() }
         composable<LibraryRoute> { LibraryScreen() }

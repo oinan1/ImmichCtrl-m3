@@ -21,7 +21,7 @@ val LocalBottomClearance = compositionLocalOf { 0.dp }
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
-fun Modifier.glass(shape: Shape, elevation: Dp = 0.dp, tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh): Modifier =
+fun Modifier.glass(shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), elevation: Dp = 0.dp, tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh): Modifier =
     this
         .clip(shape)
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
