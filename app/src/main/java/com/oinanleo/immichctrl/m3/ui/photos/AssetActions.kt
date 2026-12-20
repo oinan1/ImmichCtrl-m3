@@ -396,18 +396,17 @@ fun SelectionBar(
                     BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
                     if (anyRemote || anyOnPhone) {
                         Spacer(Modifier.width(4.dp))
-                        FilledIconButton(
-                            onClick = { more = true },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
                         Box {
-                        ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-                        DropdownMenu(
-                            expanded = more,
-                        }
-                            onDismissRequest = { more = false },
+                            FilledIconButton(
+                                onClick = { more = true },
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                            ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                            DropdownMenu(
+                                expanded = more,
+                                onDismissRequest = { more = false },
                             scrollState = rememberScrollState(),
                         ) {
                             fun act(block: () -> Unit) { block(); more = false; done() }
@@ -505,6 +504,7 @@ fun SelectionBar(
                             }
                         }
                     }
+                        }
                 }
             }
         }
