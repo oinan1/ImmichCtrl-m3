@@ -448,7 +448,6 @@ private fun PhoneNavHost(navController: NavHostController) {
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
-        }
     }
 }
 
@@ -557,6 +556,7 @@ private fun AppNavHost(navController: NavHostController) {
             SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
     }
+}
 }
 
 /**
