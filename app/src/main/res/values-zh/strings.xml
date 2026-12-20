@@ -1050,5 +1050,6 @@
         <item quantity="other">%1$d 个相册</item>
     </plurals>
     <string name="view_in_immichctrl">在 ImmichCtrl 中查看</string>
+    <string name="scrollbar_handle">滚动条手柄</string>
     <string name="upload_to_immich">上传到 Immich</string>
 </resources>

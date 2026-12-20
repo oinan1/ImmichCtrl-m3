@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,6 +43,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Code
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlType
@@ -78,6 +80,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -88,10 +91,13 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.oinanleo.immichctrl.m3.data.api.Asset
 import com.oinanleo.immichctrl.m3.data.settings.GroupBy
@@ -366,7 +372,6 @@ fun AssetGrid(
                 GridFastScroller(
                     state = state,
                     total = gridItems.size,
-                    headerItems = headerCount,
                     label = { i ->
                         val g = currentItems.getOrNull(i) ?: return@GridFastScroller null
                         source.buckets.getOrNull(g.bucket)?.label
@@ -514,17 +519,16 @@ fun SelectMark(selected: Boolean) {
 private fun GridFastScroller(
     state: LazyListState,
     total: Int,
-    headerItems: Int,
     label: (Int) -> String?,
     modifier: Modifier = Modifier,
 ) {
     if (total < 40) return
-    // 照搬 LavenderPhotos FloatingScrollbar：右侧圆头胶囊，滚动时滑出，拖动连续跟随
+    // 照搬 LavenderPhotos FloatingScrollbar：右侧圆头手柄+把手图标，拖动时左侧滑出日期气泡
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
 
     val isScrolling by state.interactionSource.collectIsDraggedAsState()
     var isDraggingHandle by remember { mutableStateOf(false) }
+    var targetIndex by remember { mutableIntStateOf(0) }
 
     var showHandle by remember { mutableStateOf(false) }
     LaunchedEffect(isScrolling, isDraggingHandle) {
@@ -535,16 +539,15 @@ private fun GridFastScroller(
         }
     }
 
-    var totalDrag by remember { mutableFloatStateOf(0f) }
+    var totalDrag by remember { mutableFloatStateOf(targetIndex.toFloat() / total) }
     var maxHeight by remember { mutableIntStateOf(0) }
 
     val firstVisibleItemIndex by remember { derivedStateOf { state.firstVisibleItemIndex } }
+
     LaunchedEffect(firstVisibleItemIndex, total) {
         if (!isDraggingHandle) {
             // 不是拖胶囊滚动的就只更新位置，防止跳动
-            with(density) {
-                totalDrag = ((firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1)) * maxHeight
-            }
+            totalDrag = (firstVisibleItemIndex.toFloat() / total) * maxHeight
         }
     }
 
@@ -559,9 +562,9 @@ private fun GridFastScroller(
                 .onGloballyPositioned { maxHeight = it.size.height },
         ) {
             val thumbHeight = 48.dp
-            val thumbPosition by remember {
+            val thumbPosition by remember(total) {
                 derivedStateOf {
-                    this@BoxWithConstraints.maxHeight * ((firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1))
+                    this@BoxWithConstraints.maxHeight * (state.firstVisibleItemIndex.toFloat() / total)
                 }
             }
 
@@ -593,20 +596,79 @@ private fun GridFastScroller(
                                 onVerticalDrag = { _, dragAmount ->
                                     val scrollbarHeight = maxHeight.coerceAtLeast(1)
                                     totalDrag += dragAmount
-                                    val newIndex = (totalDrag / scrollbarHeight) * (total - 1)
+                                    val newIndex = (totalDrag / scrollbarHeight) * total
                                     if (!newIndex.isNaN()) {
-                                        val target = (headerItems + newIndex.roundToInt())
-                                            .coerceIn(0, headerItems + total - 1)
-                                        scope.launch { state.scrollToItem(target) }
+                                        targetIndex = newIndex.roundToInt().coerceIn(0, total - 1)
+                                        scope.launch { state.scrollToItem(targetIndex) }
                                     }
                                 },
                                 onDragEnd = { isDraggingHandle = false },
                                 onDragCancel = { isDraggingHandle = false },
                             )
                         },
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Code,
+                        contentDescription = stringResource(R.string.scrollbar_handle),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .offset(x = (-2).dp)
+                            .size(24.dp)
+                            .rotate(90f)
+                            .align(Alignment.Center),
+                    )
+                }
+
+                val layoutDirection = LocalLayoutDirection.current
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = 8.dp.roundToPx(),
+                                y = (thumbPosition + 8.dp).roundToPx(),
+                            )
+                        }
+                        .graphicsLayer {
+                            translationX = if (layoutDirection == LayoutDirection.Rtl) 220f else -220f
+                        },
+                ) {
+                    AnimatedVisibility(
+                        visible = isDraggingHandle,
+                        enter = slideInHorizontally { width -> width / 4 } + fadeIn(),
+                        exit = slideOutHorizontally { width -> width / 4 } + fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .height(32.dp)
+                            .wrapContentWidth(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .wrapContentWidth()
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(8.dp, 4.dp),
+                        ) {
+                            var lastLabel by remember { mutableStateOf<String?>(null) }
+                            val labelText by remember {
+                                derivedStateOf {
+                                    val l = label(targetIndex) ?: lastLabel
+                                    lastLabel = l
+                                    l
+                                }
+                            }
+                            Text(
+                                text = labelText ?: "",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.align(Alignment.CenterStart),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
+
 
