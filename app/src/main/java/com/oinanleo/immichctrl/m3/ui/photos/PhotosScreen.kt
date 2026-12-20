@@ -226,12 +226,7 @@ private fun ReadOnlyDialog(on: Boolean, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
     ) {
         onDismiss()
-        val activity = context as? androidx.fragment.app.FragmentActivity
-        if (on && activity != null && c.appLock.canLock()) {
-            c.appLock.prompt(activity, Strings.str(R.string.leave_read_only_mode_2), allowCredential = true) { ok -> if (ok) set(false) }
-        } else {
-            set(!on)
-        }
+        set(!on)
     }
 }
 
