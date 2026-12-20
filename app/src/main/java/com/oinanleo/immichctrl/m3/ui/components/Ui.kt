@@ -1,8 +1,5 @@
 package com.oinanleo.immichctrl.m3.ui.components
 
-private val CardGroupCorner = 20.dp
-private val CardGroupInnerCorner = 4.dp
-private val CardGroupItemSpacing = 2.dp
 import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.animation.animateColorAsState
@@ -183,6 +180,10 @@ fun ProfileAvatar(userId: String, name: String, modifier: Modifier = Modifier.fi
  * A card of related rows with a mono section label above it. Rows draw a hairline at their top; the first one
  * sits under the card's own border.
  */
+private val CardGroupCorner = 20.dp
+private val CardGroupInnerCorner = 4.dp
+private val CardGroupItemSpacing = 2.dp
+
 /** 列表行前带圆形底色的图标（照搬 RikkaHub CardGroupIcon）。 */
 @Composable
 fun CardGroupIcon(
