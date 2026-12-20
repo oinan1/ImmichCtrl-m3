@@ -38,7 +38,10 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -560,17 +563,20 @@ fun TagScreen(id: String, name: String) {
         topBar = {
             ScreenTopBar(name) {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.delete_tag)) },
+                        onClick = { menu = false; confirm = true },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error,
+                        ),
+                    )
+                }
             }
         },
     )
-    if (menu) {
-        ModalBottomSheet(onDismissRequest = { menu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
-                SheetTitle(name)
-                ActionItem(Icons.Outlined.Delete, stringResource(R.string.delete_tag), tint = MaterialTheme.colorScheme.error) { menu = false; confirm = true }
-            }
-        }
-    }
     if (confirm) {
         ConfirmDialog(stringResource(R.string.delete_the_tag, name), stringResource(R.string.the_photos_stay_only_the_tag_is), stringResource(R.string.lock_delete), onDismiss = { confirm = false }) {
             confirm = false

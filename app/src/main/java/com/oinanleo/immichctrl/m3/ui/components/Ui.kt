@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -355,6 +356,7 @@ fun <T> ChoiceSheet(
 // ---------- Buttons ----------
 
 /** The one main action on a screen. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PillButton(
     text: String,
@@ -362,27 +364,18 @@ fun PillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    container: Color = CtrlColors.Accent,
-    content: Color = CtrlColors.OnAccent,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 56.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = content,
-            disabledContainerColor = CtrlColors.Raised,
-            disabledContentColor = CtrlColors.Stopped,
-        ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-    ) {
+    // 照官方 ButtonWithIconSample：默认 Button + ButtonDefaults 图标尺寸与间距
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)),
+            )
+            Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
         }
-        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text)
     }
 }
 

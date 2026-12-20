@@ -117,19 +117,17 @@ fun CtrlSquareButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = CtrlColors.Text,
-    container: Color = CtrlColors.Surface,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
+    // 官方 FilledTonalIconButton 默认配色（去掉自定 tint/container）
     FilledTonalIconButton(
         onClick = onClick,
         modifier = modifier.size(44.dp),
         enabled = enabled,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = tint),
     ) {
-        if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp), tint = if (enabled) tint else tint.copy(alpha = 0.38f))
+        if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp))
     }
 }
 

@@ -66,7 +66,11 @@ import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -298,7 +302,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     Icons.AutoMirrored.Filled.ArrowBack,
                     stringResource(R.string.back),
                     onClick = { nav.back() },
-                    container = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Surface.copy(alpha = 0.85f),
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp),
                 )
                 Column(Modifier.weight(1f)) {
@@ -416,6 +419,151 @@ Row(
             IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
         }
     }
+    DropdownMenu(
+        expanded = more,
+        onDismissRequest = { more = false },
+        scrollState = rememberScrollState(),
+    ) {
+        fun act(block: () -> Unit) { block(); more = false }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.add_to_album)) },
+            onClick = { more = false; pickAlbum = true },
+            leadingIcon = { Icon(Icons.Outlined.LibraryAdd, null) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.save_to_phone)) },
+            onClick = { act { c.download(listOf(a)) } },
+            leadingIcon = { Icon(Icons.Outlined.Download, null) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.share_a_link)) },
+            onClick = { more = false; linkOptions = true },
+            leadingIcon = { Icon(Icons.Outlined.Link, null) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.slideshow)) },
+            onClick = { act { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) } },
+            leadingIcon = { Icon(Icons.Outlined.SmartDisplay, null) },
+        )
+        if (a.isImage && features.ocr) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.text_in_this_photo)) },
+                onClick = { act { overlay = Overlay.TEXT; ocrLines = null } },
+                leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
+            )
+        }
+        if (a.isImage) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.people_in_this_photo)) },
+                onClick = { act { overlay = Overlay.FACES; faces = null } },
+                leadingIcon = { Icon(Icons.Outlined.Face, null) },
+            )
+        }
+        if (mine) {
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tag)) },
+                onClick = { more = false; pickTag = true },
+                leadingIcon = { Icon(Icons.Outlined.Sell, null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.change_date_and_time)) },
+                onClick = { more = false; pickDate = true },
+                leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.change_location)) },
+                onClick = { more = false; pickPlace = true },
+                leadingIcon = { Icon(Icons.Outlined.Place, null) },
+            )
+            if (a.visibility == "archive") {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.unarchive)) },
+                    onClick = { act { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_back_to_photos)) } },
+                    leadingIcon = { Icon(Icons.Outlined.Unarchive, null) },
+                )
+            } else if (!isLocked) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.archive)) },
+                    onClick = { act { c.setVisibility(listOf(a), "archive", Strings.str(R.string.archived_2)) } },
+                    leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                )
+            }
+            if (!isLocked) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.move_to_locked_folder)) },
+                    onClick = { act { c.setVisibility(listOf(a), "locked", Strings.str(R.string.moved_to_the_locked_folder)) } },
+                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                )
+            }
+        }
+        stack?.let { st ->
+            if (mine) {
+                HorizontalDivider()
+                if (st.primaryAssetId != a.id) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.show_this_on_top_of_the_stack)) },
+                        onClick = { act { c.runTask(Strings.str(R.string.stack_cover_changed)) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } } },
+                        leadingIcon = { Icon(Icons.Outlined.ViewCarousel, null) },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.take_out_of_the_stack)) },
+                    onClick = { act { c.runTask(Strings.str(R.string.removed_from_the_stack)) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } } },
+                    leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.unstack_all)) },
+                    onClick = { act { c.runTask(Strings.str(R.string.unstacked)) { c.api.deleteStack(st.id); Sources.refreshAll() } } },
+                    leadingIcon = { Icon(Icons.Outlined.Collections, null) },
+                )
+            }
+        }
+        if (albumId != null) {
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.use_as_album_cover)) },
+                onClick = { act { c.runTask(Strings.str(R.string.album_cover_changed)) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } } },
+                leadingIcon = { Icon(Icons.Outlined.Image, null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_from_album)) },
+                onClick = { act { c.removeFromAlbum(albumId, listOf(a)) } },
+                leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
+            )
+        }
+        if (a.onDevice) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete_from_this_phone_only)) },
+                onClick = { act { c.deleteFromPhone(listOf(a)) } },
+                leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null) },
+            )
+        }
+        if (mine) {
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.refresh_metadata)) },
+                onClick = { act { c.runTask(Strings.str(R.string.metadata_refresh_queued)) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } } },
+                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.regenerate_thumbnails)) },
+                onClick = { act { c.runTask(Strings.str(R.string.thumbnails_queued)) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } } },
+                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
+            )
+            if (!isTrash) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete_permanently)) },
+                    onClick = { more = false; confirmDelete = true },
+                    leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
+                    colors = MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.error,
+                        leadingIconColor = MaterialTheme.colorScheme.error,
+                    ),
+                )
+            }
+        }
+    }
 }
             }
         }
@@ -433,68 +581,6 @@ Row(
         )
     }
 
-    if (more && a != null) {
-        ModalBottomSheet(
-            onDismissRequest = { more = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            shape = CtrlShapes.Sheet,
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                SheetTitle(a.localDateTime.format(titleDate.get()))
-                fun act(block: () -> Unit) { block(); more = false }
-                ActionItem(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { more = false; pickAlbum = true }
-                ActionItem(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { act { c.download(listOf(a)) } }
-                ActionItem(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { more = false; linkOptions = true }
-                ActionItem(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { act { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) } }
-                if (a.isImage && features.ocr) ActionItem(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { act { overlay = Overlay.TEXT; ocrLines = null } }
-                if (a.isImage) ActionItem(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { act { overlay = Overlay.FACES; faces = null } }
-                if (mine) {
-                    ActionItem(Icons.Outlined.Sell, stringResource(R.string.tag)) { more = false; pickTag = true }
-                    ActionItem(Icons.Outlined.CalendarMonth, stringResource(R.string.change_date_and_time)) { more = false; pickDate = true }
-                    ActionItem(Icons.Outlined.Place, stringResource(R.string.change_location)) { more = false; pickPlace = true }
-                    if (a.visibility == "archive") {
-                        ActionItem(Icons.Outlined.Unarchive, stringResource(R.string.unarchive)) { act { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_back_to_photos)) } }
-                    } else if (!isLocked) {
-                        ActionItem(Icons.Outlined.Archive, stringResource(R.string.archive)) { act { c.setVisibility(listOf(a), "archive", Strings.str(R.string.archived_2)) } }
-                    }
-                    if (!isLocked) ActionItem(Icons.Outlined.Lock, stringResource(R.string.move_to_locked_folder)) { act { c.setVisibility(listOf(a), "locked", Strings.str(R.string.moved_to_the_locked_folder)) } }
-                }
-                stack?.let { s ->
-                    if (mine) {
-                        if (s.primaryAssetId != a.id) ActionItem(Icons.Outlined.ViewCarousel, stringResource(R.string.show_this_on_top_of_the_stack)) {
-                            act { c.runTask(Strings.str(R.string.stack_cover_changed)) { c.api.setStackPrimary(s.id, a.id); Sources.refreshAll() } }
-                        }
-                        ActionItem(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.take_out_of_the_stack)) {
-                            act { c.runTask(Strings.str(R.string.removed_from_the_stack)) { c.api.removeFromStack(s.id, a.id); Sources.refreshAll() } }
-                        }
-                        ActionItem(Icons.Outlined.Collections, stringResource(R.string.unstack_all)) {
-                            act { c.runTask(Strings.str(R.string.unstacked)) { c.api.deleteStack(s.id); Sources.refreshAll() } }
-                        }
-                    }
-                }
-                if (albumId != null) {
-                    ActionItem(Icons.Outlined.Image, stringResource(R.string.use_as_album_cover)) {
-                        act { c.runTask(Strings.str(R.string.album_cover_changed)) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } }
-                    }
-                    ActionItem(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_from_album)) { act { c.removeFromAlbum(albumId, listOf(a)) } }
-                }
-                if (a.onDevice) ActionItem(Icons.Outlined.PhoneAndroid, stringResource(R.string.delete_from_this_phone_only)) { act { c.deleteFromPhone(listOf(a)) } }
-                if (mine) {
-                    ActionItem(Icons.Outlined.Refresh, stringResource(R.string.refresh_metadata)) {
-                        act { c.runTask(Strings.str(R.string.metadata_refresh_queued)) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } }
-                    }
-                    ActionItem(Icons.Outlined.Refresh, stringResource(R.string.regenerate_thumbnails)) {
-                        act { c.runTask(Strings.str(R.string.thumbnails_queued)) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } }
-                    }
-                    if (!isTrash) ActionItem(Icons.Outlined.DeleteForever, stringResource(R.string.delete_permanently), tint = MaterialTheme.colorScheme.error) {
-                        more = false
-                        confirmDelete = true
-                    }
-                }
-            }
-        }
-    }
 
     if (pickAlbum && a != null) {
         AlbumPickerSheet(onDismiss = { pickAlbum = false }) { id, name ->

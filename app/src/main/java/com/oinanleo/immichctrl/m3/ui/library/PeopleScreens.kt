@@ -45,6 +45,8 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -319,6 +321,35 @@ fun PersonScreen(id: String) {
         topBar = {
             ScreenTopBar(p?.name?.ifBlank { Strings.str(R.string.unnamed_person) } ?: "") {
                 IconButton(onClick = { menu = true }, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                p?.let { person ->
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (person.name.isBlank()) stringResource(R.string.add_a_name) else stringResource(R.string.rename)) },
+                            onClick = { menu = false; naming = true },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (person.birthDate == null) stringResource(R.string.add_birthday) else stringResource(R.string.change_birthday, shortDate(person.birthDate).orEmpty())) },
+                            onClick = { menu = false; birthday = true },
+                            leadingIcon = { Icon(Icons.Outlined.Cake, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (person.isFavorite) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites)) },
+                            onClick = { menu = false; c.runTask { c.api.updatePerson(person.id, "isFavorite" to !person.isFavorite); changed() } },
+                            leadingIcon = { Icon(if (person.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (person.isHidden) stringResource(R.string.show_this_person) else stringResource(R.string.hide_this_person)) },
+                            onClick = { menu = false; c.runTask { c.api.updatePerson(person.id, "isHidden" to !person.isHidden); changed() } },
+                            leadingIcon = { Icon(if (person.isHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.merge_with_another_person)) },
+                            onClick = { menu = false; merging = true },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, null) },
+                        )
+                    }
+                }
             }
         },
         header = {
@@ -348,29 +379,6 @@ fun PersonScreen(id: String) {
         },
     )
 
-    if (menu && p != null) {
-        ModalBottomSheet(
-            onDismissRequest = { menu = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            shape = CtrlShapes.Sheet,
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                SheetTitle(p.name.ifBlank { Strings.str(R.string.unnamed_person) })
-                ActionItem(Icons.Outlined.Edit, if (p.name.isBlank()) stringResource(R.string.add_a_name) else stringResource(R.string.rename)) { menu = false; naming = true }
-                ActionItem(Icons.Outlined.Cake, if (p.birthDate == null) stringResource(R.string.add_birthday) else stringResource(R.string.change_birthday, shortDate(p.birthDate).orEmpty())) { menu = false; birthday = true }
-                ActionItem(if (p.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (p.isFavorite) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites)) {
-                    menu = false
-                    c.runTask { c.api.updatePerson(p.id, "isFavorite" to !p.isFavorite); changed() }
-                }
-                ActionItem(if (p.isHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (p.isHidden) stringResource(R.string.show_this_person) else stringResource(R.string.hide_this_person)) {
-                    menu = false
-                    c.runTask { c.api.updatePerson(p.id, "isHidden" to !p.isHidden); changed() }
-                }
-                ActionItem(Icons.AutoMirrored.Outlined.CallMerge, stringResource(R.string.merge_with_another_person)) { menu = false; merging = true }
-            }
-        }
-    }
     if (naming && p != null) {
         TextInputDialog(stringResource(R.string.name), stringResource(R.string.name), stringResource(R.string.save), initial = p.name, allowEmpty = true, onDismiss = { naming = false }) { name ->
             naming = false

@@ -47,7 +47,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -399,6 +403,105 @@ fun SelectionBar(
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             ),
                         ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                        DropdownMenu(
+                            expanded = more,
+                            onDismissRequest = { more = false },
+                            scrollState = rememberScrollState(),
+                        ) {
+                            fun act(block: () -> Unit) { block(); more = false; done() }
+                            if (anyLocal) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.upload)) },
+                                    onClick = { act { c.upload(assets) } },
+                                    leadingIcon = { Icon(Icons.Outlined.CloudUpload, null) },
+                                )
+                            }
+                            if (anyRemote) {
+                                val allFav = assets.all { it.isFavorite }
+                                DropdownMenuItem(
+                                    text = { Text(if (allFav) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) },
+                                    onClick = { act { c.setFavorite(assets, !allFav) } },
+                                    leadingIcon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
+                                )
+                            }
+                            if (anyRemote) {
+                                if (context == SelectionContext.ARCHIVE) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.unarchive)) },
+                                        onClick = { act { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)) } },
+                                        leadingIcon = { Icon(Icons.Outlined.Unarchive, null) },
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.archive)) },
+                                        onClick = { act { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))) } },
+                                        leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                                    )
+                                }
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_to_phone)) },
+                                    onClick = { act { c.download(assets) } },
+                                    leadingIcon = { Icon(Icons.Outlined.Download, null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_a_link)) },
+                                    onClick = { more = false; linkOptions = true },
+                                    leadingIcon = { Icon(Icons.Outlined.Link, null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tag)) },
+                                    onClick = { more = false; pickTag = true },
+                                    leadingIcon = { Icon(Icons.Outlined.Sell, null) },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.stack)) },
+                                    onClick = { act { c.stack(assets) } },
+                                    leadingIcon = { Icon(Icons.Outlined.Collections, null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.change_date_and_time)) },
+                                    onClick = { more = false; pickDate = true },
+                                    leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.change_location)) },
+                                    onClick = { more = false; pickPlace = true },
+                                    leadingIcon = { Icon(Icons.Outlined.Place, null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.move_to_locked_folder)) },
+                                    onClick = { act { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)) } },
+                                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                                )
+                            }
+                            if (anyOnPhone) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete_from_this_phone_only)) },
+                                    onClick = { act { c.deleteFromPhone(assets) } },
+                                    leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null) },
+                                )
+                            }
+                            if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.remove_from_album)) },
+                                    onClick = { act { c.removeFromAlbum(albumId, assets) } },
+                                    leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
+                                )
+                            }
+                            if (anyRemote) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete_permanently)) },
+                                    onClick = { more = false; confirmDelete = true },
+                                    leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
+                                    colors = MenuDefaults.itemColors(
+                                        textColor = MaterialTheme.colorScheme.error,
+                                        leadingIconColor = MaterialTheme.colorScheme.error,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -407,57 +510,6 @@ fun SelectionBar(
 
     shareFlow.Dialog(onDone = ::done)
 
-    if (more) {
-        ModalBottomSheet(
-            onDismissRequest = { more = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            shape = CtrlShapes.Sheet,
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                SheetTitle(stringResource(R.string.count_selected, countLabel(assets.size, R.plurals.count_items)))
-                fun act(block: () -> Unit) { block(); more = false; done() }
-                if (anyLocal) {
-                    ActionItem(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { act { c.upload(assets) } }
-                }
-                if (anyRemote) {
-                    val allFav = assets.all { it.isFavorite }
-                    ActionItem(
-                        if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        if (allFav) stringResource(R.string.unfavourite) else stringResource(R.string.favourite),
-                    ) { act { c.setFavorite(assets, !allFav) } }
-                }
-                if (anyRemote) {
-                    if (context == SelectionContext.ARCHIVE) {
-                        ActionItem(Icons.Outlined.Unarchive, stringResource(R.string.unarchive)) { act { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)) } }
-                    } else {
-                        ActionItem(Icons.Outlined.Archive, stringResource(R.string.archive)) { act { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))) } }
-                    }
-                    ActionItem(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { act { c.download(assets) } }
-                    ActionItem(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { more = false; linkOptions = true }
-                    ActionItem(Icons.Outlined.Sell, stringResource(R.string.tag)) { more = false; pickTag = true }
-                    ActionItem(Icons.Outlined.Collections, stringResource(R.string.stack)) { act { c.stack(assets) } }
-                    ActionItem(Icons.Outlined.CalendarMonth, stringResource(R.string.change_date_and_time)) { more = false; pickDate = true }
-                    ActionItem(Icons.Outlined.Place, stringResource(R.string.change_location)) { more = false; pickPlace = true }
-                    ActionItem(Icons.Outlined.Lock, stringResource(R.string.move_to_locked_folder)) {
-                        act { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)) }
-                    }
-                }
-                if (anyOnPhone) {
-                    ActionItem(Icons.Outlined.PhoneAndroid, stringResource(R.string.delete_from_this_phone_only)) { act { c.deleteFromPhone(assets) } }
-                }
-                if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) {
-                    ActionItem(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_from_album)) { act { c.removeFromAlbum(albumId, assets) } }
-                }
-                if (anyRemote) {
-                    ActionItem(Icons.Outlined.DeleteForever, stringResource(R.string.delete_permanently), tint = MaterialTheme.colorScheme.error) {
-                        more = false
-                        confirmDelete = true
-                    }
-                }
-            }
-        }
-    }
 
     if (pickAlbum) {
         AlbumPickerSheet(onDismiss = { pickAlbum = false }) { id, name ->

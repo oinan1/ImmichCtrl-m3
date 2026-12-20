@@ -178,7 +178,6 @@ fun PhotosScreen() {
                             },
                             backupLabel,
                             onClick = { nav.navigate(BackupRoute) },
-                            tint = if (settings.backupEnabled || backingUp) CtrlColors.AccentText else CtrlColors.Muted,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (backingUp) CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack, strokeWidth = 2.dp)

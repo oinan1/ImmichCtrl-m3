@@ -49,6 +49,10 @@ import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -167,6 +171,100 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                 if (isOwner && !readOnly) IconButton(onClick = { sharing = true }) { Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.share)) }
                 if (a.shared && a.isActivityEnabled) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (isOffline) stringResource(R.string.remove_offline_copy) else stringResource(R.string.make_available_offline)) },
+                        onClick = {
+                            menu = false
+                            if (isOffline) c.offline.remove(a.id) else {
+                                c.offline.sync(a.id, a.albumName)
+                                c.toast(Strings.str(R.string.saving_for_offline_viewing, a.albumName))
+                            }
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.OfflinePin, null) },
+                    )
+                    HorizontalDivider()
+                    if (canEdit && !isOwner && !readOnly) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.rename)) },
+                            onClick = { menu = false; renaming = true },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.edit_description)) },
+                            onClick = { menu = false; describing = true },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, null) },
+                        )
+                    }
+                    if (isOwner && !readOnly) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.rename)) },
+                            onClick = { menu = false; renaming = true },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.edit_description)) },
+                            onClick = { menu = false; describing = true },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (a.order == "asc") stringResource(R.string.show_newest_first) else stringResource(R.string.show_oldest_first)) },
+                            onClick = {
+                                menu = false
+                                c.runTask {
+                                    c.api.updateAlbum(a.id, "order" to if (a.order == "asc") "desc" else "asc")
+                                    onChanged()
+                                }
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.SwapVert, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.share_a_link)) },
+                            onClick = { menu = false; linkOptions = true },
+                            leadingIcon = { Icon(Icons.Outlined.Link, null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (a.isActivityEnabled) stringResource(R.string.turn_off_comments_and_likes) else stringResource(R.string.turn_on_comments_and_likes)) },
+                            onClick = {
+                                menu = false
+                                c.runTask { c.api.updateAlbum(a.id, "isActivityEnabled" to !a.isActivityEnabled); onChanged() }
+                            },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Comment, null) },
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.play_as_slideshow)) },
+                        onClick = {
+                            menu = false
+                            if (source.total > 0) source.assetAt(0)?.let { nav.viewer(source.key, 0, it.id) }
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.SmartDisplay, null) },
+                    )
+                    if (isOwner && !readOnly) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.delete_album)) },
+                            onClick = { menu = false; confirmDelete = true },
+                            leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                            colors = MenuDefaults.itemColors(
+                                textColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error,
+                            ),
+                        )
+                    } else if (!isOwner && !readOnly) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.leave_album)) },
+                            onClick = { menu = false; confirmLeave = true },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.ExitToApp, null) },
+                            colors = MenuDefaults.itemColors(
+                                textColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error,
+                            ),
+                        )
+                    }
+                }
             }
         },
         empty = {
@@ -217,55 +315,6 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
         }
     }
 
-    if (menu) {
-        ModalBottomSheet(
-            onDismissRequest = { menu = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            shape = CtrlShapes.Sheet,
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                SheetTitle(a.albumName, a.ownerUser?.name?.let { if (isOwner) null else Strings.str(R.string.shared_by, it) })
-                ActionItem(Icons.Outlined.OfflinePin, if (isOffline) stringResource(R.string.remove_offline_copy) else stringResource(R.string.make_available_offline)) {
-                    menu = false
-                    if (isOffline) c.offline.remove(a.id) else {
-                        c.offline.sync(a.id, a.albumName)
-                        c.toast(Strings.str(R.string.saving_for_offline_viewing, a.albumName))
-                    }
-                }
-                if (canEdit && !isOwner && !readOnly) {
-                    ActionItem(Icons.Outlined.Edit, stringResource(R.string.rename)) { menu = false; renaming = true }
-                    ActionItem(Icons.AutoMirrored.Outlined.Notes, stringResource(R.string.edit_description)) { menu = false; describing = true }
-                }
-                if (isOwner && !readOnly) {
-                    ActionItem(Icons.Outlined.Edit, stringResource(R.string.rename)) { menu = false; renaming = true }
-                    ActionItem(Icons.AutoMirrored.Outlined.Notes, stringResource(R.string.edit_description)) { menu = false; describing = true }
-                    ActionItem(Icons.Outlined.SwapVert, if (a.order == "asc") stringResource(R.string.show_newest_first) else stringResource(R.string.show_oldest_first)) {
-                        menu = false
-                        c.runTask {
-                            c.api.updateAlbum(a.id, "order" to if (a.order == "asc") "desc" else "asc")
-                            onChanged()
-                        }
-                    }
-                    ActionItem(Icons.Outlined.Link, stringResource(R.string.share_a_link)) {
-                        menu = false
-                        linkOptions = true
-                    }
-                    ActionItem(Icons.AutoMirrored.Outlined.Comment, if (a.isActivityEnabled) stringResource(R.string.turn_off_comments_and_likes) else stringResource(R.string.turn_on_comments_and_likes)) {
-                        menu = false
-                        c.runTask { c.api.updateAlbum(a.id, "isActivityEnabled" to !a.isActivityEnabled); onChanged() }
-                    }
-                    ActionItem(Icons.Outlined.Delete, stringResource(R.string.delete_album), tint = MaterialTheme.colorScheme.error) { menu = false; confirmDelete = true }
-                } else if (!isOwner && !readOnly) {
-                    ActionItem(Icons.AutoMirrored.Outlined.ExitToApp, stringResource(R.string.leave_album), tint = MaterialTheme.colorScheme.error) { menu = false; confirmLeave = true }
-                }
-                ActionItem(Icons.Outlined.SmartDisplay, stringResource(R.string.play_as_slideshow)) {
-                    menu = false
-                    if (source.total > 0) source.assetAt(0)?.let { nav.viewer(source.key, 0, it.id) }
-                }
-            }
-        }
-    }
 
     if (renaming) {
         TextInputDialog(stringResource(R.string.rename_album), stringResource(R.string.name), stringResource(R.string.save), initial = a.albumName, onDismiss = { renaming = false }) { name ->
