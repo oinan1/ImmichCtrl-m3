@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -399,8 +400,18 @@ private fun PhoneNavHost(navController: NavHostController) {
         popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
         popExitTransition = { slideOutHorizontally { it } },
     ) {
-        composable<PhonePhotosRoute> { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() }
-        composable<PhoneAlbumsRoute> { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
+        composable<PhonePhotosRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() }
+        composable<PhoneAlbumsRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
             LocalAlbumScreen(r.bucketId, r.name)
@@ -432,9 +443,24 @@ private fun AppNavHost(navController: NavHostController) {
         popEnterTransition = { slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() },
         popExitTransition = { slideOutHorizontally { it } },
     ) {
-        composable<PhotosRoute> { PhotosScreen() }
-        composable<SearchRoute> { SearchScreen() }
-        composable<LibraryRoute> { LibraryScreen() }
+        composable<PhotosRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { PhotosScreen() }
+        composable<SearchRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { SearchScreen() }
+        composable<LibraryRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { LibraryScreen() }
         composable<YouRoute> { YouScreen() }
 
         composable<ViewerRoute> {

@@ -21,6 +21,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.rememberTextFieldState
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -98,16 +102,17 @@ private enum class Mode(@androidx.annotation.StringRes val labelRes: Int) {
 fun SearchScreen() {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
-    var text by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(if (features.smartSearch) Mode.SMART else Mode.FILENAME) }
     var filters by remember { mutableStateOf(SearchFilters()) }
     var editing by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val modes = Mode.entries.filter { (it != Mode.SMART || features.smartSearch) && (it != Mode.TEXT || features.ocr) }
+    // 官方 SearchBar：输入由 TextFieldState 管理，回车自动触发 onSearch
+    val searchBarState = rememberSearchBarState()
+    val textFieldState = rememberTextFieldState()
 
-    fun submit(q: String = text) {
-        text = q
+    fun submit(q: String) {
         query = q.trim()
         focus.clearFocus()
     }
@@ -116,29 +121,32 @@ fun SearchScreen() {
         Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
             com.oinanleo.immichctrl.m3.ui.components.CtrlWordmark(modifier = Modifier.padding(start = Gutter, end = Gutter, bottom = 14.dp))
             Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    placeholder = {
-                        Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
-                    },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) },
-                    trailingIcon = {
-                        Row {
-                            if (text.isNotEmpty()) IconButton(onClick = { text = ""; query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
-                            IconButton(onClick = { editing = true }) {
-                                BadgedBox(badge = { if (filters.active > 0) Badge { Text(filters.active.toString()) } }) {
-                                    Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
-                                }
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }),
-                    shape = com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Field,
-                    colors = com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors(),
+                SearchBar(
+                    state = searchBarState,
                     modifier = Modifier.weight(1f),
+                    inputField = {
+                        SearchBarDefaults.InputField(
+                            textFieldState = textFieldState,
+                            searchBarState = searchBarState,
+                            onSearch = { q -> submit(q) },
+                            placeholder = {
+                                Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                            trailingIcon = {
+                                Row {
+                                    if (textFieldState.text.isNotEmpty()) {
+                                        IconButton(onClick = { textFieldState.clearText(); query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                                    }
+                                    IconButton(onClick = { editing = true }) {
+                                        BadgedBox(badge = { if (filters.active > 0) Badge { Text(filters.active.toString()) } }) {
+                                            Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    },
                 )
                 Spacer(Modifier.width(10.dp))
                 ProfileButton()
@@ -159,7 +167,7 @@ fun SearchScreen() {
         FiltersSheet(filters, onDismiss = { editing = false }) { f ->
             filters = f
             editing = false
-            if (query.isEmpty() && text.isNotBlank()) submit()
+            if (query.isEmpty() && textFieldState.text.isNotBlank()) submit(textFieldState.text)
         }
     }
 
