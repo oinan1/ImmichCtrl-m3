@@ -1,0 +1,42 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 编译
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          UNSIGNED_RELEASE=true ./gradlew :app:assembleRelease --no-daemon 2>&1 | tail -40
+      - name: 签名
+        env:
+          KS_B64: ${{ secrets.ZH_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ZH_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ZH_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          echo "$KS_B64" | base64 -d > /tmp/m3.jks
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          "$BT/apksigner" sign --ks /tmp/m3.jks \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+            --ks-key-alias "$KS_ALIAS" --out /tmp/ImmichCtrl-m3.apk "$APK"
+          cp /tmp/ImmichCtrl-m3.apk .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImmichCtrl-m3
+          path: ImmichCtrl-m3.apk
+          if-no-files-found: error
