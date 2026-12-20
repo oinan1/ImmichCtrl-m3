@@ -152,7 +152,6 @@ private fun InfoContent(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { saveDescription(); focus.clearFocus() }),
                 maxLines = 4,
-                shape = CtrlShapes.Field, colors = ctrlFieldColors(),
             )
             if (description != original) {
                 Text(

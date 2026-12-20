@@ -256,8 +256,6 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
                         placeholder = { Text(stringResource(R.string.cf_access_client_id)) },
                         minLines = 2,
                         enabled = !busy,
-                        shape = com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Field,
-                        colors = com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
@@ -444,8 +442,6 @@ private fun Field(
         keyboardActions = actions,
         visualTransformation = visual,
         trailingIcon = trailing,
-        shape = com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Field,
-        colors = com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors(),
         modifier = modifier.fillMaxWidth(),
     )
 }

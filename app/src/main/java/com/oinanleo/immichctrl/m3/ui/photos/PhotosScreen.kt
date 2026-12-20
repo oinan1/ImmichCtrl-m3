@@ -127,25 +127,13 @@ fun PhotosScreen() {
         },
         header = {
             item(key = "photos-header") {
-                Column {
-                    Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 4.dp, bottom = 4.dp)) {
-                        CtrlLabel(
-                            if (settings.readOnly) stringResource(R.string.read_only_mode)
-                            else if (backingUp) stringResource(R.string.backing_up)
-                            else if (settings.backupEnabled) stringResource(R.string.backup_is_on)
-                            else stringResource(R.string.backup_is_off),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(R.string.photos), style = MaterialTheme.typography.headlineLarge)
-                    }
-                    val list = memories.value.orEmpty()
-                    if (settings.showMemories && list.isNotEmpty()) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = Gutter, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(list, key = { it.id }) { m -> MemoryCard(m) { nav.navigate(MemoryRoute(m.id)) } }
-                        }
+                val list = memories.value.orEmpty()
+                if (settings.showMemories && list.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Gutter, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(list, key = { it.id }) { m -> MemoryCard(m) { nav.navigate(MemoryRoute(m.id)) } }
                     }
                 }
             }
@@ -157,12 +145,19 @@ fun PhotosScreen() {
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .statusBarsPadding(),
         ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
-                CtrlTopBar(trailing = {
-                    if (settings.readOnly) {
+                CtrlTopBar(
+                    title = when {
+                        settings.readOnly -> stringResource(R.string.read_only_mode)
+                        backingUp -> stringResource(R.string.backing_up)
+                        settings.backupEnabled -> stringResource(R.string.backup_is_on)
+                        else -> stringResource(R.string.backup_is_off)
+                    },
+                    trailing = {
+                        if (settings.readOnly) {
                         Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
                     } else {
                         val backupLabel = when {

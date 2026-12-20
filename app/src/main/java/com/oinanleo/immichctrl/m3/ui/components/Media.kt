@@ -366,7 +366,6 @@ fun TextInputDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.NumberPassword else if (secret) KeyboardType.Password else KeyboardType.Text),
                 // PINs are never logins: other apps' autofill services shouldn't offer to save them.
                 modifier = Modifier.fillMaxWidth().then(if (numeric) Modifier.semantics { contentDataType = ContentDataType.None } else Modifier),
-                shape = CtrlShapes.Field, colors = ctrlFieldColors(),
             )
         },
         confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = allowEmpty || text.isNotBlank()) { Text(confirm) } },

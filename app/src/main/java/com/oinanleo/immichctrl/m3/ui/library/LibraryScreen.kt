@@ -1,7 +1,11 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.oinanleo.immichctrl.m3.ui.library
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -130,42 +134,18 @@ import androidx.compose.ui.res.stringResource
 import com.oinanleo.immichctrl.m3.Strings
 import com.oinanleo.immichctrl.m3.R
 
-private enum class AlbumFilter(@androidx.annotation.StringRes val labelRes: Int) {
-    ALL(R.string.all), MINE(R.string.mine), SHARED(R.string.shared_with_me);
 
-    // Looked up when shown, so it follows the phone's language.
-    val label: String get() = Strings.str(labelRes)
-}
-
-/** The Library tab: collections, then albums. */
+/** The Library tab: collections. */
 @Composable
 fun LibraryScreen() {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val features by c.features.collectAsStateWithLifecycle()
-    val albums = rememberLoader("albums") { c.api.albums().sortedByDescending { it.lastModifiedAssetTimestamp ?: it.updatedAt } }
-    var filter by rememberSaveable { mutableStateOf(AlbumFilter.ALL) }
-    var creating by rememberSaveable { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
-    var sorting by remember { mutableStateOf(false) }
-    val settings by c.settings.settings.collectAsStateWithLifecycle()
-    val offline by c.offline.albums.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     val partners = rememberLoader("partners-with") { c.api.partners("shared-with") }
     val partnersWithMe = partners.value.orEmpty()
 
-    if (creating) {
-        TextInputDialog(stringResource(R.string.new_album), stringResource(R.string.album_name), stringResource(R.string.create), onDismiss = { creating = false }) { name ->
-            creating = false
-            c.runTask {
-                val a = c.api.createAlbum(name)
-                albums.reload(silent = true)
-                nav.album(a.id)
-            }
-        }
-    }
 
-    val refreshState = rememberPullToRefreshState()
+    val refreshState = rememberPullToRefreshState(positionalThreshold = 40.dp)
     PullToRefreshBox(
         isRefreshing = albums.refreshing,
         onRefresh = { albums.reload(silent = true) },
@@ -223,148 +203,11 @@ fun LibraryScreen() {
                     }
                 }
             }
-            fullWidth("albums-title") {
-                Column {
-                    if (offline.isNotEmpty()) {
-                        CtrlLabel(stringResource(R.string.available_offline), Modifier.padding(top = 18.dp, bottom = 6.dp, start = 4.dp))
-                        offline.forEachIndexed { i, o ->
-                            if (i > 0) com.oinanleo.immichctrl.m3.ui.components.CtrlDivider()
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { nav.navigate(OfflineAlbumRoute(o.albumId)) }.padding(horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Outlined.OfflinePin, null, Modifier.size(20.dp), tint = CtrlColors.AccentText)
-                                Text(o.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 14.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    (if (o.complete) countLabel(o.count, R.plurals.count_items) else stringResource(R.string.saving)).uppercase(),
-                                    style = CtrlType.Mono,
-                                    color = if (o.complete) CtrlColors.AccentText else CtrlColors.Stopped,
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                com.oinanleo.immichctrl.m3.ui.components.CtrlDot(if (o.complete) CtrlColors.AccentText else CtrlColors.Stopped)
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.albums), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        albums.value?.let { Text("${it.size}", style = CtrlType.Mono, color = CtrlColors.Muted, modifier = Modifier.padding(end = 4.dp)) }
-                        IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
-                        // 照官方 SingleSelectConnectedButtonGroupSample：相连按钮组，网格/列表单选，选中用实心图标
-                        ToggleButton(
-                            checked = settings.albumGrid,
-                            onCheckedChange = { scope.launch { c.settings.update { it.copy(albumGrid = true) } } },
-                            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                            modifier = Modifier.semantics { role = Role.RadioButton },
-                        ) {
-                            Icon(if (settings.albumGrid) Icons.Filled.GridView else Icons.Outlined.GridView, stringResource(R.string.grid))
-                        }
-                        ToggleButton(
-                            checked = !settings.albumGrid,
-                            onCheckedChange = { scope.launch { c.settings.update { it.copy(albumGrid = false) } } },
-                            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                            modifier = Modifier.semantics { role = Role.RadioButton },
-                        ) {
-                            Icon(if (!settings.albumGrid) Icons.AutoMirrored.Filled.ViewList else Icons.AutoMirrored.Outlined.ViewList, stringResource(R.string.list))
-                        }
-                        if (!settings.readOnly) IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.new_album)) }
-                    }
-                    OutlinedTextField(
-                        search, { search = it },
-                        placeholder = { Text(stringResource(R.string.find_an_album)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        shape = CtrlShapes.Field, colors = ctrlFieldColors(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AlbumFilter.entries.forEach { f ->
-                            FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
-                        }
-                    }
-                }
-            }
-            when (val s = albums.state) {
-                is Load.Loading -> fullWidth("loading") { Box(Modifier.height(200.dp)) { LoadingView() } }
-                // The grid already keeps clear of the bottom bar: the message takes the height it needs.
-                is Load.Err -> fullWidth("error") { Box(Modifier.heightIn(min = 300.dp)) { androidx.compose.runtime.CompositionLocalProvider(LocalBottomClearance provides 0.dp) { ErrorView(s.message) { albums.reload() } } } }
-                is Load.Ok -> {
-                    val shown = s.value.filter {
-                        when (filter) {
-                            AlbumFilter.ALL -> true
-                            AlbumFilter.MINE -> it.ownerUserId == c.me
-                            AlbumFilter.SHARED -> it.ownerUserId != c.me
-                        } && (search.isBlank() || it.albumName.contains(search.trim(), ignoreCase = true))
-                    }.let { list -> sortAlbums(list, settings.albumSort) }
-                    if (shown.isEmpty()) {
-                        fullWidth("empty") {
-                            Text(
-                                if (filter == AlbumFilter.SHARED) stringResource(R.string.no_one_has_shared_an_album_with_you) else stringResource(R.string.no_albums_yet_tap_to_make_one),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 24.dp),
-                            )
-                        }
-                    }
-                    if (settings.albumGrid) {
-                        items(shown, key = { it.id }) { a -> AlbumCard(a) { nav.album(a.id) } }
-                    } else {
-                        items(shown, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { a -> AlbumRow(a) { nav.album(a.id) } }
-                    }
-                }
-            }
-        }
-    }
-    if (sorting) {
-        com.oinanleo.immichctrl.m3.ui.components.ChoiceSheet(
-            stringResource(R.string.sort_albums),
-            AlbumSort.entries.map { it to it.label },
-            settings.albumSort,
-            onDismiss = { sorting = false },
-        ) { v ->
-            sorting = false
-            scope.launch { c.settings.update { it.copy(albumSort = v) } }
         }
     }
 }
 
-private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {
-    AlbumSort.ACTIVITY -> list.sortedByDescending { it.lastModifiedAssetTimestamp ?: it.updatedAt }
-    AlbumSort.NAME -> list.sortedBy { it.albumName.lowercase() }
-    AlbumSort.CREATED -> list.sortedByDescending { it.createdAt }
-    AlbumSort.NEWEST -> list.sortedByDescending { it.endDate ?: "" }
-    AlbumSort.OLDEST -> list.sortedBy { it.startDate ?: "9999" }
-    AlbumSort.COUNT -> list.sortedByDescending { it.assetCount }
-}
 
-@Composable
-private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
-    val c = LocalContext.current.container
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(CtrlShapes.Card)
-            .clickable(onClick = onClick)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp))) {
-            RemoteImage(a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it) }, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.PhotoAlbum)
-        }
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(a.albumName.ifBlank { Strings.str(R.string.untitled) }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(
-                    countLabel(a.assetCount, R.plurals.count_items),
-                    if (a.ownerUserId != c.me) a.ownerUser?.name?.let { Strings.str(R.string.by, it) } else if (a.shared) Strings.str(R.string.shared) else null,
-                    shortDate(a.startDate),
-                ).joinToString(Strings.str(R.string.list_separator_wide)),
-                style = CtrlType.Mono,
-                color = CtrlColors.Muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 /** All albums, or only the ones shared with you. */
 @Composable
@@ -373,7 +216,9 @@ fun AlbumsScreen(shared: Boolean) {
     val nav = LocalNavigator.current
     val albums = rememberLoader("albums-$shared") { c.api.albums().filter { if (shared) it.ownerUserId != c.me else true } }
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums))
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
+            TabTitle(if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums), padded = true)
+        }
         when (val s = albums.state) {
             is Load.Loading -> LoadingView()
             is Load.Err -> ErrorView(s.message) { albums.reload() }
@@ -424,13 +269,35 @@ private fun TileView(t: Tile, modifier: Modifier) {
 @Composable
 fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
     val c = LocalContext.current.container
+    // 按住变圆形、松开恢复方形（material.io 的 shape morph 手感）
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 500.dp else 16.dp,
+        animationSpec = tween(durationMillis = if (pressed) 220 else 320, easing = FastOutSlowInEasing),
+        label = "album card corner morph",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(durationMillis = if (pressed) 220 else 320, easing = FastOutSlowInEasing),
+        label = "album card press scale",
+    )
     Column(
         Modifier
             .clip(CtrlShapes.Card)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(6.dp),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(RoundedCornerShape(corner))
+        ) {
             RemoteImage(
                 a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it, "preview") },
                 Modifier.fillMaxSize(),

@@ -376,13 +376,13 @@ fun AssetGrid(
                         val g = currentItems.getOrNull(i) ?: return@GridFastScroller null
                         source.buckets.getOrNull(g.bucket)?.label
                     },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = topPadding + scrollerTopInset, bottom = bottom),
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().wrapContentWidth().padding(top = topPadding + scrollerTopInset, bottom = bottom),
                 )
             }
         }
     }
 
-    val refreshState = rememberPullToRefreshState()
+    val refreshState = rememberPullToRefreshState(positionalThreshold = 40.dp)
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
@@ -555,9 +555,10 @@ private fun GridFastScroller(
         visible = showHandle,
         enter = slideInHorizontally { width -> width },
         exit = slideOutHorizontally { width -> width },
+        modifier = modifier,
     ) {
         BoxWithConstraints(
-            modifier = modifier
+            Modifier
                 .fillMaxHeight()
                 .onGloballyPositioned { maxHeight = it.size.height },
         ) {

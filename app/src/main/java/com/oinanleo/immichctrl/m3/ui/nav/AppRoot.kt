@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PhotoAlbum
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -194,6 +195,7 @@ private data class TopDest(val route: Any, val item: TabItem)
 private val topDestinations: List<TopDest> get() = listOf(
     TopDest(PhotosRoute, TabItem(Strings.str(R.string.photos), Icons.Outlined.Photo, Icons.Outlined.Photo)),
     TopDest(SearchRoute, TabItem(Strings.str(R.string.search), Icons.Outlined.Search, Icons.Outlined.Search)),
+    TopDest(AlbumsRoute(false), TabItem(Strings.str(R.string.albums), Icons.Outlined.PhotoAlbum, Icons.Outlined.PhotoAlbum)),
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
 
@@ -467,7 +469,12 @@ private fun AppNavHost(navController: NavHostController) {
             val r = it.toRoute<ViewerRoute>()
             DarkScreen { ViewerScreen(r.source, r.index, r.assetId) }
         }
-        composable<AlbumsRoute> { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) }
+        composable<AlbumsRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popEnterTransition = { fadeIn(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) }
         composable<AlbumRoute> { AlbumScreen(it.toRoute<AlbumRoute>().id) }
         composable<PickAssetsRoute> { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) }
         composable<PeopleRoute> { PeopleScreen() }

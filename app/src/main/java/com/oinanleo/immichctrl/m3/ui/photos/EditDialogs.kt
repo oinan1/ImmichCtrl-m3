@@ -131,7 +131,6 @@ fun LocationDialog(onDismiss: () -> Unit, onPick: (lat: Double, lon: Double, lab
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
             }
         },
@@ -217,7 +216,6 @@ fun SharedLinkDialog(
                     },
                     // A shared link's password, not a login: other apps' autofill services shouldn't offer to save it.
                     modifier = Modifier.fillMaxWidth().semantics { contentDataType = ContentDataType.None },
-                    shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
                 ToggleRow(stringResource(R.string.allow_downloads), o.allowDownload) { o = o.copy(allowDownload = it) }
                 if (allowUploadOption) ToggleRow(stringResource(R.string.let_people_add_photos), o.allowUpload) { o = o.copy(allowUpload = it) }

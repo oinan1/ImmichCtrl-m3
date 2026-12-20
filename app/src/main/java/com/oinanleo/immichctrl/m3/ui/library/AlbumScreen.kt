@@ -479,7 +479,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.say_something)) }, modifier = Modifier.weight(1f), maxLines = 4, shape = CtrlShapes.Field, colors = ctrlFieldColors())
+                OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.say_something)) }, modifier = Modifier.weight(1f), maxLines = 4)
                 IconButton(onClick = {
                     val t = text.trim()
                     if (t.isNotEmpty()) {

@@ -93,9 +93,10 @@ fun CtrlLabel(text: String, modifier: Modifier = Modifier, color: Color = CtrlCo
     Text(text, style = CtrlType.Label, color = color, modifier = modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** The main-screen top bar: wordmark on the left, [trailing] controls and the profile button on the right. No fill. */
+/** The main-screen top bar: wordmark on the left, optional [title] right of it, [trailing] controls on the right. */
 @Composable
 fun CtrlTopBar(
+    title: String? = null,
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -104,7 +105,17 @@ fun CtrlTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CtrlWordmark(modifier = Modifier.weight(1f))
+        CtrlWordmark()
+        if (title != null) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.weight(1f))
         trailing()
     }
 }

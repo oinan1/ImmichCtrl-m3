@@ -417,7 +417,6 @@ private fun ApiKeyEditor(
                     label = { Text(stringResource(R.string.name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
             }
             Row(

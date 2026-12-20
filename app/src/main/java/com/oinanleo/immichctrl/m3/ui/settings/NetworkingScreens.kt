@@ -117,7 +117,6 @@ fun NetworkingScreen() {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
             }
             Group(
@@ -131,7 +130,6 @@ fun NetworkingScreen() {
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
             }
             Group(
