@@ -136,7 +136,7 @@ fun SearchScreen() {
                             trailingIcon = {
                                 Row {
                                     if (textFieldState.text.isNotEmpty()) {
-                                        IconButton(onClick = { textFieldState.clearText(); query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                                        IconButton(onClick = { textFieldState.setTextAndPlaceCursorAtEnd(""); query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
                                     }
                                     IconButton(onClick = { editing = true }) {
                                         BadgedBox(badge = { if (filters.active > 0) Badge { Text(filters.active.toString()) } }) {
@@ -167,7 +167,7 @@ fun SearchScreen() {
         FiltersSheet(filters, onDismiss = { editing = false }) { f ->
             filters = f
             editing = false
-            if (query.isEmpty() && textFieldState.text.isNotBlank()) submit(textFieldState.text)
+            if (query.isEmpty() && textFieldState.text.isNotBlank()) submit(textFieldState.text.toString())
         }
     }
 
