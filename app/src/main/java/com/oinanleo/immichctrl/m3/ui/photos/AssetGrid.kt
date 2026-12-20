@@ -56,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -373,13 +374,22 @@ fun AssetGrid(
         }
     }
 
+    val refreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = { source.pullRefresh() },
+        state = refreshState,
         modifier = modifier.fillMaxSize(),
-        indicator = { state, isRefreshing ->
-            val scaleFraction = if (isRefreshing) 1f else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
-            Box(Modifier.graphicsLayer { scaleX = scaleFraction; scaleY = scaleFraction }) {
+        indicator = {
+            val scaleFraction =
+                if (source.refreshing) 1f
+                else LinearOutSlowInEasing.transform(refreshState.distanceFraction).coerceIn(0f, 1f)
+            Box(
+                Modifier.align(Alignment.TopCenter).graphicsLayer {
+                    scaleX = scaleFraction
+                    scaleY = scaleFraction
+                },
+            ) {
                 com.oinanleo.immichctrl.m3.ui.components.LoadingIndicator()
             }
         },
