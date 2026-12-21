@@ -127,6 +127,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.derivedStateOf
 import com.oinanleo.immichctrl.m3.ui.components.PillButton
 import com.oinanleo.immichctrl.m3.ui.search.SearchScreen
 import com.oinanleo.immichctrl.m3.ui.settings.AccountsScreen
@@ -491,18 +492,19 @@ private fun Page(content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val raw = BackGesture.progress
+    // 手势进度用 snapshotFlow 收集到 Animatable：只在 graphicsLayer 里读取，
+    // 避免每帧重组整页内容（设置页等复杂页面返回时卡顿的来源）。
     val corner = remember { Animatable(0f, Float.VectorConverter) }
-    LaunchedEffect(raw) {
-        if (raw < corner.value) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
-        else corner.snapTo(raw)
+    LaunchedEffect(Unit) {
+        snapshotFlow { BackGesture.progress }.collect { raw ->
+            if (raw < corner.value) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
+            else corner.snapTo(raw)
+        }
     }
-    val cornerPx = with(density) { 28.dp.toPx() } * shapedTopProgress(corner.value)
-    // 返回手势的横向位移镜像：转场自带「向右滑出」（左边缘手势）；右边缘手势时页面应向左侧退，
-    // 所以前景页额外施加 -2 倍位移抵消转场方向并镜像。
     val topEntry = LocalTopEntry.current
     val owner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current as? androidx.navigation.NavBackStackEntry
     val isTop = owner != null && topEntry != null && owner.id == topEntry.id
+    val cornerPx = with(density) { 28.dp.toPx() } * shapedTopProgress(corner.value)
     Box(
         Modifier
             .fillMaxSize()
@@ -510,6 +512,7 @@ private fun Page(content: @Composable () -> Unit) {
             .graphicsLayer {
                 clip = true
                 shape = RoundedCornerShape(cornerPx)
+                val raw = corner.value
                 if (isTop && raw > 0f) {
                     if (BackGesture.rightEdge) {
                         // 抵消转场向右位移（1/10 宽）并镜像为向左
@@ -521,12 +524,15 @@ private fun Page(content: @Composable () -> Unit) {
             },
     ) {
         content()
-        // AOSP scrim：手势期间前景页逐渐压暗
-        if (isTop && raw > 0f) {
+        // AOSP scrim：手势期间前景页逐渐压暗。derivedStateOf 只在跨过阈值时重组，
+        // alpha 变化走 graphicsLayer，不阻塞点击（alpha=0 时不渲染）。
+        val showScrim = remember { derivedStateOf { corner.value > 0f } }
+        if (showScrim.value) {
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = aospScrimAlpha(raw))),
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f))
+                    .graphicsLayer { alpha = corner.value.coerceIn(0f, 1f) },
             )
         }
     }

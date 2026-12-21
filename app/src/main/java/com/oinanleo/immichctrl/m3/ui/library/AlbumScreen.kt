@@ -48,7 +48,7 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -397,7 +397,7 @@ private fun ShareAlbumSheet(a: AlbumDto, onDismiss: () -> Unit, onChanged: () ->
             if (adding) {
                 val existing = a.albumUsers.map { it.user.id }.toSet() + c.me
                 when (val s = users.state) {
-                    is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                     is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
                     is Load.Ok -> {
                         val others = s.value.filter { it.id !in existing }
@@ -450,7 +450,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
                 }
             }
             when (val s = list.state) {
-                is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                 is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
                 is Load.Ok -> LazyColumn(Modifier.heightIn(max = 420.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     if (s.value.isEmpty()) item { Text(stringResource(R.string.no_comments_yet), modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }

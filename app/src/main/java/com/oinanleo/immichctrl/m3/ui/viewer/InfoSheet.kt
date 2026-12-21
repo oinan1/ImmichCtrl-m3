@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -94,7 +94,7 @@ fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, 
         val details = rememberLoader("info:${asset.id}") { c.api.asset(asset.id) }
         val albums = rememberLoader("info-albums:${asset.id}") { c.api.albums(assetId = asset.id) }
         when (val s = details.state) {
-            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
             is Load.Err -> ErrorView(s.message) { details.reload() }
             is Load.Ok -> InfoContent(asset, s.value, albums.value.orEmpty().map { it.id to it.albumName }, onDismiss, onEditDate, onEditLocation)
         }

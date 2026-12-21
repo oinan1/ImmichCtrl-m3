@@ -38,7 +38,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -391,7 +391,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
 
 @Composable
 private fun Spinner() {
-    Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
+    Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator(Modifier.size(28.dp)) }
 }
 
 @Composable

@@ -66,7 +66,7 @@ import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonGroup
@@ -261,7 +261,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 val base = source.assetAt(page)
                 val a = if (page == pager.currentPage && stackShown != null) stackShown else base
                 if (a == null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                 } else if (a.isVideo) {
                     val localFile = a.localUri?.takeIf { a.isLocalOnly || it.startsWith("file:") }
                     VideoPlayer(

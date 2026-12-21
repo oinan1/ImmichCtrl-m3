@@ -365,8 +365,8 @@ fun PillButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    // 照官方 ButtonWithIconSample：默认 Button + ButtonDefaults 图标尺寸与间距
-    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+    // 照官方 ButtonWithAnimatedShapeSample / ButtonWithIconSample：AnimatedShape 胶囊 + 官方图标尺寸与间距
+    Button(onClick = onClick, enabled = enabled, modifier = modifier, shapes = ButtonDefaults.shapes()) {
         if (icon != null) {
             Icon(
                 icon,

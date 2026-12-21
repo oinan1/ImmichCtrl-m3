@@ -45,7 +45,7 @@ import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -613,7 +613,7 @@ fun AlbumPickerSheet(onDismiss: () -> Unit, onPick: (id: String?, name: String) 
         SheetTitle(stringResource(R.string.add_to_album))
         ActionItem(Icons.Filled.Add, stringResource(R.string.new_album)) { naming = true }
         when (val s = albums.state) {
-            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
             is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
             is Load.Ok -> LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(s.value, key = { it.id }) { a -> AlbumPickRow(a) { onPick(a.id, a.albumName) } }
@@ -664,7 +664,7 @@ fun TagPickerSheet(assets: List<Asset>, onDismiss: () -> Unit) {
         SheetTitle(stringResource(R.string.tag_2, countLabel(ids.size, R.plurals.count_items)))
         ActionItem(Icons.Filled.Add, stringResource(R.string.new_tag)) { naming = true }
         when (val s = tags.state) {
-            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
             is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
             is Load.Ok -> LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(s.value, key = { it.id }) { t ->

@@ -24,7 +24,7 @@ import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.RotateLeft
 import androidx.compose.material.icons.outlined.RotateRight
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +90,7 @@ fun EditorScreen(assetId: String) {
     val data = rememberLoader("editor:$assetId") { c.api.asset(assetId) to runCatching { c.api.edits(assetId) }.getOrNull() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when (val s = data.state) {
-            is Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            is Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
             is Load.Err -> ErrorView(s.message) { data.reload() }
             is Load.Ok -> Editor(s.value.first, s.value.second)
         }
