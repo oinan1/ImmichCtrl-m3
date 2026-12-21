@@ -16,6 +16,8 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -204,6 +206,26 @@ private fun androidx.navigation.NavDestination.blockedInReadOnly(): Boolean =
 
 /** 页面进入动画的作用域：给照片网格/查看器做共享元素（打开照片放大动画）。 */
 val LocalAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+// AOSP 预测返回风格转场：数值照 InstallerX-Revived 的 AospNavTransition
+// （页面 0.9 缩放、96dp 位移、450ms fastOutExtraSlowIn，预测返回手势下跟手）。
+private val AospEasing: Easing = run {
+    val knotX = 0.166666f
+    val knotY = 0.4f
+    val first = CubicBezierEasing(0.05f / knotX, 0f, 0.133333f / knotX, 0.06f / knotY)
+    val second = CubicBezierEasing(
+        (0.208333f - knotX) / (1f - knotX),
+        (0.82f - knotY) / (1f - knotY),
+        (0.25f - knotX) / (1f - knotX),
+        (1f - knotY) / (1f - knotY),
+    )
+    Easing { fraction ->
+        if (fraction < knotX) knotY * first.transform(fraction / knotX)
+        else knotY + (1f - knotY) * second.transform((fraction - knotX) / (1f - knotX))
+    }
+}
+private val AospSpec = tween<Float>(450, easing = AospEasing)
+private const val AospScale = 0.9f
 
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
@@ -417,23 +439,13 @@ private fun PhoneNavHost(navController: NavHostController) {
         navController,
         startDestination = PhonePhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally { it } },
-        exitTransition = { slideOutHorizontally { -it } },
-        popEnterTransition = { slideInHorizontally { -it } },
-        popExitTransition = { slideOutHorizontally { it } },
+        enterTransition = { slideInHorizontally(AospSpec) { it } + fadeIn(AospSpec) },
+        exitTransition = { slideOutHorizontally(AospSpec) { -it / 4 } + fadeOut(AospSpec) },
+        popEnterTransition = { slideInHorizontally(AospSpec) { -it / 4 } + fadeIn(AospSpec) },
+        popExitTransition = { scaleOut(AospSpec, targetScale = AospScale) + slideOutHorizontally(AospSpec) { it / 8 } + fadeOut(AospSpec) },
     ) {
-        composable<PhonePhotosRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() }
-        composable<PhoneAlbumsRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() }
+        composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
+        composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
             Page { LocalAlbumScreen(r.bucketId, r.name) }
@@ -479,44 +491,24 @@ private fun AppNavHost(navController: NavHostController) {
         navController,
         startDestination = PhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally { it } },
-        exitTransition = { slideOutHorizontally { -it } },
-        popEnterTransition = { slideInHorizontally { -it } },
-        popExitTransition = { slideOutHorizontally { it } },
+        enterTransition = { slideInHorizontally(AospSpec) { it } + fadeIn(AospSpec) },
+        exitTransition = { slideOutHorizontally(AospSpec) { -it / 4 } + fadeOut(AospSpec) },
+        popEnterTransition = { slideInHorizontally(AospSpec) { -it / 4 } + fadeIn(AospSpec) },
+        popExitTransition = { scaleOut(AospSpec, targetScale = AospScale) + slideOutHorizontally(AospSpec) { it / 8 } + fadeOut(AospSpec) },
     ) {
-        composable<PhotosRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) {
+        composable<PhotosRoute> {
         val scope = this
         CompositionLocalProvider(LocalAnimatedScope provides scope) { Page { PhotosScreen() } }
     }
-        composable<SearchRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) { Page { SearchScreen() } }
-        composable<LibraryRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) { Page { LibraryScreen() } }
+        composable<SearchRoute> { Page { SearchScreen() } }
+        composable<LibraryRoute> { Page { LibraryScreen() } }
         composable<YouRoute> { Page { YouScreen() } }
 
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
             DarkScreen { ViewerScreen(r.source, r.index, r.assetId) }
         }
-        composable<AlbumsRoute>(
-        enterTransition = { fadeIn(tween(150)) },
-        exitTransition = { fadeOut(tween(150)) },
-        popEnterTransition = { fadeIn(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
-) { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
+        composable<AlbumsRoute> { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
         composable<AlbumRoute> { Page { AlbumScreen(it.toRoute<AlbumRoute>().id) } }
         composable<PickAssetsRoute> { Page { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) } }
         composable<PeopleRoute> { Page { PeopleScreen() } }
@@ -540,13 +532,13 @@ private fun AppNavHost(navController: NavHostController) {
         composable<FoldersRoute> { Page { FoldersScreen(it.toRoute<FoldersRoute>().path) } }
         composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
         composable<BackupRoute> { Page { BackupScreen() } }
-        composable<SettingsRoute> { SettingsScreen() }
+        composable<SettingsRoute> { Page { SettingsScreen() } }
         composable<AccountsRoute> { Page { AccountsScreen() } }
         composable<AdminRoute> { Page { AdminScreen() } }
         composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
-            LocalAlbumScreen(r.bucketId, r.name)
+            Page { LocalAlbumScreen(r.bucketId, r.name) }
         }
         composable<FreeUpSpaceRoute> { Page { FreeUpSpaceScreen() } }
         composable<ExternalViewRoute> { DarkScreen { ExternalViewScreen() } }
@@ -562,9 +554,9 @@ private fun AppNavHost(navController: NavHostController) {
         composable<DuplicatesRoute> { Page { DuplicatesScreen() } }
         composable<OfflineAlbumRoute> { Page { OfflineAlbumScreen(it.toRoute<OfflineAlbumRoute>().albumId) } }
         composable<NetworkingRoute> { Page { NetworkingScreen() } }
-        composable<SessionsRoute> { com.oinanleo.immichctrl.m3.ui.settings.SessionsScreen() }
-        composable<ApiKeysRoute> { com.oinanleo.immichctrl.m3.ui.settings.ApiKeysScreen() }
-        composable<NotificationsRoute> { com.oinanleo.immichctrl.m3.ui.settings.NotificationsScreen() }
+        composable<SessionsRoute> { Page { com.oinanleo.immichctrl.m3.ui.settings.SessionsScreen() } }
+        composable<ApiKeysRoute> { Page { com.oinanleo.immichctrl.m3.ui.settings.ApiKeysScreen() } }
+        composable<NotificationsRoute> { Page { com.oinanleo.immichctrl.m3.ui.settings.NotificationsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
