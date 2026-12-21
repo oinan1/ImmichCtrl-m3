@@ -412,7 +412,8 @@ ButtonGroup(
             clickableItem({ confirmDelete = true }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.DeleteForever, null) })
         }
         isLocked -> {
-            clickableItem({ c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)) }, stringResource(R.string.lock_unlock), icon = { Icon(Icons.Outlined.LockOpen, null) })
+            val lblUnlock = stringResource(R.string.moved_out_of_the_locked_folder)
+            clickableItem({ c.setVisibility(listOf(a), "timeline", lblUnlock) }, stringResource(R.string.lock_unlock), icon = { Icon(Icons.Outlined.LockOpen, null) })
             clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
             clickableItem({ confirmDelete = false }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.Delete, null) })
         }
@@ -443,33 +444,42 @@ ButtonGroup(
         clickableItem({ pickDate = true }, stringResource(R.string.change_date_and_time), icon = { Icon(Icons.Outlined.CalendarMonth, null) })
         clickableItem({ pickPlace = true }, stringResource(R.string.change_location), icon = { Icon(Icons.Outlined.Place, null) })
         if (a.visibility == "archive") {
-            clickableItem({ c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_back_to_photos)) }, stringResource(R.string.unarchive), icon = { Icon(Icons.Outlined.Unarchive, null) })
+            val lblUnback = stringResource(R.string.moved_back_to_photos)
+            clickableItem({ c.setVisibility(listOf(a), "timeline", lblUnback) }, stringResource(R.string.unarchive), icon = { Icon(Icons.Outlined.Unarchive, null) })
         } else if (!isLocked) {
-            clickableItem({ c.setVisibility(listOf(a), "archive", Strings.str(R.string.archived_2)) }, stringResource(R.string.archive), icon = { Icon(Icons.Outlined.Archive, null) })
+            val lblArchived = stringResource(R.string.archived_2)
+            clickableItem({ c.setVisibility(listOf(a), "archive", lblArchived) }, stringResource(R.string.archive), icon = { Icon(Icons.Outlined.Archive, null) })
         }
         if (!isLocked) {
-            clickableItem({ c.setVisibility(listOf(a), "locked", Strings.str(R.string.moved_to_the_locked_folder)) }, stringResource(R.string.move_to_locked_folder), icon = { Icon(Icons.Outlined.Lock, null) })
+            val lblToLocked = stringResource(R.string.moved_to_the_locked_folder)
+            clickableItem({ c.setVisibility(listOf(a), "locked", lblToLocked) }, stringResource(R.string.move_to_locked_folder), icon = { Icon(Icons.Outlined.Lock, null) })
         }
     }
     stack?.let { st ->
         if (mine) {
             if (st.primaryAssetId != a.id) {
-                clickableItem({ c.runTask(Strings.str(R.string.stack_cover_changed)) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.show_this_on_top_of_the_stack), icon = { Icon(Icons.Outlined.ViewCarousel, null) })
+                val lblCover = stringResource(R.string.stack_cover_changed)
+                clickableItem({ c.runTask(lblCover) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.show_this_on_top_of_the_stack), icon = { Icon(Icons.Outlined.ViewCarousel, null) })
             }
-            clickableItem({ c.runTask(Strings.str(R.string.removed_from_the_stack)) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.take_out_of_the_stack), icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) })
-            clickableItem({ c.runTask(Strings.str(R.string.unstacked)) { c.api.deleteStack(st.id); Sources.refreshAll() } }, stringResource(R.string.unstack_all), icon = { Icon(Icons.Outlined.Collections, null) })
+            val lblOutStack = stringResource(R.string.removed_from_the_stack)
+            clickableItem({ c.runTask(lblOutStack) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.take_out_of_the_stack), icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) })
+            val lblUnstack = stringResource(R.string.unstacked)
+            clickableItem({ c.runTask(lblUnstack) { c.api.deleteStack(st.id); Sources.refreshAll() } }, stringResource(R.string.unstack_all), icon = { Icon(Icons.Outlined.Collections, null) })
         }
     }
     if (albumId != null) {
-        clickableItem({ c.runTask(Strings.str(R.string.album_cover_changed)) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } }, stringResource(R.string.use_as_album_cover), icon = { Icon(Icons.Outlined.Image, null) })
+        val lblAlbumCover = stringResource(R.string.album_cover_changed)
+        clickableItem({ c.runTask(lblAlbumCover) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } }, stringResource(R.string.use_as_album_cover), icon = { Icon(Icons.Outlined.Image, null) })
         clickableItem({ c.removeFromAlbum(albumId, listOf(a)) }, stringResource(R.string.remove_from_album), icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) })
     }
     if (a.onDevice) {
         clickableItem({ c.deleteFromPhone(listOf(a)) }, stringResource(R.string.delete_from_this_phone_only), icon = { Icon(Icons.Outlined.PhoneAndroid, null) })
     }
     if (mine) {
-        clickableItem({ c.runTask(Strings.str(R.string.metadata_refresh_queued)) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } }, stringResource(R.string.refresh_metadata), icon = { Icon(Icons.Outlined.Refresh, null) })
-        clickableItem({ c.runTask(Strings.str(R.string.thumbnails_queued)) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } }, stringResource(R.string.regenerate_thumbnails), icon = { Icon(Icons.Outlined.Refresh, null) })
+        val lblMeta = stringResource(R.string.metadata_refresh_queued)
+        clickableItem({ c.runTask(lblMeta) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } }, stringResource(R.string.refresh_metadata), icon = { Icon(Icons.Outlined.Refresh, null) })
+        val lblThumb = stringResource(R.string.thumbnails_queued)
+        clickableItem({ c.runTask(lblThumb) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } }, stringResource(R.string.regenerate_thumbnails), icon = { Icon(Icons.Outlined.Refresh, null) })
         if (!isTrash) {
             customItem(
                 buttonGroupContent = {
