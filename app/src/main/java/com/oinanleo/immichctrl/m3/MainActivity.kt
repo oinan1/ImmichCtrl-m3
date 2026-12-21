@@ -64,7 +64,7 @@ class MainActivity : FragmentActivity() {
         // 预测返回手势进度观察者：低优先级、不处理返回（返回由 Navigation 完成），
         // 只把进度喂给 BackGesture，供页面圆角跟手。
         if (Build.VERSION.SDK_INT >= 33) {
-            window.onBackInvokedDispatcher.registerCallback(
+            window.onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT - 1000,
                 object : OnBackAnimationCallback {
                     override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
