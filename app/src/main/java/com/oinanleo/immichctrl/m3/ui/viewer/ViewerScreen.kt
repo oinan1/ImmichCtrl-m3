@@ -69,6 +69,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonGroupMenuState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -390,11 +391,6 @@ VideoControls(
                 }
     // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
     // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
-    sealed interface VItem {
-        data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit) : VItem
-        data class Toggle(val checked: Boolean, val icon: ImageVector, val label: String, val onToggle: (Boolean) -> Unit) : VItem
-        data class Custom(val content: @Composable () -> Unit, val menu: @Composable (ButtonGroupMenuState) -> Unit) : VItem
-    }
     fun click(icon: ImageVector, label: String, block: () -> Unit) = VItem.Click(icon, label, block)
     val actions = buildList {
         when {
@@ -601,4 +597,11 @@ VideoControls(
         }
     }
 }
+}
+
+/** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
+private sealed interface VItem {
+    data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit) : VItem
+    data class Toggle(val checked: Boolean, val icon: ImageVector, val label: String, val onToggle: (Boolean) -> Unit) : VItem
+    data class Custom(val content: @Composable () -> Unit, val menu: @Composable (ButtonGroupMenuState) -> Unit) : VItem
 }
