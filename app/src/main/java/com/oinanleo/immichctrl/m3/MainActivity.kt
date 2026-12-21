@@ -65,7 +65,7 @@ class MainActivity : FragmentActivity() {
         // 只把进度喂给 BackGesture，供页面圆角跟手。
         if (Build.VERSION.SDK_INT >= 33) {
             window.onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT - 1000,
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                 object : OnBackAnimationCallback {
                     override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
                     override fun onBackProgressed(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
