@@ -187,6 +187,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
     var pickTag by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
@@ -393,7 +394,7 @@ VideoControls(
     // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
     // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
     fun click(icon: ImageVector, label: String, block: () -> Unit) = VItem.Click(icon, label, block)
-    val actions = buildList {
+    val mainActions = buildList {
         when {
             readOnly -> {
                 add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
@@ -427,6 +428,8 @@ VideoControls(
                 if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
             }
         }
+    }
+    val moreActions = buildList {
         add(click(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true })
         add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
         add(click(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { linkOptions = true })
@@ -434,6 +437,7 @@ VideoControls(
         if (a.isImage && features.ocr) add(click(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { overlay = Overlay.TEXT; ocrLines = null })
         if (a.isImage) add(click(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { overlay = Overlay.FACES; faces = null })
         if (mine) {
+            add(VItem.Divider)
             add(click(Icons.Outlined.Sell, stringResource(R.string.tag)) { pickTag = true })
             add(click(Icons.Outlined.CalendarMonth, stringResource(R.string.change_date_and_time)) { pickDate = true })
             add(click(Icons.Outlined.Place, stringResource(R.string.change_location)) { pickPlace = true })
@@ -451,6 +455,7 @@ VideoControls(
         }
         stack?.let { st ->
             if (mine) {
+                add(VItem.Divider)
                 if (st.primaryAssetId != a.id) {
                     val cover = stringResource(R.string.stack_cover_changed)
                     add(click(Icons.Outlined.ViewCarousel, stringResource(R.string.show_this_on_top_of_the_stack)) { c.runTask(cover) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } })
@@ -462,6 +467,7 @@ VideoControls(
             }
         }
         if (albumId != null) {
+            add(VItem.Divider)
             val cover = stringResource(R.string.album_cover_changed)
             add(click(Icons.Outlined.Image, stringResource(R.string.use_as_album_cover)) { c.runTask(cover) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } })
             add(click(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_from_album)) { c.removeFromAlbum(albumId, listOf(a)) })
@@ -470,52 +476,52 @@ VideoControls(
             add(click(Icons.Outlined.PhoneAndroid, stringResource(R.string.delete_from_this_phone_only)) { c.deleteFromPhone(listOf(a)) })
         }
         if (mine) {
+            add(VItem.Divider)
             val meta = stringResource(R.string.metadata_refresh_queued)
             add(click(Icons.Outlined.Refresh, stringResource(R.string.refresh_metadata)) { c.runTask(meta) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } })
             val thumb = stringResource(R.string.thumbnails_queued)
             add(click(Icons.Outlined.Refresh, stringResource(R.string.regenerate_thumbnails)) { c.runTask(thumb) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } })
             if (!isTrash) {
                 val delForever = stringResource(R.string.delete_permanently)
-                add(
-                    VItem.Custom(
-                        content = {
-                            ToggleButton(
-                                checked = false,
-                                onCheckedChange = { confirmDelete = true },
-                                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                            ) {
-                                Icon(Icons.Outlined.DeleteForever, null, tint = MaterialTheme.colorScheme.error)
-                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                Text(delForever, color = MaterialTheme.colorScheme.error, maxLines = 1)
-                            }
-                        },
-                        menu = { state ->
-                            DropdownMenuItem(
-                                text = { Text(delForever) },
-                                onClick = { confirmDelete = true; state.dismiss() },
-                                leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
-                                colors = MenuDefaults.itemColors(
-                                    textColor = MaterialTheme.colorScheme.error,
-                                    leadingIconColor = MaterialTheme.colorScheme.error,
-                                ),
-                            )
-                        },
-                    )
-                )
+                add(VItem.Click(Icons.Outlined.DeleteForever, delForever, { confirmDelete = true }, error = true))
             }
         }
     }
-    // TODO: ButtonGroup 测量在 items 过多时崩溃，暂时用横排按钮验证
+    // 底部操作：前面几个图标按钮 + 省略号展开更多（无背景，跟随主题）
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        actions.forEach { item ->
+        mainActions.forEach { item ->
             when (item) {
                 is VItem.Click -> IconButton(item.onClick) { Icon(item.icon, item.label) }
                 is VItem.Toggle -> IconButton({ item.onToggle(!item.checked) }) { Icon(item.icon, item.label) }
-                is VItem.Custom -> item.content()
+                else -> Unit
+            }
+        }
+        IconButton(onClick = { more = true }) { Icon(Icons.Filled.MoreHoriz, stringResource(R.string.more)) }
+    }
+    Box {
+        DropdownMenu(
+            expanded = more,
+            onDismissRequest = { more = false },
+            scrollState = rememberScrollState(),
+        ) {
+            moreActions.forEach { item ->
+                when (item) {
+                    is VItem.Divider -> HorizontalDivider()
+                    is VItem.Click -> DropdownMenuItem(
+                        text = { Text(item.label) },
+                        onClick = { more = false; item.onClick() },
+                        leadingIcon = { Icon(item.icon, null) },
+                        colors = if (item.error) MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error,
+                        ) else MenuDefaults.itemColors(),
+                    )
+                    else -> Unit
+                }
             }
         }
     }
@@ -601,7 +607,7 @@ VideoControls(
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
 private sealed interface VItem {
-    data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit) : VItem
+    data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false) : VItem
     data class Toggle(val checked: Boolean, val icon: ImageVector, val label: String, val onToggle: (Boolean) -> Unit) : VItem
-    data class Custom(val content: @Composable () -> Unit, val menu: @Composable (ButtonGroupMenuState) -> Unit) : VItem
+    data object Divider : VItem
 }

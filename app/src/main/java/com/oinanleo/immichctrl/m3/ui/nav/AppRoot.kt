@@ -508,7 +508,10 @@ private fun AppNavHost(navController: NavHostController) {
 
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
-            DarkScreen { ViewerScreen(r.source, r.index, r.assetId) }
+            val scope = this
+            CompositionLocalProvider(LocalAnimatedScope provides scope) {
+                Page { ViewerScreen(r.source, r.index, r.assetId) }
+            }
         }
         composable<AlbumsRoute> { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
         composable<AlbumRoute> { Page { AlbumScreen(it.toRoute<AlbumRoute>().id) } }
