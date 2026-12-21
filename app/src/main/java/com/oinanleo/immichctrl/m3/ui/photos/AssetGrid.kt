@@ -67,8 +67,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -279,14 +277,14 @@ fun AssetGrid(
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
                     modifier = Modifier
                         .fillMaxSize()
-                        // 诊断探针：观察下拉 delta 有没有传到列表层、有没有剩给下拉刷新层
+                        // 诊断探针：记录所有到达列表层的嵌套滚动事件
                         .nestedScroll(object : NestedScrollConnection {
                             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                if (available.y < 0) android.util.Log.w("PTR", "list preScroll dy=${"%.0f".format(available.y)}")
+                                android.util.Log.w("PTR", "pre dy=${"%.0f".format(available.y)} src=$source")
                                 return Offset.Zero
                             }
                             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                                if (available.y < 0) android.util.Log.w("PTR", "list postScroll leftover dy=${"%.0f".format(available.y)}")
+                                android.util.Log.w("PTR", "post leftover dy=${"%.0f".format(available.y)} consumed=${"%.0f".format(consumed.y)} src=$source")
                                 return Offset.Zero
                             }
                         })
@@ -403,29 +401,13 @@ fun AssetGrid(
         }
     }
 
-    val refreshState = rememberPullToRefreshState()
-    // 诊断：记录下拉距离，判断手势是否到达下拉刷新层
-    LaunchedEffect(refreshState) {
-        snapshotFlow { refreshState.distanceFraction }
-            .distinctUntilChanged()
-            .collect { f -> if (f > 0.01f) android.util.Log.w("PTR", "distance=$f") }
-    }
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = {
             android.util.Log.w("PTR", "onRefresh fired for ${source.key}")
             source.pullRefresh()
         },
-        state = refreshState,
-        threshold = 32.dp,
         modifier = modifier.fillMaxSize(),
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = refreshState,
-                isRefreshing = source.refreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
     ) {
         content()
     }
