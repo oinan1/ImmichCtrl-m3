@@ -241,6 +241,9 @@ private const val AospScale = 0.88f
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
+/** 导航栈顶 entry：Page 用它判断自己是不是「前景页」（返回手势位移只作用于前景页）。 */
+val LocalTopEntry = compositionLocalOf<androidx.navigation.NavBackStackEntry?> { null }
+
 private data class TopDest(val route: Any, val item: TabItem)
 
 // Built when asked for, so the tab names follow the phone's language.
@@ -495,6 +498,11 @@ private fun Page(content: @Composable () -> Unit) {
         else corner.snapTo(raw)
     }
     val cornerPx = with(density) { 28.dp.toPx() } * corner.value
+    // 返回手势的横向位移镜像：转场自带「向右滑出」（左边缘手势）；右边缘手势时页面应向左侧退，
+    // 所以前景页额外施加 -2 倍位移抵消转场方向并镜像。
+    val topEntry = LocalTopEntry.current
+    val owner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current as? androidx.navigation.NavBackStackEntry
+    val isTop = owner != null && topEntry != null && owner.id == topEntry.id
     Box(
         Modifier
             .fillMaxSize()
@@ -502,6 +510,9 @@ private fun Page(content: @Composable () -> Unit) {
             .graphicsLayer {
                 clip = true
                 shape = RoundedCornerShape(cornerPx)
+                if (isTop && raw > 0f && BackGesture.rightEdge) {
+                    translationX = -2f * raw * size.width * 0.33f
+                }
             },
     ) { content() }
 }
@@ -510,12 +521,13 @@ private fun Page(content: @Composable () -> Unit) {
 private fun AppNavHost(navController: NavHostController) {
     SharedTransitionLayout {
         val sharedScope = this
+        val topEntry by navController.currentBackStackEntryAsState()
         LaunchedEffect(sharedScope) {
             snapshotFlow { sharedScope.isTransitionActive }.collect { active ->
                 if (active) Log.d("PTR", "shared transition active")
             }
         }
-        CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope, LocalTopEntry provides topEntry) {
         NavHost(
         navController,
         startDestination = PhotosRoute,
@@ -526,13 +538,29 @@ private fun AppNavHost(navController: NavHostController) {
         popEnterTransition = { EnterTransition.None },
         popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 3 } },
     ) {
-        composable<PhotosRoute> {
+        composable<PhotosRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) {
         val scope = this
         CompositionLocalProvider(LocalAnimatedScope provides scope) { Page { PhotosScreen() } }
     }
-        composable<SearchRoute> { Page { SearchScreen() } }
-        composable<LibraryRoute> { Page { LibraryScreen() } }
-        composable<YouRoute> { Page { YouScreen() } }
+        composable<SearchRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { Page { SearchScreen() } }
+        composable<LibraryRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { Page { LibraryScreen() } }
+        composable<YouRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { Page { YouScreen() } }
 
         composable<ViewerRoute> {
             val r = it.toRoute<ViewerRoute>()
@@ -541,7 +569,11 @@ private fun AppNavHost(navController: NavHostController) {
                 Page { ViewerScreen(r.source, r.index, r.assetId) }
             }
         }
-        composable<AlbumsRoute> { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
+        composable<AlbumsRoute>(
+        enterTransition = { fadeIn(tween(150)) },
+        exitTransition = { fadeOut(tween(150)) },
+        popExitTransition = { fadeOut(tween(150)) },
+) { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
         composable<AlbumRoute> { Page { AlbumScreen(it.toRoute<AlbumRoute>().id) } }
         composable<PickAssetsRoute> { Page { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) } }
         composable<PeopleRoute> { Page { PeopleScreen() } }
