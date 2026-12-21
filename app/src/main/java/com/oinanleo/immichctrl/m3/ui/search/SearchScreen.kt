@@ -20,11 +20,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,8 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,17 +59,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.data.api.explore
@@ -116,19 +113,51 @@ fun SearchScreen() {
     // 官方 SearchBar：输入由 TextFieldState 管理，回车自动触发 onSearch
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
-    // 展开后主动请求输入框焦点，让键盘跟手弹出
-    val searchFocus = remember { FocusRequester() }
-    val searchExpanded by remember { derivedStateOf { searchBarState.progress > 0.5f } }
-    LaunchedEffect(searchExpanded) {
-        if (searchExpanded) {
-            delay(100)
-            searchFocus.requestFocus()
-        }
-    }
+    val scope = rememberCoroutineScope()
 
     fun submit(q: String) {
         query = q.trim()
         focus.clearFocus()
+        scope.launch { searchBarState.animateToCollapsed() }
+    }
+
+    // 折叠条与全屏展开视图共用同一个输入框
+    val inputField: @Composable () -> Unit = {
+        SearchBarDefaults.InputField(
+            textFieldState = textFieldState,
+            searchBarState = searchBarState,
+            onSearch = { q -> submit(q) },
+            placeholder = {
+                Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
+            },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            trailingIcon = {
+                Row {
+                    if (textFieldState.text.isNotEmpty()) {
+                        IconButton(onClick = { textFieldState.edit { replace(0, length, "") }; query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
+                    }
+                    IconButton(onClick = { editing = true }) {
+                        BadgedBox(badge = { if (filters.active > 0) Badge { Text(filters.active.toString()) } }) {
+                            Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    // 官方用法：折叠态 SearchBar 必须搭配展开视图；展开后是全屏搜索 Dialog，自带聚焦弹键盘
+    if (searchBarState.currentValue == SearchBarValue.Expanded) {
+        ExpandedFullScreenSearchBar(
+            state = searchBarState,
+            inputField = inputField,
+        ) {
+            MessageView(
+                Icons.Outlined.ImageSearch,
+                stringResource(R.string.search_photos_e_g_dog_on_a_beach),
+                stringResource(R.string.try_different_words_fewer_filters_or),
+            )
+        }
     }
 
     val searchBar: @Composable () -> Unit = {
@@ -138,30 +167,7 @@ fun SearchScreen() {
                 SearchBar(
                     state = searchBarState,
                     modifier = Modifier.weight(1f),
-                    inputField = {
-                        SearchBarDefaults.InputField(
-                            textFieldState = textFieldState,
-                            searchBarState = searchBarState,
-                            modifier = Modifier.focusRequester(searchFocus),
-                            onSearch = { q -> submit(q) },
-                            placeholder = {
-                                Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
-                            },
-                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                            trailingIcon = {
-                                Row {
-                                    if (textFieldState.text.isNotEmpty()) {
-                                        IconButton(onClick = { textFieldState.edit { replace(0, length, "") }; query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) }
-                                    }
-                                    IconButton(onClick = { editing = true }) {
-                                        BadgedBox(badge = { if (filters.active > 0) Badge { Text(filters.active.toString()) } }) {
-                                            Icon(Icons.Outlined.Tune, stringResource(R.string.filters))
-                                        }
-                                    }
-                                }
-                            },
-                        )
-                    },
+                    inputField = inputField,
                 )
                 Spacer(Modifier.width(10.dp))
                 ProfileButton()
