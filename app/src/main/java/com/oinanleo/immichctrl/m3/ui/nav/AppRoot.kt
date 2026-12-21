@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.compositionLocalOf
@@ -451,8 +452,9 @@ private fun PhoneNavHost(navController: NavHostController) {
         modifier = Modifier,
         enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
-        popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 4 } + fadeOut(AospFloatSpec) },
+        // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 3 } },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -520,8 +522,9 @@ private fun AppNavHost(navController: NavHostController) {
         modifier = Modifier,
         enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
-        popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 4 } + fadeOut(AospFloatSpec) },
+        // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 3 } },
     ) {
         composable<PhotosRoute> {
         val scope = this
