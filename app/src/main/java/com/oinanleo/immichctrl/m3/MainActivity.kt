@@ -54,7 +54,9 @@ class MainActivity : FragmentActivity() {
             val secure = settings.hideScreenshots || ScreenPrivacy.secure
             // "Hide in recent apps", and always with the app lock on: a blank card instead of a snapshot.
             val blankRecents = settings.hideRecents || settings.appLock || c.vault.enabled
-            LaunchedEffect(blankRecents) { setRecentsScreenshotEnabled(!blankRecents) }
+            LaunchedEffect(blankRecents) {
+                if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!blankRecents)
+            }
             LaunchedEffect(secure) {
                 if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

@@ -67,11 +67,15 @@ import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -181,7 +185,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
     var pickTag by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
@@ -238,7 +241,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pager,
@@ -320,11 +323,11 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 Column(Modifier.weight(1f)) {
                     if (current != null) {
                         val dt = current.localDateTime
-                        Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                         Text(
                             listOfNotNull(dt.format(titleTime), current.city, current.country, if (current.isLocalOnly) Strings.str(R.string.only_on_this_phone) else null).joinToString(Strings.str(R.string.list_separator_wide)),
                             style = com.oinanleo.immichctrl.m3.ui.theme.CtrlType.Mono,
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -335,7 +338,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 Modifier
                                     .padding(top = 4.dp)
                                     .clip(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Badge)
-                                    .background(Color.White.copy(alpha = 0.18f))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                                     .padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -343,7 +346,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 Text(
                                     if (owner != null) stringResource(R.string.s_photo, owner) else stringResource(R.string.shared_with_you),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(start = 6.dp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -354,7 +357,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 }
                 if (current?.livePhotoVideoId != null) {
                     IconButton(onClick = { playLive = !playLive }) {
-                        Icon(if (playLive) Icons.Outlined.MotionPhotosPaused else Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), tint = Color.White)
+                        Icon(if (playLive) Icons.Outlined.MotionPhotosPaused else Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -385,202 +388,117 @@ VideoControls(
 )
                     Spacer(Modifier.height(10.dp))
                 }
-Row(
-    Modifier.glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 6.dp),
-    horizontalArrangement = Arrangement.spacedBy(2.dp),
-    verticalAlignment = Alignment.CenterVertically,
+ButtonGroup(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    overflowIndicator = { menuState ->
+        ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+    },
+    verticalAlignment = Alignment.Top,
 ) {
     when {
         readOnly -> {
-            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
+            clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
         }
         a.isLocalOnly -> {
-            if (c.sessions.active.value != null) IslandAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) }
-            IslandAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) }
-            if (a.isVideo && a.localUri != null) IslandAction(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) {
-                nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs))
-            }
-            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-            IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false }
+            if (c.sessions.active.value != null) clickableItem({ c.upload(listOf(a)) }, stringResource(R.string.upload), icon = { Icon(Icons.Outlined.CloudUpload, null) })
+            clickableItem({ shareFlow.start(c, listOf(a)) }, stringResource(R.string.share), icon = { Icon(Icons.Outlined.Share, null) })
+            if (a.isVideo && a.localUri != null) clickableItem({ nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) }, stringResource(R.string.trim_title), icon = { Icon(Icons.Outlined.ContentCut, null) })
+            clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
+            clickableItem({ confirmDelete = false }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.Delete, null) })
         }
         isTrash -> {
-            IslandAction(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) }
-            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-            IslandAction(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true }
+            clickableItem({ c.restore(listOf(a)) }, stringResource(R.string.restore), icon = { Icon(Icons.Outlined.RestoreFromTrash, null) })
+            clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
+            clickableItem({ confirmDelete = true }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.DeleteForever, null) })
         }
         isLocked -> {
-            IslandAction(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)) }
-            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-            IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false }
-            IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
+            clickableItem({ c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)) }, stringResource(R.string.lock_unlock), icon = { Icon(Icons.Outlined.LockOpen, null) })
+            clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
+            clickableItem({ confirmDelete = false }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.Delete, null) })
         }
         else -> {
-            IslandAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) }
+            clickableItem({ shareFlow.start(c, listOf(a)) }, stringResource(R.string.share), icon = { Icon(Icons.Outlined.Share, null) })
             if (mine) {
-                IslandAction(if (a.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (a.isFavorite) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) {
-                    c.setFavorite(listOf(a), !a.isFavorite)
-                }
-                if (a.isImage) IslandAction(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) }
-                else IslandAction(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) {
-                    nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs))
-                }
+                toggleableItem(
+                    checked = a.isFavorite,
+                    label = if (a.isFavorite) stringResource(R.string.unfavourite) else stringResource(R.string.favourite),
+                    onCheckedChange = { c.setFavorite(listOf(a), it) },
+                    icon = { Icon(if (a.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
+                )
+                if (a.isImage) clickableItem({ nav.navigate(EditorRoute(a.id)) }, stringResource(R.string.edit), icon = { Icon(Icons.Outlined.Crop, null) })
+                else clickableItem({ nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) }, stringResource(R.string.trim_title), icon = { Icon(Icons.Outlined.ContentCut, null) })
             }
-            IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-            if (mine) IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) {
-                if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false)
-            }
-            IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
+            clickableItem({ info = true }, stringResource(R.string.details), icon = { Icon(Icons.Outlined.Info, null) })
+            if (mine) clickableItem({ if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) }, stringResource(R.string.lock_delete), icon = { Icon(Icons.Outlined.Delete, null) })
         }
     }
-    Box {
-        DropdownMenu(
-            expanded = more,
-            onDismissRequest = { more = false },
-            scrollState = rememberScrollState(),
-        ) {
-        fun act(block: () -> Unit) { block(); more = false }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.add_to_album)) },
-            onClick = { more = false; pickAlbum = true },
-            leadingIcon = { Icon(Icons.Outlined.LibraryAdd, null) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.save_to_phone)) },
-            onClick = { act { c.download(listOf(a)) } },
-            leadingIcon = { Icon(Icons.Outlined.Download, null) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.share_a_link)) },
-            onClick = { more = false; linkOptions = true },
-            leadingIcon = { Icon(Icons.Outlined.Link, null) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.slideshow)) },
-            onClick = { act { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) } },
-            leadingIcon = { Icon(Icons.Outlined.SmartDisplay, null) },
-        )
-        if (a.isImage && features.ocr) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.text_in_this_photo)) },
-                onClick = { act { overlay = Overlay.TEXT; ocrLines = null } },
-                leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
-            )
+    clickableItem({ pickAlbum = true }, stringResource(R.string.add_to_album), icon = { Icon(Icons.Outlined.LibraryAdd, null) })
+    clickableItem({ c.download(listOf(a)) }, stringResource(R.string.save_to_phone), icon = { Icon(Icons.Outlined.Download, null) })
+    clickableItem({ linkOptions = true }, stringResource(R.string.share_a_link), icon = { Icon(Icons.Outlined.Link, null) })
+    clickableItem({ nav.navigate(SlideshowRoute(source.key, pager.currentPage)) }, stringResource(R.string.slideshow), icon = { Icon(Icons.Outlined.SmartDisplay, null) })
+    if (a.isImage && features.ocr) clickableItem({ overlay = Overlay.TEXT; ocrLines = null }, stringResource(R.string.text_in_this_photo), icon = { Icon(Icons.Outlined.TextFields, null) })
+    if (a.isImage) clickableItem({ overlay = Overlay.FACES; faces = null }, stringResource(R.string.people_in_this_photo), icon = { Icon(Icons.Outlined.Face, null) })
+    if (mine) {
+        clickableItem({ pickTag = true }, stringResource(R.string.tag), icon = { Icon(Icons.Outlined.Sell, null) })
+        clickableItem({ pickDate = true }, stringResource(R.string.change_date_and_time), icon = { Icon(Icons.Outlined.CalendarMonth, null) })
+        clickableItem({ pickPlace = true }, stringResource(R.string.change_location), icon = { Icon(Icons.Outlined.Place, null) })
+        if (a.visibility == "archive") {
+            clickableItem({ c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_back_to_photos)) }, stringResource(R.string.unarchive), icon = { Icon(Icons.Outlined.Unarchive, null) })
+        } else if (!isLocked) {
+            clickableItem({ c.setVisibility(listOf(a), "archive", Strings.str(R.string.archived_2)) }, stringResource(R.string.archive), icon = { Icon(Icons.Outlined.Archive, null) })
         }
-        if (a.isImage) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.people_in_this_photo)) },
-                onClick = { act { overlay = Overlay.FACES; faces = null } },
-                leadingIcon = { Icon(Icons.Outlined.Face, null) },
-            )
+        if (!isLocked) {
+            clickableItem({ c.setVisibility(listOf(a), "locked", Strings.str(R.string.moved_to_the_locked_folder)) }, stringResource(R.string.move_to_locked_folder), icon = { Icon(Icons.Outlined.Lock, null) })
         }
+    }
+    stack?.let { st ->
         if (mine) {
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.tag)) },
-                onClick = { more = false; pickTag = true },
-                leadingIcon = { Icon(Icons.Outlined.Sell, null) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.change_date_and_time)) },
-                onClick = { more = false; pickDate = true },
-                leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.change_location)) },
-                onClick = { more = false; pickPlace = true },
-                leadingIcon = { Icon(Icons.Outlined.Place, null) },
-            )
-            if (a.visibility == "archive") {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.unarchive)) },
-                    onClick = { act { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_back_to_photos)) } },
-                    leadingIcon = { Icon(Icons.Outlined.Unarchive, null) },
-                )
-            } else if (!isLocked) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.archive)) },
-                    onClick = { act { c.setVisibility(listOf(a), "archive", Strings.str(R.string.archived_2)) } },
-                    leadingIcon = { Icon(Icons.Outlined.Archive, null) },
-                )
+            if (st.primaryAssetId != a.id) {
+                clickableItem({ c.runTask(Strings.str(R.string.stack_cover_changed)) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.show_this_on_top_of_the_stack), icon = { Icon(Icons.Outlined.ViewCarousel, null) })
             }
-            if (!isLocked) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.move_to_locked_folder)) },
-                    onClick = { act { c.setVisibility(listOf(a), "locked", Strings.str(R.string.moved_to_the_locked_folder)) } },
-                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
-                )
-            }
+            clickableItem({ c.runTask(Strings.str(R.string.removed_from_the_stack)) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } }, stringResource(R.string.take_out_of_the_stack), icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) })
+            clickableItem({ c.runTask(Strings.str(R.string.unstacked)) { c.api.deleteStack(st.id); Sources.refreshAll() } }, stringResource(R.string.unstack_all), icon = { Icon(Icons.Outlined.Collections, null) })
         }
-        stack?.let { st ->
-            if (mine) {
-                HorizontalDivider()
-                if (st.primaryAssetId != a.id) {
+    }
+    if (albumId != null) {
+        clickableItem({ c.runTask(Strings.str(R.string.album_cover_changed)) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } }, stringResource(R.string.use_as_album_cover), icon = { Icon(Icons.Outlined.Image, null) })
+        clickableItem({ c.removeFromAlbum(albumId, listOf(a)) }, stringResource(R.string.remove_from_album), icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) })
+    }
+    if (a.onDevice) {
+        clickableItem({ c.deleteFromPhone(listOf(a)) }, stringResource(R.string.delete_from_this_phone_only), icon = { Icon(Icons.Outlined.PhoneAndroid, null) })
+    }
+    if (mine) {
+        clickableItem({ c.runTask(Strings.str(R.string.metadata_refresh_queued)) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } }, stringResource(R.string.refresh_metadata), icon = { Icon(Icons.Outlined.Refresh, null) })
+        clickableItem({ c.runTask(Strings.str(R.string.thumbnails_queued)) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } }, stringResource(R.string.regenerate_thumbnails), icon = { Icon(Icons.Outlined.Refresh, null) })
+        if (!isTrash) {
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = false,
+                        onCheckedChange = { confirmDelete = true },
+                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    ) {
+                        Icon(Icons.Outlined.DeleteForever, null, tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.delete_permanently), color = MaterialTheme.colorScheme.error, maxLines = 1)
+                    }
+                },
+                menuContent = { state ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.show_this_on_top_of_the_stack)) },
-                        onClick = { act { c.runTask(Strings.str(R.string.stack_cover_changed)) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } } },
-                        leadingIcon = { Icon(Icons.Outlined.ViewCarousel, null) },
+                        text = { Text(stringResource(R.string.delete_permanently)) },
+                        onClick = { confirmDelete = true; state.dismiss() },
+                        leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error,
+                        ),
                     )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.take_out_of_the_stack)) },
-                    onClick = { act { c.runTask(Strings.str(R.string.removed_from_the_stack)) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } } },
-                    leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.unstack_all)) },
-                    onClick = { act { c.runTask(Strings.str(R.string.unstacked)) { c.api.deleteStack(st.id); Sources.refreshAll() } } },
-                    leadingIcon = { Icon(Icons.Outlined.Collections, null) },
-                )
-            }
-        }
-        if (albumId != null) {
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.use_as_album_cover)) },
-                onClick = { act { c.runTask(Strings.str(R.string.album_cover_changed)) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } } },
-                leadingIcon = { Icon(Icons.Outlined.Image, null) },
+                },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.remove_from_album)) },
-                onClick = { act { c.removeFromAlbum(albumId, listOf(a)) } },
-                leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
-            )
-        }
-        if (a.onDevice) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete_from_this_phone_only)) },
-                onClick = { act { c.deleteFromPhone(listOf(a)) } },
-                leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null) },
-            )
-        }
-        if (mine) {
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.refresh_metadata)) },
-                onClick = { act { c.runTask(Strings.str(R.string.metadata_refresh_queued)) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } } },
-                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.regenerate_thumbnails)) },
-                onClick = { act { c.runTask(Strings.str(R.string.thumbnails_queued)) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } } },
-                leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
-            )
-            if (!isTrash) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete_permanently)) },
-                    onClick = { more = false; confirmDelete = true },
-                    leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.error,
-                        leadingIconColor = MaterialTheme.colorScheme.error,
-                    ),
-                )
-            }
         }
     }
 }
-    }
-            }
+
         }
     }
 
@@ -659,8 +577,4 @@ Row(
         }
     }
 }
-
-@Composable
-private fun IslandAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon, label, Modifier.size(22.dp)) }
 }
