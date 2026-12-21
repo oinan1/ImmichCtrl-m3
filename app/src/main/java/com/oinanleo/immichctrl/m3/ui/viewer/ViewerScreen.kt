@@ -285,7 +285,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onDismiss = { nav.back() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
-                            modifier = if (animatedScope != null && sharedScope != null) {
+                            modifier = if (false && animatedScope != null && sharedScope != null) {
                                 with(sharedScope) {
                                     Modifier.sharedElement(
                                         rememberSharedContentState(key = "asset:${a.id}"),

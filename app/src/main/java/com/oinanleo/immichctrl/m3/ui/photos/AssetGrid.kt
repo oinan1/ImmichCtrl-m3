@@ -514,7 +514,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
     val animatedScope = LocalAnimatedScope.current
     val sharedScope = LocalSharedTransitionScope.current
     val sharedModifier =
-        if (animatedScope != null && sharedScope != null && !selecting) {
+        if (false && animatedScope != null && sharedScope != null && !selecting) {
             with(sharedScope) {
                 Modifier.sharedElement(
                     rememberSharedContentState(key = "asset:${a.id}"),
