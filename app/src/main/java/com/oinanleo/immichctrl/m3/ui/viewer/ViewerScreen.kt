@@ -677,15 +677,15 @@ private fun callButtonColors(primary: Boolean) =
         ToggleButtonDefaults.colors(
             checkedContainerColor = MaterialTheme.colorScheme.error,
             checkedContentColor = MaterialTheme.colorScheme.onError,
-            uncheckedContainerColor = MaterialTheme.colorScheme.error,
-            uncheckedContentColor = MaterialTheme.colorScheme.onError,
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
         )
     } else {
         ToggleButtonDefaults.colors(
             checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
             checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            uncheckedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            uncheckedContentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         )
     }
 
