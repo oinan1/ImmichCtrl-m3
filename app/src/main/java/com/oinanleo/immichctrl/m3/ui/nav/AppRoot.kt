@@ -15,9 +15,15 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -227,7 +233,8 @@ private val AospEasing: Easing = run {
 }
 private val AospFloatSpec = tween<Float>(450, easing = AospEasing)
 private val AospOffsetSpec = tween<IntOffset>(450, easing = AospEasing)
-private const val AospScale = 0.9f
+// Google Photos 式：前景页缩得更小、位移更多（1/4 屏宽），露出后方页面
+private const val AospScale = 0.88f
 
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
@@ -444,7 +451,7 @@ private fun PhoneNavHost(navController: NavHostController) {
         enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
         popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 8 } + fadeOut(AospFloatSpec) },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 4 } + fadeOut(AospFloatSpec) },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -471,12 +478,29 @@ private fun PhoneNavHost(navController: NavHostController) {
     }
 }
 
-/** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。 */
+/** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。
+ *  预测返回手势期间，页面随 BackGesture.progress 出现圆角（Google Photos 式），取消时弹簧回弹。 */
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
-    Box(Modifier.fillMaxSize().background(bg)) { content() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val raw = BackGesture.progress
+    val corner = remember { Animatable(0f, Float.VectorConverter) }
+    LaunchedEffect(raw) {
+        if (raw < corner.value) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
+        else corner.snapTo(raw)
+    }
+    val cornerPx = with(density) { 28.dp.toPx() } * corner.value
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(bg)
+            .graphicsLayer {
+                clip = true
+                shape = RoundedCornerShape(cornerPx)
+            },
+    ) { content() }
 }
 
 @Composable
@@ -496,7 +520,7 @@ private fun AppNavHost(navController: NavHostController) {
         enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
         popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 8 } + fadeOut(AospFloatSpec) },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 4 } + fadeOut(AospFloatSpec) },
     ) {
         composable<PhotosRoute> {
         val scope = this

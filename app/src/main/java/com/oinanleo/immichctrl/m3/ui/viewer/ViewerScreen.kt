@@ -19,6 +19,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +78,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -93,6 +97,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -393,7 +398,7 @@ VideoControls(
                 }
     // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
     // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
-    fun click(icon: ImageVector, label: String, block: () -> Unit) = VItem.Click(icon, label, block)
+    fun click(icon: ImageVector, label: String, primary: Boolean = false, block: () -> Unit) = VItem.Click(icon, label, block, primary = primary)
     val mainActions = buildList {
         when {
             readOnly -> {
@@ -404,18 +409,18 @@ VideoControls(
                 add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
                 if (a.isVideo && a.localUri != null) add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
                 add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { confirmDelete = false })
             }
             isTrash -> {
                 add(click(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) })
                 add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true })
+                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete), primary = true) { confirmDelete = true })
             }
             isLocked -> {
                 val moved = stringResource(R.string.moved_out_of_the_locked_folder)
                 add(click(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", moved) })
                 add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { confirmDelete = false })
             }
             else -> {
                 add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
@@ -425,7 +430,7 @@ VideoControls(
                     else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
                 }
                 add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
+                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
             }
         }
     }
@@ -487,20 +492,67 @@ VideoControls(
             }
         }
     }
-    // 底部操作：前面几个图标按钮 + 省略号展开更多（无背景，跟随主题）
+    // 底部工具栏：官方 ButtonGroup（Google 通话式圆形/胶囊按钮，动态取色，按下联动）。
+    // 主操作进组；省略号在组外，点开更多菜单。组内按钮少，不会触发溢出。
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        mainActions.forEach { item ->
-            when (item) {
-                is VItem.Click -> IconButton(item.onClick) { Icon(item.icon, item.label) }
-                is VItem.Toggle -> IconButton({ item.onToggle(!item.checked) }) { Icon(item.icon, item.label) }
-                else -> Unit
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
+        ) {
+            mainActions.forEach { item ->
+                when (item) {
+                    is VItem.Click -> customItem(
+                        buttonGroupContent = {
+                            ToggleButton(
+                                checked = false,
+                                onCheckedChange = { item.onClick() },
+                                shapes = callButtonShapes(primary = item.primary),
+                                colors = callButtonColors(primary = item.primary),
+                                contentPadding = if (item.primary) PaddingValues(horizontal = 28.dp, vertical = 14.dp) else PaddingValues(14.dp),
+                            ) { Icon(item.icon, item.label) }
+                        },
+                        menuContent = { state ->
+                            DropdownMenuItem(
+                                text = { Text(item.label) },
+                                leadingIcon = { Icon(item.icon, null) },
+                                onClick = { item.onClick(); state.dismiss() },
+                            )
+                        },
+                    )
+                    is VItem.Toggle -> customItem(
+                        buttonGroupContent = {
+                            ToggleButton(
+                                checked = item.checked,
+                                onCheckedChange = item.onToggle,
+                                shapes = callButtonShapes(primary = false),
+                                colors = callButtonColors(primary = false),
+                                contentPadding = PaddingValues(14.dp),
+                            ) { Icon(item.icon, item.label) }
+                        },
+                        menuContent = { state ->
+                            DropdownMenuItem(
+                                text = { Text(item.label) },
+                                leadingIcon = { Icon(item.icon, null) },
+                                onClick = { item.onToggle(!item.checked); state.dismiss() },
+                            )
+                        },
+                    )
+                    else -> Unit
+                }
             }
         }
-        IconButton(onClick = { more = true }) { Icon(Icons.Filled.MoreHoriz, stringResource(R.string.more)) }
+        Surface(
+            onClick = { more = true },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Icon(Icons.Filled.MoreHoriz, stringResource(R.string.more), Modifier.padding(14.dp), tint = MaterialTheme.colorScheme.onSurface)
+        }
     }
     Box {
         DropdownMenu(
@@ -606,8 +658,39 @@ VideoControls(
 }
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
+/** 通话式按钮形状：普通圆形，主操作胶囊。 */
+@Composable
+private fun callButtonShapes(primary: Boolean): ToggleButtonShapes {
+    val shape: Shape = if (primary) RoundedCornerShape(percent = 50) else CircleShape
+    val pressed = RoundedCornerShape(percent = 35)
+    return ToggleButtonShapes(
+        shape = shape,
+        pressedShape = pressed,
+        checkedShape = shape,
+    )
+}
+
+/** 通话式按钮配色：普通为浅容器色，主操作（删除）为错误色胶囊，选中为次要容器色。 */
+@Composable
+private fun callButtonColors(primary: Boolean) =
+    if (primary) {
+        ToggleButtonDefaults.colors(
+            checkedContainerColor = MaterialTheme.colorScheme.error,
+            checkedContentColor = MaterialTheme.colorScheme.onError,
+            uncheckedContainerColor = MaterialTheme.colorScheme.error,
+            uncheckedContentColor = MaterialTheme.colorScheme.onError,
+        )
+    } else {
+        ToggleButtonDefaults.colors(
+            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            uncheckedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            uncheckedContentColor = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+
 private sealed interface VItem {
-    data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false) : VItem
+    data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem
     data class Toggle(val checked: Boolean, val icon: ImageVector, val label: String, val onToggle: (Boolean) -> Unit) : VItem
     data object Divider : VItem
 }

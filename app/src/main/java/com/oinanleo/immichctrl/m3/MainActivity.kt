@@ -4,10 +4,14 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,9 +19,20 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.toArgb
 import com.oinanleo.immichctrl.m3.data.settings.ThemeChoice
 import androidx.compose.runtime.LaunchedEffect
+
+/**
+ * 预测返回手势进度（0..1）。由 MainActivity 注册的系统 OnBackAnimationCallback 观察者更新：
+ * 只观察、不处理（onBackInvoked 为空实现），返回动作仍由 Navigation 的 NavHost 完成。
+ * 页面用它给「前景页」加随手的圆角（Google Photos 式）。
+ */
+object BackGesture {
+    var progress by mutableFloatStateOf(0f)
+        private set
+}
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
@@ -46,6 +61,19 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // 预测返回手势进度观察者：低优先级、不处理返回（返回由 Navigation 完成），
+        // 只把进度喂给 BackGesture，供页面圆角跟手。
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT - 1000,
+                object : OnBackAnimationCallback {
+                    override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
+                    override fun onBackProgressed(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
+                    override fun onBackCancelled() { BackGesture.progress = 0f }
+                    override fun onBackInvoked() { BackGesture.progress = 0f }
+                },
+            )
+        }
         val c = container
         setContent {
             val settings by c.settings.settings.collectAsStateWithLifecycle()
