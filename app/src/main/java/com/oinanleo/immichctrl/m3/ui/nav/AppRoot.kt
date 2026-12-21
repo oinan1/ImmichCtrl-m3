@@ -457,7 +457,7 @@ private fun PhoneNavHost(navController: NavHostController) {
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
         // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
         popEnterTransition = { EnterTransition.None },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 3 } },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 10 } },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -497,7 +497,7 @@ private fun Page(content: @Composable () -> Unit) {
         if (raw < corner.value) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
         else corner.snapTo(raw)
     }
-    val cornerPx = with(density) { 28.dp.toPx() } * corner.value
+    val cornerPx = with(density) { 28.dp.toPx() } * shapedTopProgress(corner.value)
     // 返回手势的横向位移镜像：转场自带「向右滑出」（左边缘手势）；右边缘手势时页面应向左侧退，
     // 所以前景页额外施加 -2 倍位移抵消转场方向并镜像。
     val topEntry = LocalTopEntry.current
@@ -510,11 +510,26 @@ private fun Page(content: @Composable () -> Unit) {
             .graphicsLayer {
                 clip = true
                 shape = RoundedCornerShape(cornerPx)
-                if (isTop && raw > 0f && BackGesture.rightEdge) {
-                    translationX = -2f * raw * size.width * 0.33f
+                if (isTop && raw > 0f) {
+                    if (BackGesture.rightEdge) {
+                        // 抵消转场向右位移（1/10 宽）并镜像为向左
+                        translationX = -2f * raw * size.width * 0.1f
+                    }
+                    // AOSP 纵向跟随：手指上下移动时页面轻微纵向阻尼位移
+                    translationY = aospYShift(BackGesture.touchDy, size.height, aospScale(raw), density)
                 }
             },
-    ) { content() }
+    ) {
+        content()
+        // AOSP scrim：手势期间前景页逐渐压暗
+        if (isTop && raw > 0f) {
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = aospScrimAlpha(raw))),
+            )
+        }
+    }
 }
 
 @Composable
@@ -536,7 +551,7 @@ private fun AppNavHost(navController: NavHostController) {
         exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
         // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
         popEnterTransition = { EnterTransition.None },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 3 } },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 10 } },
     ) {
         composable<PhotosRoute>(
         enterTransition = { fadeIn(tween(150)) },

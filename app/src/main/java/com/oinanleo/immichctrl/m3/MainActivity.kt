@@ -50,6 +50,8 @@ object BackGesture {
     var progress by mutableFloatStateOf(0f)
     /** 手势来源边缘：LEFT（默认，从左往右拖）或 RIGHT（Android 15 起右边缘）。 */
     var rightEdge by mutableStateOf(false)
+    /** 手指当前位置与起始位置的纵向差（供页面纵向位移照搬 AOSP crossActivityYShift）。 */
+    var touchDy by mutableFloatStateOf(0f)
 }
 
 class MainActivity : FragmentActivity() {
@@ -73,7 +75,10 @@ class MainActivity : FragmentActivity() {
                     override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
                     override fun onBackProgressed(backEvent: BackEvent) {
                         BackGesture.progress = backEvent.progress
-                        if (Build.VERSION.SDK_INT >= 34) BackGesture.rightEdge = backEvent.swipeEdge == BackEvent.EDGE_RIGHT
+                        if (Build.VERSION.SDK_INT >= 34) {
+                            BackGesture.rightEdge = backEvent.swipeEdge == BackEvent.EDGE_RIGHT
+                            BackGesture.touchDy = backEvent.touchY - backEvent.initialTouchY
+                        }
                     }
                     override fun onBackCancelled() { BackGesture.progress = 0f }
                     override fun onBackInvoked() { BackGesture.progress = 0f }
