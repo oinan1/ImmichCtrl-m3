@@ -346,6 +346,30 @@ fun SelectionBar(
     val anyLocal = assets.any { it.isLocalOnly }
     val anyRemote = assets.any { it.isRemote }
     val anyOnPhone = assets.any { it.onDevice }
+
+    // AppBarScope.clickableItem 是普通函数，label 参数在非 composable 上下文求值，字符串在此预取
+    val lblRestore = stringResource(R.string.restore)
+    val lblDelete = stringResource(R.string.lock_delete)
+    val lblUnlock = stringResource(R.string.lock_unlock)
+    val lblSave = stringResource(R.string.save)
+    val lblShare = stringResource(R.string.share)
+    val lblAddAlbum = stringResource(R.string.add_to_album)
+    val lblUpload = stringResource(R.string.upload)
+    val lblFav = stringResource(R.string.favourite)
+    val lblUnfav = stringResource(R.string.unfavourite)
+    val lblUnarchive = stringResource(R.string.unarchive)
+    val lblArchive = stringResource(R.string.archive)
+    val lblArchive = stringResource(R.string.archive)
+    val lblSaveToPhone = stringResource(R.string.save_to_phone)
+    val lblShareLink = stringResource(R.string.share_a_link)
+    val lblTag = stringResource(R.string.tag)
+    val lblStack = stringResource(R.string.stack)
+    val lblChangeDate = stringResource(R.string.change_date_and_time)
+    val lblChangePlace = stringResource(R.string.change_location)
+    val lblLock = stringResource(R.string.move_to_locked_folder)
+    val lblDelPhone = stringResource(R.string.delete_from_this_phone_only)
+    val lblRemoveAlbum = stringResource(R.string.remove_from_album)
+    val lblDelForever = stringResource(R.string.delete_permanently)
     fun done() = selection.clear()
     fun askDelete() {
         if (c.settings.settings.value.confirmDelete || (anyLocal && !anyRemote)) confirmDelete = false
@@ -373,122 +397,122 @@ fun SelectionBar(
                         clickableItem(
                             onClick = { c.restore(assets); done() },
                             icon = { Icon(Icons.Outlined.RestoreFromTrash, null) },
-                            label = stringResource(R.string.restore),
+                            label = lblRestore,
                         )
                         clickableItem(
                             onClick = { confirmDelete = true },
                             icon = { Icon(Icons.Outlined.DeleteForever, null) },
-                            label = stringResource(R.string.lock_delete),
+                            label = lblDelete,
                         )
                     }
                     SelectionContext.LOCKED -> {
                         clickableItem(
                             onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)); done() },
                             icon = { Icon(Icons.Outlined.LockOpen, null) },
-                            label = stringResource(R.string.lock_unlock),
+                            label = lblUnlock,
                         )
                         clickableItem(
                             onClick = { c.download(assets); done() },
                             icon = { Icon(Icons.Outlined.Download, null) },
-                            label = stringResource(R.string.save),
+                            label = lblSave,
                         )
                         clickableItem(
                             onClick = ::askDelete,
                             icon = { Icon(Icons.Outlined.Delete, null) },
-                            label = stringResource(R.string.lock_delete),
+                            label = lblDelete,
                         )
                     }
                     else -> {
                         clickableItem(
                             onClick = { shareFlow.start(c, assets) },
                             icon = { Icon(Icons.Outlined.Share, null) },
-                            label = stringResource(R.string.share),
+                            label = lblShare,
                         )
                         if (anyRemote) clickableItem(
                             onClick = { pickAlbum = true },
                             icon = { Icon(Icons.Outlined.LibraryAdd, null) },
-                            label = stringResource(R.string.add_to_album),
+                            label = lblAddAlbum,
                         )
                         clickableItem(
                             onClick = ::askDelete,
                             icon = { Icon(Icons.Outlined.Delete, null) },
-                            label = stringResource(R.string.lock_delete),
+                            label = lblDelete,
                         )
                         if (anyLocal) clickableItem(
                             onClick = { c.upload(assets); done() },
                             icon = { Icon(Icons.Outlined.CloudUpload, null) },
-                            label = stringResource(R.string.upload),
+                            label = lblUpload,
                         )
                         if (anyRemote) {
                             val allFav = assets.all { it.isFavorite }
                             clickableItem(
                                 onClick = { c.setFavorite(assets, !allFav); done() },
                                 icon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
-                                label = stringResource(if (allFav) R.string.unfavourite else R.string.favourite),
+                                label = if (allFav) lblUnfav else lblFav,
                             )
                             if (context == SelectionContext.ARCHIVE) {
                                 clickableItem(
                                     onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() },
                                     icon = { Icon(Icons.Outlined.Unarchive, null) },
-                                    label = stringResource(R.string.unarchive),
+                                    label = lblUnarchive,
                                 )
                             } else {
                                 clickableItem(
                                     onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() },
                                     icon = { Icon(Icons.Outlined.Archive, null) },
-                                    label = stringResource(R.string.archive),
+                                    label = lblArchive,
                                 )
                             }
                             clickableItem(
                                 onClick = { c.download(assets); done() },
                                 icon = { Icon(Icons.Outlined.Download, null) },
-                                label = stringResource(R.string.save_to_phone),
+                                label = lblSaveToPhone,
                             )
                             clickableItem(
                                 onClick = { linkOptions = true },
                                 icon = { Icon(Icons.Outlined.Link, null) },
-                                label = stringResource(R.string.share_a_link),
+                                label = lblShareLink,
                             )
                             clickableItem(
                                 onClick = { pickTag = true },
                                 icon = { Icon(Icons.Outlined.Sell, null) },
-                                label = stringResource(R.string.tag),
+                                label = lblTag,
                             )
                             clickableItem(
                                 onClick = { c.stack(assets); done() },
                                 icon = { Icon(Icons.Outlined.Collections, null) },
-                                label = stringResource(R.string.stack),
+                                label = lblStack,
                             )
                             clickableItem(
                                 onClick = { pickDate = true },
                                 icon = { Icon(Icons.Outlined.CalendarMonth, null) },
-                                label = stringResource(R.string.change_date_and_time),
+                                label = lblChangeDate,
                             )
                             clickableItem(
                                 onClick = { pickPlace = true },
                                 icon = { Icon(Icons.Outlined.Place, null) },
-                                label = stringResource(R.string.change_location),
+                                label = lblChangePlace,
                             )
                             clickableItem(
                                 onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() },
                                 icon = { Icon(Icons.Outlined.Lock, null) },
-                                label = stringResource(R.string.move_to_locked_folder),
+                                label = lblLock,
                             )
                         }
                         if (anyOnPhone) clickableItem(
                             onClick = { c.deleteFromPhone(assets); done() },
                             icon = { Icon(Icons.Outlined.PhoneAndroid, null) },
-                            label = stringResource(R.string.delete_from_this_phone_only),
+                            label = lblDelPhone,
                         )
                         if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) clickableItem(
                             onClick = { c.removeFromAlbum(albumId, assets); done() },
                             icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
-                            label = stringResource(R.string.remove_from_album),
+                            label = lblRemoveAlbum,
                         )
                         if (anyRemote) clickableItem(
                             onClick = { confirmDelete = true },
                             icon = { Icon(Icons.Outlined.DeleteForever, null) },
-                            label = stringResource(R.string.delete_permanently),
+                            label = lblDelForever,
                         )
                     }
                 }
@@ -570,8 +594,6 @@ fun SelectionBar(
         }
     }
 }
-
-@Composable
 
 // ---------------------------------------------------------------------------------------------
 // Album and tag pickers
