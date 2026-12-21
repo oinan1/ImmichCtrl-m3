@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -314,6 +315,9 @@ private fun MainScaffold() {
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
+            // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
+            // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
+            val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
             if (maxWidth >= 600.dp && !inViewer && !readOnly) {
                 // Tablets and unfolded foldables: a side rail.
                 Row(Modifier.fillMaxSize()) {
@@ -341,7 +345,7 @@ private fun MainScaffold() {
                         }
                         Spacer(Modifier.weight(1f))
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { AppNavHost(navController) }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
                 }
             } else {
                 PhoneLayout(
@@ -349,6 +353,7 @@ private fun MainScaffold() {
                     showTabs = selectedIndex >= 0 && !hideTabs.value && !readOnly,
                     selectedIndex = selectedIndex,
                     onSelect = ::selectTab,
+                    host = { appNav() },
                 )
             }
         }

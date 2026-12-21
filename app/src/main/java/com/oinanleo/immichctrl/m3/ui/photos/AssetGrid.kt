@@ -479,7 +479,7 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
     }
 }
 
-private const val SHARED_DISABLED = true // 实验：禁用共享元素
+private const val SHARED_DISABLED = false // 打开共享元素放大动画
 
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {

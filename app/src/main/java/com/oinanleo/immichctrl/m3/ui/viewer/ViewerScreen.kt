@@ -689,7 +689,7 @@ private fun callButtonColors(primary: Boolean) =
         )
     }
 
-private const val SHARED_DISABLED = true // 实验：禁用共享元素
+private const val SHARED_DISABLED = false // 打开共享元素放大动画
 
 private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem

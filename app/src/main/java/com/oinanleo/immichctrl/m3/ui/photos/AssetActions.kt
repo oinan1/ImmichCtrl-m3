@@ -18,13 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -47,16 +45,11 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -69,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -343,7 +335,6 @@ fun SelectionBar(
     canEditAlbum: Boolean = false,
 ) {
     val c = LocalContext.current.container
-    var more by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
     var pickTag by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
@@ -376,137 +367,132 @@ fun SelectionBar(
             IconButton(onClick = ::done) { Icon(Icons.Filled.Close, stringResource(R.string.clear_selection)) }
         },
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            when (context) {
-                SelectionContext.TRASH -> {
-                    BarAction(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(assets); done() }
-                    BarAction(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true }
-                }
-                SelectionContext.LOCKED -> {
-                    BarAction(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)); done() }
-                    BarAction(Icons.Outlined.Download, stringResource(R.string.save)) { c.download(assets); done() }
-                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
-                }
-                else -> {
-                    // 官方式底部条：只留 分享 / 添加到相册 / 删除 三个直接动作，
-                    // 上传、收藏等收进右侧强调色圆形「更多」按钮的弹层里
-                    BarAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, assets) }
-                    if (anyRemote) BarAction(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true }
-                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
-                    if (anyRemote || anyOnPhone) {
-                        Spacer(Modifier.width(4.dp))
-                        Box {
-                            FilledIconButton(
-                                onClick = { more = true },
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                            ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-                            DropdownMenu(
-                                expanded = more,
-                                onDismissRequest = { more = false },
-                            scrollState = rememberScrollState(),
-                        ) {
-                            fun act(block: () -> Unit) { block(); more = false; done() }
-                            if (anyLocal) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.upload)) },
-                                    onClick = { act { c.upload(assets) } },
-                                    leadingIcon = { Icon(Icons.Outlined.CloudUpload, null) },
-                                )
-                            }
-                            if (anyRemote) {
-                                val allFav = assets.all { it.isFavorite }
-                                DropdownMenuItem(
-                                    text = { Text(if (allFav) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) },
-                                    onClick = { act { c.setFavorite(assets, !allFav) } },
-                                    leadingIcon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
-                                )
-                            }
-                            if (anyRemote) {
-                                if (context == SelectionContext.ARCHIVE) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.unarchive)) },
-                                        onClick = { act { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)) } },
-                                        leadingIcon = { Icon(Icons.Outlined.Unarchive, null) },
-                                    )
-                                } else {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.archive)) },
-                                        onClick = { act { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))) } },
-                                        leadingIcon = { Icon(Icons.Outlined.Archive, null) },
-                                    )
-                                }
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.save_to_phone)) },
-                                    onClick = { act { c.download(assets) } },
-                                    leadingIcon = { Icon(Icons.Outlined.Download, null) },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.share_a_link)) },
-                                    onClick = { more = false; linkOptions = true },
-                                    leadingIcon = { Icon(Icons.Outlined.Link, null) },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.tag)) },
-                                    onClick = { more = false; pickTag = true },
-                                    leadingIcon = { Icon(Icons.Outlined.Sell, null) },
-                                )
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.stack)) },
-                                    onClick = { act { c.stack(assets) } },
-                                    leadingIcon = { Icon(Icons.Outlined.Collections, null) },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.change_date_and_time)) },
-                                    onClick = { more = false; pickDate = true },
-                                    leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.change_location)) },
-                                    onClick = { more = false; pickPlace = true },
-                                    leadingIcon = { Icon(Icons.Outlined.Place, null) },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.move_to_locked_folder)) },
-                                    onClick = { act { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)) } },
-                                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
-                                )
-                            }
-                            if (anyOnPhone) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.delete_from_this_phone_only)) },
-                                    onClick = { act { c.deleteFromPhone(assets) } },
-                                    leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null) },
-                                )
-                            }
-                            if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.remove_from_album)) },
-                                    onClick = { act { c.removeFromAlbum(albumId, assets) } },
-                                    leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
-                                )
-                            }
-                            if (anyRemote) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.delete_permanently)) },
-                                    onClick = { more = false; confirmDelete = true },
-                                    leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
-                                    colors = MenuDefaults.itemColors(
-                                        textColor = MaterialTheme.colorScheme.error,
-                                        leadingIconColor = MaterialTheme.colorScheme.error,
-                                    ),
-                                )
-                            }
-                        }
+            AppBarRow {
+                when (context) {
+                    SelectionContext.TRASH -> {
+                        clickableItem(
+                            onClick = { c.restore(assets); done() },
+                            icon = { Icon(Icons.Outlined.RestoreFromTrash, null) },
+                            label = stringResource(R.string.restore),
+                        )
+                        clickableItem(
+                            onClick = { confirmDelete = true },
+                            icon = { Icon(Icons.Outlined.DeleteForever, null) },
+                            label = stringResource(R.string.lock_delete),
+                        )
                     }
+                    SelectionContext.LOCKED -> {
+                        clickableItem(
+                            onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)); done() },
+                            icon = { Icon(Icons.Outlined.LockOpen, null) },
+                            label = stringResource(R.string.lock_unlock),
+                        )
+                        clickableItem(
+                            onClick = { c.download(assets); done() },
+                            icon = { Icon(Icons.Outlined.Download, null) },
+                            label = stringResource(R.string.save),
+                        )
+                        clickableItem(
+                            onClick = ::askDelete,
+                            icon = { Icon(Icons.Outlined.Delete, null) },
+                            label = stringResource(R.string.lock_delete),
+                        )
+                    }
+                    else -> {
+                        clickableItem(
+                            onClick = { shareFlow.start(c, assets) },
+                            icon = { Icon(Icons.Outlined.Share, null) },
+                            label = stringResource(R.string.share),
+                        )
+                        if (anyRemote) clickableItem(
+                            onClick = { pickAlbum = true },
+                            icon = { Icon(Icons.Outlined.LibraryAdd, null) },
+                            label = stringResource(R.string.add_to_album),
+                        )
+                        clickableItem(
+                            onClick = ::askDelete,
+                            icon = { Icon(Icons.Outlined.Delete, null) },
+                            label = stringResource(R.string.lock_delete),
+                        )
+                        if (anyLocal) clickableItem(
+                            onClick = { c.upload(assets); done() },
+                            icon = { Icon(Icons.Outlined.CloudUpload, null) },
+                            label = stringResource(R.string.upload),
+                        )
+                        if (anyRemote) {
+                            val allFav = assets.all { it.isFavorite }
+                            clickableItem(
+                                onClick = { c.setFavorite(assets, !allFav); done() },
+                                icon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
+                                label = stringResource(if (allFav) R.string.unfavourite else R.string.favourite),
+                            )
+                            if (context == SelectionContext.ARCHIVE) {
+                                clickableItem(
+                                    onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() },
+                                    icon = { Icon(Icons.Outlined.Unarchive, null) },
+                                    label = stringResource(R.string.unarchive),
+                                )
+                            } else {
+                                clickableItem(
+                                    onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() },
+                                    icon = { Icon(Icons.Outlined.Archive, null) },
+                                    label = stringResource(R.string.archive),
+                                )
+                            }
+                            clickableItem(
+                                onClick = { c.download(assets); done() },
+                                icon = { Icon(Icons.Outlined.Download, null) },
+                                label = stringResource(R.string.save_to_phone),
+                            )
+                            clickableItem(
+                                onClick = { linkOptions = true },
+                                icon = { Icon(Icons.Outlined.Link, null) },
+                                label = stringResource(R.string.share_a_link),
+                            )
+                            clickableItem(
+                                onClick = { pickTag = true },
+                                icon = { Icon(Icons.Outlined.Sell, null) },
+                                label = stringResource(R.string.tag),
+                            )
+                            clickableItem(
+                                onClick = { c.stack(assets); done() },
+                                icon = { Icon(Icons.Outlined.Collections, null) },
+                                label = stringResource(R.string.stack),
+                            )
+                            clickableItem(
+                                onClick = { pickDate = true },
+                                icon = { Icon(Icons.Outlined.CalendarMonth, null) },
+                                label = stringResource(R.string.change_date_and_time),
+                            )
+                            clickableItem(
+                                onClick = { pickPlace = true },
+                                icon = { Icon(Icons.Outlined.Place, null) },
+                                label = stringResource(R.string.change_location),
+                            )
+                            clickableItem(
+                                onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() },
+                                icon = { Icon(Icons.Outlined.Lock, null) },
+                                label = stringResource(R.string.move_to_locked_folder),
+                            )
                         }
+                        if (anyOnPhone) clickableItem(
+                            onClick = { c.deleteFromPhone(assets); done() },
+                            icon = { Icon(Icons.Outlined.PhoneAndroid, null) },
+                            label = stringResource(R.string.delete_from_this_phone_only),
+                        )
+                        if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) clickableItem(
+                            onClick = { c.removeFromAlbum(albumId, assets); done() },
+                            icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
+                            label = stringResource(R.string.remove_from_album),
+                        )
+                        if (anyRemote) clickableItem(
+                            onClick = { confirmDelete = true },
+                            icon = { Icon(Icons.Outlined.DeleteForever, null) },
+                            label = stringResource(R.string.delete_permanently),
+                        )
+                    }
                 }
             }
-        }
         },
         content = {
             Text(
@@ -586,9 +572,6 @@ fun SelectionBar(
 }
 
 @Composable
-private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon, label) }
-}
 
 // ---------------------------------------------------------------------------------------------
 // Album and tag pickers
