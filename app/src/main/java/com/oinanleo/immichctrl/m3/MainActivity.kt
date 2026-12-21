@@ -23,17 +23,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.toArgb
 import com.oinanleo.immichctrl.m3.data.settings.ThemeChoice
 import androidx.compose.runtime.LaunchedEffect
-
-/**
- * 预测返回手势进度（0..1）。由 MainActivity 注册的系统 OnBackAnimationCallback 观察者更新：
- * 只观察、不处理（onBackInvoked 为空实现），返回动作仍由 Navigation 的 NavHost 完成。
- * 页面用它给「前景页」加随手的圆角（Google Photos 式）。
- */
-object BackGesture {
-    var progress by mutableFloatStateOf(0f)
-        private set
-}
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -48,6 +39,15 @@ import com.oinanleo.immichctrl.m3.ui.nav.AppRoot
 import com.oinanleo.immichctrl.m3.ui.theme.ImmichCtrlTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/**
+ * 预测返回手势进度（0..1）。由 MainActivity 注册的系统 OnBackAnimationCallback 观察者更新：
+ * 只观察、不处理（onBackInvoked 为空实现），返回动作仍由 Navigation 的 NavHost 完成。
+ * 页面用它给「前景页」加随手的圆角（Google Photos 式）。
+ */
+object BackGesture {
+    var progress by mutableFloatStateOf(0f)
+}
 
 class MainActivity : FragmentActivity() {
 
@@ -64,7 +64,7 @@ class MainActivity : FragmentActivity() {
         // 预测返回手势进度观察者：低优先级、不处理返回（返回由 Navigation 完成），
         // 只把进度喂给 BackGesture，供页面圆角跟手。
         if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerCallback(
+            window.onBackInvokedDispatcher.registerCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT - 1000,
                 object : OnBackAnimationCallback {
                     override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }

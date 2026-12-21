@@ -82,6 +82,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.oinanleo.immichctrl.m3.BackGesture
 import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.ui.auth.SignInScreen
 import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
