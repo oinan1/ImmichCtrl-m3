@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.border
@@ -483,7 +484,7 @@ private fun PinPad(
         )
         Spacer(Modifier.height(28.dp))
         Box(Modifier.height(20.dp).offset { IntOffset(shake.roundToInt(), 0) }, contentAlignment = Alignment.Center) {
-            if (checking) CircularWavyProgressIndicator(Modifier.size(20.dp), color = CtrlColors.AccentText, strokeWidth = 2.dp)
+            if (checking) CircularWavyProgressIndicator(Modifier.size(20.dp), color = CtrlColors.AccentText, stroke = Stroke(width = 2.dp))
             else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 repeat(maxOf(pin.length, LockVault.PIN_MIN)) { i ->
                     val shape = RoundedCornerShape(5.dp)
