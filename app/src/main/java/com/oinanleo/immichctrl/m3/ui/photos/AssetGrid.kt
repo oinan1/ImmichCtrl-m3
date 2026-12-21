@@ -505,6 +505,8 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
     }
 }
 
+private const val SHARED_DISABLED = true // 实验：禁用共享元素
+
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
@@ -514,7 +516,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
     val animatedScope = LocalAnimatedScope.current
     val sharedScope = LocalSharedTransitionScope.current
     val sharedModifier =
-        if (false && animatedScope != null && sharedScope != null && !selecting) {
+        if (animatedScope != null && sharedScope != null && !selecting && !SHARED_DISABLED) {
             with(sharedScope) {
                 Modifier.sharedElement(
                     rememberSharedContentState(key = "asset:${a.id}"),

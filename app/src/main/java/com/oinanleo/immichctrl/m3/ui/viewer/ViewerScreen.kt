@@ -285,7 +285,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onDismiss = { nav.back() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
-                            modifier = if (false && animatedScope != null && sharedScope != null) {
+                            modifier = if (animatedScope != null && sharedScope != null && !SHARED_DISABLED) {
                                 with(sharedScope) {
                                     Modifier.sharedElement(
                                         rememberSharedContentState(key = "asset:${a.id}"),
@@ -688,6 +688,8 @@ private fun callButtonColors(primary: Boolean) =
             contentColor = MaterialTheme.colorScheme.onSurface,
         )
     }
+
+private const val SHARED_DISABLED = true // 实验：禁用共享元素
 
 private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem
