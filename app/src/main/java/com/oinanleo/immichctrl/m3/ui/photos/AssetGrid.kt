@@ -405,9 +405,12 @@ fun AssetGrid(
     // 诊断（System.out 走 logcat "System.out" 标签，release 不被 R8 剥掉）
     LaunchedEffect(refreshState) {
         snapshotFlow {
-            Triple(refreshState.distanceFraction, refreshState.isAnimating, source.refreshing)
-        }.distinctUntilChanged().collect { (f, anim, refr) ->
-            if (f > 0f || anim || refr) System.out.println("PTRSTATE dist=$f anim=$anim refreshing=$refr")
+            val d = refreshState.distanceFraction
+            val a = refreshState.isAnimating
+            val r = source.refreshing
+            "$d|$a|$r"
+        }.distinctUntilChanged().collect { s ->
+            if (s != "0.0|false|false") System.out.println("PTRSTATE $s")
         }
     }
     PullToRefreshBox(

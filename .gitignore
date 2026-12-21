@@ -16,3 +16,6 @@ keystore.properties
 *.p12
 google-services.json
 local.properties
+
+# 调试截图
+*.png
