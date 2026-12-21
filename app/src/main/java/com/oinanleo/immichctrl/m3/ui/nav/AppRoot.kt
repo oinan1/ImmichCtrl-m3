@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -224,7 +225,8 @@ private val AospEasing: Easing = run {
         else knotY + (1f - knotY) * second.transform((fraction - knotX) / (1f - knotX))
     }
 }
-private val AospSpec = tween<Float>(450, easing = AospEasing)
+private val AospFloatSpec = tween<Float>(450, easing = AospEasing)
+private val AospOffsetSpec = tween<IntOffset>(450, easing = AospEasing)
 private const val AospScale = 0.9f
 
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
@@ -439,10 +441,10 @@ private fun PhoneNavHost(navController: NavHostController) {
         navController,
         startDestination = PhonePhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally(AospSpec) { it } + fadeIn(AospSpec) },
-        exitTransition = { slideOutHorizontally(AospSpec) { -it / 4 } + fadeOut(AospSpec) },
-        popEnterTransition = { slideInHorizontally(AospSpec) { -it / 4 } + fadeIn(AospSpec) },
-        popExitTransition = { scaleOut(AospSpec, targetScale = AospScale) + slideOutHorizontally(AospSpec) { it / 8 } + fadeOut(AospSpec) },
+        enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
+        exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
+        popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 8 } + fadeOut(AospFloatSpec) },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -491,10 +493,10 @@ private fun AppNavHost(navController: NavHostController) {
         navController,
         startDestination = PhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally(AospSpec) { it } + fadeIn(AospSpec) },
-        exitTransition = { slideOutHorizontally(AospSpec) { -it / 4 } + fadeOut(AospSpec) },
-        popEnterTransition = { slideInHorizontally(AospSpec) { -it / 4 } + fadeIn(AospSpec) },
-        popExitTransition = { scaleOut(AospSpec, targetScale = AospScale) + slideOutHorizontally(AospSpec) { it / 8 } + fadeOut(AospSpec) },
+        enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
+        exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
+        popEnterTransition = { slideInHorizontally(AospOffsetSpec) { -it / 4 } + fadeIn(AospFloatSpec) },
+        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 8 } + fadeOut(AospFloatSpec) },
     ) {
         composable<PhotosRoute> {
         val scope = this
