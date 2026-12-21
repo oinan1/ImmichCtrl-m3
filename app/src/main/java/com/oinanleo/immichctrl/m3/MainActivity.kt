@@ -52,6 +52,17 @@ object BackGesture {
     var rightEdge by mutableStateOf(false)
     /** 手指当前位置与起始位置的纵向差（供页面纵向位移照搬 AOSP crossActivityYShift）。 */
     var touchDy by mutableFloatStateOf(0f)
+    private var initialY = Float.NaN
+
+    internal fun start(touchY: Float) {
+        initialY = touchY
+        touchDy = 0f
+    }
+
+    internal fun move(touchY: Float) {
+        if (initialY.isNaN()) initialY = touchY
+        touchDy = touchY - initialY
+    }
 }
 
 class MainActivity : FragmentActivity() {
@@ -72,12 +83,18 @@ class MainActivity : FragmentActivity() {
             window.onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                 object : OnBackAnimationCallback {
-                    override fun onBackStarted(backEvent: BackEvent) { BackGesture.progress = backEvent.progress }
+                    override fun onBackStarted(backEvent: BackEvent) {
+                        BackGesture.progress = backEvent.progress
+                        if (Build.VERSION.SDK_INT >= 34) {
+                            BackGesture.start(backEvent.touchY)
+                            BackGesture.rightEdge = backEvent.swipeEdge == BackEvent.EDGE_RIGHT
+                        }
+                    }
                     override fun onBackProgressed(backEvent: BackEvent) {
                         BackGesture.progress = backEvent.progress
                         if (Build.VERSION.SDK_INT >= 34) {
                             BackGesture.rightEdge = backEvent.swipeEdge == BackEvent.EDGE_RIGHT
-                            BackGesture.touchDy = backEvent.touchY - backEvent.initialTouchY
+                            BackGesture.move(backEvent.touchY)
                         }
                     }
                     override fun onBackCancelled() { BackGesture.progress = 0f }
