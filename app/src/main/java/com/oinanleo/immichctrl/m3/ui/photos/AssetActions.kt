@@ -359,7 +359,6 @@ fun SelectionBar(
     val lblUnfav = stringResource(R.string.unfavourite)
     val lblUnarchive = stringResource(R.string.unarchive)
     val lblArchive = stringResource(R.string.archive)
-    val lblArchive = stringResource(R.string.archive)
     val lblSaveToPhone = stringResource(R.string.save_to_phone)
     val lblShareLink = stringResource(R.string.share_a_link)
     val lblTag = stringResource(R.string.tag)
