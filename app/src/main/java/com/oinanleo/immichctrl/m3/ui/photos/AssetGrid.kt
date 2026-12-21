@@ -277,14 +277,14 @@ fun AssetGrid(
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
                     modifier = Modifier
                         .fillMaxSize()
-                        // 诊断探针：记录所有到达列表层的嵌套滚动事件
+                        // 诊断探针：记录所有到达列表层的嵌套滚动事件（System.out 不被 R8 剥掉）
                         .nestedScroll(object : NestedScrollConnection {
                             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                android.util.Log.w("PTR", "pre dy=${"%.0f".format(available.y)} src=$source")
+                                System.out.println("PTRNEST pre dy=${"%.0f".format(available.y)} src=$source")
                                 return Offset.Zero
                             }
                             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                                android.util.Log.w("PTR", "post leftover dy=${"%.0f".format(available.y)} consumed=${"%.0f".format(consumed.y)} src=$source")
+                                System.out.println("PTRNEST post leftover=${"%.0f".format(available.y)} consumed=${"%.0f".format(consumed.y)} src=$source")
                                 return Offset.Zero
                             }
                         })
@@ -401,12 +401,22 @@ fun AssetGrid(
         }
     }
 
+    val refreshState = rememberPullToRefreshState()
+    // 诊断（System.out 走 logcat "System.out" 标签，release 不被 R8 剥掉）
+    LaunchedEffect(refreshState) {
+        snapshotFlow {
+            Triple(refreshState.distanceFraction, refreshState.isAnimating, source.refreshing)
+        }.distinctUntilChanged().collect { (f, anim, refr) ->
+            if (f > 0f || anim || refr) System.out.println("PTRSTATE dist=$f anim=$anim refreshing=$refr")
+        }
+    }
     PullToRefreshBox(
         isRefreshing = source.refreshing,
         onRefresh = {
-            android.util.Log.w("PTR", "onRefresh fired for ${source.key}")
+            System.out.println("PTRSTATE onRefresh fired")
             source.pullRefresh()
         },
+        state = refreshState,
         modifier = modifier.fillMaxSize(),
     ) {
         content()
