@@ -504,18 +504,17 @@ VideoControls(
             }
         }
     }
-    ButtonGroup(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
-        verticalAlignment = Alignment.Top,
+    // TODO: ButtonGroup 测量在 items 过多时崩溃，暂时用横排按钮验证
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.forEach { item ->
             when (item) {
-                is VItem.Click -> clickableItem(item.onClick, item.label, icon = { Icon(item.icon, null) })
-                is VItem.Toggle -> toggleableItem(item.checked, item.label, item.onToggle, icon = { Icon(item.icon, null) })
-                is VItem.Custom -> customItem(item.content, item.menu)
+                is VItem.Click -> IconButton(item.onClick) { Icon(item.icon, item.label) }
+                is VItem.Toggle -> IconButton({ item.onToggle(!item.checked) }) { Icon(item.icon, item.label) }
+                is VItem.Custom -> item.content()
             }
         }
     }
