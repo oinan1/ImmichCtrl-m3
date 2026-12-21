@@ -67,7 +67,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -90,9 +89,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -278,17 +274,6 @@ fun AssetGrid(
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
                     modifier = Modifier
                         .fillMaxSize()
-                        // 诊断探针：记录所有到达列表层的嵌套滚动事件（System.out 不被 R8 剥掉）
-                        .nestedScroll(object : NestedScrollConnection {
-                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                System.out.println("PTRNEST pre dy=${"%.0f".format(available.y)} src=$source")
-                                return Offset.Zero
-                            }
-                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                                System.out.println("PTRNEST post leftover=${"%.0f".format(available.y)} consumed=${"%.0f".format(consumed.y)} src=$source")
-                                return Offset.Zero
-                            }
-                        })
                         .onSizeChanged { gridWidth = it.width.coerceAtLeast(1) }
                         // Pinch: two fingers change the column count (consumed before the list can scroll).
                         .pointerInput(Unit) {
@@ -402,25 +387,18 @@ fun AssetGrid(
         }
     }
 
-    val refreshState = rememberPullToRefreshState()
-    // 诊断（System.out 走 logcat "System.out" 标签，release 不被 R8 剥掉）
-    LaunchedEffect(refreshState) {
-        snapshotFlow {
-            val d = refreshState.distanceFraction
-            val a = refreshState.isAnimating
-            val r = source.refreshing
-            "$d|$a|$r"
-        }.distinctUntilChanged().collect { s ->
-            if (s != "0.0|false|false") System.out.println("PTRSTATE $s")
-        }
+    // 只在用户下拉触发的刷新期间显示指示器；后台静默刷新（本地同步等）不占用下拉手势。
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(source.refreshing) {
+        if (!source.refreshing) pulled = false
     }
     PullToRefreshBox(
-        isRefreshing = source.refreshing,
+        isRefreshing = pulled && source.refreshing,
         onRefresh = {
-            System.out.println("PTRSTATE onRefresh fired")
+            System.out.println("PTRPULL fired")
+            pulled = true
             source.pullRefresh()
         },
-        state = refreshState,
         modifier = modifier.fillMaxSize(),
     ) {
         content()
