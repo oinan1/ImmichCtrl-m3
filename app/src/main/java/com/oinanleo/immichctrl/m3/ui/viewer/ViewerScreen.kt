@@ -205,7 +205,54 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     val pageAsset: Asset? = source.assetAt(pager.currentPage)
     // A photo picked from the stack strip takes the place of the stack's cover.
     val current: Asset? = stackShown ?: pageAsset
+    val isTrash = sourceKey == "trash"
+    val isLocked = sourceKey == "locked"
+    val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
+    val readOnly = settings.readOnly
+    val mine = current != null && current.isRemote && (current.ownerId.isEmpty() || current.ownerId == c.me)
 
+    fun click(icon: ImageVector, label: String, primary: Boolean = false, block: () -> Unit) = VItem.Click(icon, label, block, primary = primary)
+    // 点日期：回到时间轴并定位这张照片
+    fun timelinePreview() {
+        val t = current ?: return
+        c.focusAsset.value = t.id
+        nav.nav.navigate(PhotosRoute) {
+            popUpTo(PhotosRoute) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+    // Google Photos 式底部按钮：分享 / 编辑 / 添加到 / 移至回收站（特殊状态各自映射）
+    val mainActions = current?.let { a -> buildList {
+        when {
+            readOnly -> {
+                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+            }
+            a.isLocalOnly -> {
+                if (c.sessions.active.value != null) add(click(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) })
+                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
+                if (a.isVideo && a.localUri != null) add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+            }
+            isTrash -> {
+                add(click(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) })
+                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true })
+            }
+            isLocked -> {
+                val moved = stringResource(R.string.moved_out_of_the_locked_folder)
+                add(click(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", moved) })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+            }
+            else -> {
+                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
+                if (mine) {
+                    if (a.isImage) add(click(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) })
+                    else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
+                }
+        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
+            }
+        }
+    } } ?: emptyList()
     val moreActions = current?.let { a -> buildList {
         add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
         add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
@@ -261,59 +308,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
             if (!isTrash) {
                 val delForever = stringResource(R.string.delete_permanently)
                 add(VItem.Click(Icons.Outlined.DeleteForever, delForever, { confirmDelete = true }, error = true))
-            }
-        }
-    } } ?: emptyList()
-    // 底部工具栏：官方 ButtonGroup（Google 通话式圆形/胶囊按钮，动态取色，按下联动）。
-    // 主操作进组；省略号在组外，点开更多菜单。组内按钮少，不会触发溢出。
-
-    val isTrash = sourceKey == "trash"
-    val isLocked = sourceKey == "locked"
-    val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
-    val readOnly = settings.readOnly
-    val mine = current != null && current.isRemote && (current.ownerId.isEmpty() || current.ownerId == c.me)
-
-    // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
-    // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
-    fun click(icon: ImageVector, label: String, primary: Boolean = false, block: () -> Unit) = VItem.Click(icon, label, block, primary = primary)
-    // 点日期：回到时间轴并定位这张照片
-    fun timelinePreview() {
-        val t = current ?: return
-        c.focusAsset.value = t.id
-        nav.nav.navigate(PhotosRoute) {
-            popUpTo(PhotosRoute) { inclusive = false }
-            launchSingleTop = true
-        }
-    }
-    // Google Photos 式底部按钮：分享 / 编辑 / 添加到 / 移至回收站（特殊状态各自映射）
-    val mainActions = current?.let { a -> buildList {
-        when {
-            readOnly -> {
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-            }
-            a.isLocalOnly -> {
-                if (c.sessions.active.value != null) add(click(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) })
-                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
-                if (a.isVideo && a.localUri != null) add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
-            }
-            isTrash -> {
-                add(click(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) })
-                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true })
-            }
-            isLocked -> {
-                val moved = stringResource(R.string.moved_out_of_the_locked_folder)
-                add(click(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", moved) })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
-            }
-            else -> {
-                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
-                if (mine) {
-                    if (a.isImage) add(click(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) })
-                    else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
-                }
-                add(click(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true })
-                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
             }
         }
     } } ?: emptyList()
@@ -545,6 +539,7 @@ VideoControls(
 )
                     Spacer(Modifier.height(10.dp))
                 }
+    // Google Photos 式底部按钮：图标在上、小字在下，均匀分布
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -567,7 +562,6 @@ VideoControls(
             }
         }
     }
-
         }
     }
 
@@ -648,6 +642,7 @@ VideoControls(
 }
 }
 
+/** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
 private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
 
 private sealed interface VItem {
