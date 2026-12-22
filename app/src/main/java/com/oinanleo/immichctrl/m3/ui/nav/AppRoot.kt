@@ -515,7 +515,7 @@ private fun PhoneNavHost(navController: NavHostController) {
 /** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。
  *  预测返回手势期间，页面随 BackGesture.progress 出现圆角（Google Photos 式），取消时弹簧回弹。 */
 @Composable
-private fun Page(content: @Composable () -> Unit, predictiveBack: Boolean = true) {
+private fun Page(predictiveBack: Boolean = true, content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
     val density = androidx.compose.ui.platform.LocalDensity.current
