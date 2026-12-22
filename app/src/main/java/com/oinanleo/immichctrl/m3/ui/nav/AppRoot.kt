@@ -499,7 +499,10 @@ private fun PhoneNavHost(navController: NavHostController) {
             val r = it.toRoute<TrimRoute>()
             DarkScreen { com.oinanleo.immichctrl.m3.ui.viewer.TrimScreen(r.assetId, r.localUri, r.name, r.takenMs) }
         }
-        composable<SettingsRoute> { Page { SettingsScreen() } }
+        composable<SettingsRoute>(
+            // 松手后的退出走轻量淡出：设置页很重，450ms 缩放逐帧重绘会卡（RikkaHub 式简单返回）
+            popExitTransition = { fadeOut(tween(220)) },
+        ) { Page { SettingsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
@@ -518,8 +521,11 @@ private fun Page(content: @Composable () -> Unit) {
     val corner = remember { Animatable(0f, Float.VectorConverter) }
     LaunchedEffect(Unit) {
         snapshotFlow { BackGesture.progress }.collect { raw ->
-            if (raw < corner.value) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
-            else corner.snapTo(raw)
+            if (raw < corner.value) {
+                // 取消手势：圆角弹簧回弹；页面退出中：直接跟上，不与导航转场双跑（松手后卡顿的来源）
+                if (BackGesture.cancelled) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
+                else corner.snapTo(raw)
+            } else corner.snapTo(raw)
         }
     }
     val topEntry = LocalTopEntry.current
@@ -655,7 +661,10 @@ private fun AppNavHost(navController: NavHostController) {
         composable<FoldersRoute> { Page { FoldersScreen(it.toRoute<FoldersRoute>().path) } }
         composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
         composable<BackupRoute> { Page { BackupScreen() } }
-        composable<SettingsRoute> { Page { SettingsScreen() } }
+        composable<SettingsRoute>(
+            // 松手后的退出走轻量淡出：设置页很重，450ms 缩放逐帧重绘会卡（RikkaHub 式简单返回）
+            popExitTransition = { fadeOut(tween(220)) },
+        ) { Page { SettingsScreen() } }
         composable<AccountsRoute> { Page { AccountsScreen() } }
         composable<AdminRoute> { Page { AdminScreen() } }
         composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }

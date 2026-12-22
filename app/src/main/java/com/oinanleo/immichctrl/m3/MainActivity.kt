@@ -52,6 +52,8 @@ object BackGesture {
     var rightEdge by mutableStateOf(false)
     /** 手指当前位置与起始位置的纵向差（供页面纵向位移照搬 AOSP crossActivityYShift）。 */
     var touchDy by mutableFloatStateOf(0f)
+    /** 这次手势是被取消（回弹）还是完成（页面退出，圆角直接归位不弹）。 */
+    var cancelled by mutableStateOf(false)
     private var initialY = Float.NaN
 
     internal fun start(touchY: Float) {
@@ -85,6 +87,7 @@ class MainActivity : FragmentActivity() {
                 object : OnBackAnimationCallback {
                     override fun onBackStarted(backEvent: BackEvent) {
                         BackGesture.progress = backEvent.progress
+                        BackGesture.cancelled = false
                         if (Build.VERSION.SDK_INT >= 34) {
                             BackGesture.start(backEvent.touchY)
                             BackGesture.rightEdge = backEvent.swipeEdge == BackEvent.EDGE_RIGHT
@@ -97,7 +100,7 @@ class MainActivity : FragmentActivity() {
                             BackGesture.move(backEvent.touchY)
                         }
                     }
-                    override fun onBackCancelled() { BackGesture.progress = 0f }
+                    override fun onBackCancelled() { BackGesture.cancelled = true; BackGesture.progress = 0f }
                     override fun onBackInvoked() { BackGesture.progress = 0f }
                 },
             )
