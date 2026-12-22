@@ -191,13 +191,14 @@ fun AssetGrid(
     val byKey = remember(gridItems) { gridItems.associateBy { it.key } }
     val headerCount = if (header != null) 1 else 0
     // 从查看器的日期行点进来的：滚动到这张照片（时间轴预览）
-    val focus = LocalContext.current.container.focusAsset.collectAsStateWithLifecycle()
+    val focusContainer = LocalContext.current.container
+    val focus = focusContainer.focusAsset.collectAsStateWithLifecycle()
     LaunchedEffect(focus.value, gridItems) {
         val id = focus.value ?: return@LaunchedEffect
         val idx = gridItems.indexOfFirst { it is AssetRow && it.assets.any { x -> x.id == id } }
         if (idx >= 0) {
             state.scrollToItem(idx + headerCount)
-            LocalContext.current.container.focusAsset.value = null
+            focusContainer.focusAsset.value = null
         }
     }
     val clearance = LocalBottomClearance.current
