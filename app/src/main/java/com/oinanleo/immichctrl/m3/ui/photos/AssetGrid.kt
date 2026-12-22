@@ -126,6 +126,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
+import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.R
 
 // ---------------------------------------------------------------------------------------------
