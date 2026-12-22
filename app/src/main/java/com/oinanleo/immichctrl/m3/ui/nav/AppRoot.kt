@@ -318,8 +318,10 @@ private fun MainScaffold() {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
             val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
-            if (maxWidth >= 600.dp && !inViewer && !readOnly) {
-                // Tablets and unfolded foldables: a side rail.
+            if (maxWidth >= 600.dp && !readOnly) {
+                // Tablets and unfolded foldables: a side rail. The viewer opens in the pane on the
+                // right instead of taking over the whole screen (Google Photos-style), so the layout
+                // never switches and opening/closing a photo stays smooth.
                 Row(Modifier.fillMaxSize()) {
                     NavigationRail(
                         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -500,9 +502,10 @@ private fun PhoneNavHost(navController: NavHostController) {
             DarkScreen { com.oinanleo.immichctrl.m3.ui.viewer.TrimScreen(r.assetId, r.localUri, r.name, r.takenMs) }
         }
         composable<SettingsRoute>(
-            // 松手后的退出走轻量淡出：设置页很重，450ms 缩放逐帧重绘会卡（RikkaHub 式简单返回）
+            // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
+            popEnterTransition = { fadeIn(tween(220)) },
             popExitTransition = { fadeOut(tween(220)) },
-        ) { Page { SettingsScreen() } }
+        ) { Page(predictiveBack = false) { SettingsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
@@ -512,20 +515,23 @@ private fun PhoneNavHost(navController: NavHostController) {
 /** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。
  *  预测返回手势期间，页面随 BackGesture.progress 出现圆角（Google Photos 式），取消时弹簧回弹。 */
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+private fun Page(content: @Composable () -> Unit, predictiveBack: Boolean = true) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
     val density = androidx.compose.ui.platform.LocalDensity.current
     // 手势进度用 snapshotFlow 收集到 Animatable：只在 graphicsLayer 里读取，
     // 避免每帧重组整页内容（设置页等复杂页面返回时卡顿的来源）。
+    // predictiveBack=false 的页面（设置页等）：照搬 RikkaHub——不自绘，返回全靠轻量转场。
     val corner = remember { Animatable(0f, Float.VectorConverter) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { BackGesture.progress }.collect { raw ->
-            if (raw < corner.value) {
-                // 取消手势：圆角弹簧回弹；页面退出中：直接跟上，不与导航转场双跑（松手后卡顿的来源）
-                if (BackGesture.cancelled) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
-                else corner.snapTo(raw)
-            } else corner.snapTo(raw)
+    if (predictiveBack) {
+        LaunchedEffect(Unit) {
+            snapshotFlow { BackGesture.progress }.collect { raw ->
+                if (raw < corner.value) {
+                    // 取消手势：圆角弹簧回弹；页面退出中：直接跟上，不与导航转场双跑（松手后卡顿的来源）
+                    if (BackGesture.cancelled) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
+                    else corner.snapTo(raw)
+                } else corner.snapTo(raw)
+            }
         }
     }
     val topEntry = LocalTopEntry.current
@@ -662,9 +668,10 @@ private fun AppNavHost(navController: NavHostController) {
         composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
         composable<BackupRoute> { Page { BackupScreen() } }
         composable<SettingsRoute>(
-            // 松手后的退出走轻量淡出：设置页很重，450ms 缩放逐帧重绘会卡（RikkaHub 式简单返回）
+            // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
+            popEnterTransition = { fadeIn(tween(220)) },
             popExitTransition = { fadeOut(tween(220)) },
-        ) { Page { SettingsScreen() } }
+        ) { Page(predictiveBack = false) { SettingsScreen() } }
         composable<AccountsRoute> { Page { AccountsScreen() } }
         composable<AdminRoute> { Page { AdminScreen() } }
         composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }
