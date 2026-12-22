@@ -151,6 +151,10 @@ fun LibraryScreen() {
 
 
     val refreshState = rememberPullToRefreshState()
+    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
+        TabTitle(stringResource(R.string.library), padded = true)
+    }
     PullToRefreshBox(
         isRefreshing = partners.refreshing,
         onRefresh = { partners.reload(silent = true) },
@@ -167,12 +171,11 @@ fun LibraryScreen() {
     ) {
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            fullWidth("title") { TabTitle(stringResource(R.string.library), padded = false) }
             if (partnersWithMe.isNotEmpty()) fullWidth("partners") { PartnerRow(partnersWithMe) }
             fullWidth("tiles") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,7 +213,9 @@ fun LibraryScreen() {
                 }
             }
         }
-    }}
+    }
+    }
+}
 
 
 

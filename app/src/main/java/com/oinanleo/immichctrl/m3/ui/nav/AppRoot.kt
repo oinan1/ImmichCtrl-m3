@@ -323,29 +323,32 @@ private fun MainScaffold() {
                 // right instead of taking over the whole screen (Google Photos-style), so the layout
                 // never switches and opening/closing a photo stays smooth.
                 Row(Modifier.fillMaxSize()) {
-                    NavigationRail(
-                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxHeight().statusBarsPadding(),
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        topDestinations.forEachIndexed { i, top ->
-                            val selected = i == selectedIndex
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { selectTab(i) },
-                                icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label, modifier = Modifier.size(22.dp)) },
-                                label = { Text(top.item.label) },
-                                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                                    selectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.OnAccent,
-                                    selectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Text,
-                                    indicatorColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
-                                    unselectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
-                                    unselectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
-                                ),
-                            )
+                    // 只在顶级 tab 页显示滑轨；打开图片/设置等页面时隐藏（内容区自动变宽，布局不切换）
+                    if (selectedIndex >= 0) {
+                        NavigationRail(
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxHeight().statusBarsPadding(),
+                        ) {
+                            Spacer(Modifier.weight(1f))
+                            topDestinations.forEachIndexed { i, top ->
+                                val selected = i == selectedIndex
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { selectTab(i) },
+                                    icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label, modifier = Modifier.size(22.dp)) },
+                                    label = { Text(top.item.label) },
+                                    colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                                        selectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.OnAccent,
+                                        selectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Text,
+                                        indicatorColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
+                                        unselectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
+                                        unselectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
+                                    ),
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
                         }
-                        Spacer(Modifier.weight(1f))
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
                 }
