@@ -153,6 +153,9 @@ class AppContainer(val context: Context) {
     /** Something to open, from a notification or another app ("memory:<id>", "asset:<id>", "admin"). */
     val openRequests = MutableStateFlow<String?>(null)
 
+    /** A photo to reveal in the timeline: the viewer's date row sets it, the photos grid scrolls to it and clears it. */
+    val focusAsset = MutableStateFlow<String?>(null)
+
     /** Photos another app shared to us, waiting for the user to confirm the upload. */
     val pendingUploads = MutableStateFlow<List<Uri>?>(null)
 

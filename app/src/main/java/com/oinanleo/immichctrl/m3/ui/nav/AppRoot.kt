@@ -471,7 +471,23 @@ private fun PhoneNavHost(navController: NavHostController) {
             val r = it.toRoute<LocalAlbumRoute>()
             Page { LocalAlbumScreen(r.bucketId, r.name) }
         }
-        composable<ViewerRoute> {
+        composable<ViewerRoute>(
+            // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
+            enterTransition = {
+                scaleIn(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    initialScale = 0.82f,
+                ) + fadeIn(tween(180))
+            },
+            exitTransition = { fadeOut(tween(180)) },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = {
+                scaleOut(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    targetScale = 0.9f,
+                ) + fadeOut(tween(180))
+            },
+        ) {
             val r = it.toRoute<ViewerRoute>()
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
@@ -588,7 +604,23 @@ private fun AppNavHost(navController: NavHostController) {
         popExitTransition = { fadeOut(tween(150)) },
 ) { Page { YouScreen() } }
 
-        composable<ViewerRoute> {
+        composable<ViewerRoute>(
+            // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
+            enterTransition = {
+                scaleIn(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    initialScale = 0.82f,
+                ) + fadeIn(tween(180))
+            },
+            exitTransition = { fadeOut(tween(180)) },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = {
+                scaleOut(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    targetScale = 0.9f,
+                ) + fadeOut(tween(180))
+            },
+        ) {
             val r = it.toRoute<ViewerRoute>()
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {

@@ -154,12 +154,6 @@ fun PhotosScreen() {
         ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
                 CtrlTopBar(
-                    title = when {
-                        settings.readOnly -> stringResource(R.string.read_only_mode)
-                        backingUp -> stringResource(R.string.backing_up)
-                        settings.backupEnabled -> stringResource(R.string.backup_is_on)
-                        else -> stringResource(R.string.backup_is_off)
-                    },
                     trailing = {
                         if (settings.readOnly) {
                         Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
@@ -204,6 +198,23 @@ fun PhotosScreen() {
                         ) { ProfileAvatar(acc.userId, acc.name) }
                     }
                 })
+                Spacer(Modifier.height(2.dp))
+                // 与其他 tab 统一的大标题，右侧带备份状态小字
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Text(stringResource(R.string.photos), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        when {
+                            settings.readOnly -> stringResource(R.string.read_only_mode)
+                            backingUp -> stringResource(R.string.backing_up)
+                            settings.backupEnabled -> stringResource(R.string.backup_is_on)
+                            else -> stringResource(R.string.backup_is_off)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = CtrlColors.Muted,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
             }
         }
     }

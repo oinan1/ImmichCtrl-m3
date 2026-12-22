@@ -80,6 +80,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -103,6 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.oinanleo.immichctrl.m3.data.api.Asset
 import com.oinanleo.immichctrl.m3.data.settings.GroupBy
@@ -187,6 +189,16 @@ fun AssetGrid(
     val gridItems = remember(gridBuilder, source.buckets, cols, groupBy) { gridBuilder.build(source.buckets, cols, groupBy) }
     val byKey = remember(gridItems) { gridItems.associateBy { it.key } }
     val headerCount = if (header != null) 1 else 0
+    // 从查看器的日期行点进来的：滚动到这张照片（时间轴预览）
+    val focus = LocalContext.current.container.focusAsset.collectAsStateWithLifecycle()
+    LaunchedEffect(focus.value, gridItems) {
+        val id = focus.value ?: return@LaunchedEffect
+        val idx = gridItems.indexOfFirst { it is AssetRow && it.assets.any { x -> x.id == id } }
+        if (idx >= 0) {
+            state.scrollToItem(idx + headerCount)
+            LocalContext.current.container.focusAsset.value = null
+        }
+    }
     val clearance = LocalBottomClearance.current
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottom = (if (clearance > 0.dp) clearance else navBar) + 24.dp
@@ -479,7 +491,7 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
     }
 }
 
-private const val SHARED_DISABLED = false // 打开共享元素放大动画
+private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
 
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {

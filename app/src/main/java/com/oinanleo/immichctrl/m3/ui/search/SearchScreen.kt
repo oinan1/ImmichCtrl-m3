@@ -78,7 +78,7 @@ import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.components.PersonFace
-import com.oinanleo.immichctrl.m3.ui.components.ProfileButton
+import com.oinanleo.immichctrl.m3.ui.components.TabTitle
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
 import com.oinanleo.immichctrl.m3.ui.nav.CollectionRoute
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
@@ -161,16 +161,14 @@ fun SearchScreen() {
     }
 
     val searchBar: @Composable () -> Unit = {
-        Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
-            com.oinanleo.immichctrl.m3.ui.components.CtrlWordmark(modifier = Modifier.padding(start = Gutter, end = Gutter, bottom = 14.dp))
+        Column(Modifier.statusBarsPadding()) {
+            TabTitle(stringResource(R.string.search))
             Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter), verticalAlignment = Alignment.CenterVertically) {
                 SearchBar(
                     state = searchBarState,
                     modifier = Modifier.weight(1f),
                     inputField = inputField,
                 )
-                Spacer(Modifier.width(10.dp))
-                ProfileButton()
             }
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Gutter, vertical = 8.dp),

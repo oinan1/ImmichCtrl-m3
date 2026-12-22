@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -69,18 +71,11 @@ import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ButtonGroupMenuState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.Surface
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -135,6 +130,7 @@ import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
 import com.oinanleo.immichctrl.m3.ui.nav.LocalSharedTransitionScope
 import androidx.compose.material.icons.outlined.ContentCut
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.nav.PhotosRoute
 import com.oinanleo.immichctrl.m3.ui.nav.SlideshowRoute
 import com.oinanleo.immichctrl.m3.ui.photos.AlbumPickerSheet
 import com.oinanleo.immichctrl.m3.ui.photos.DateTimeDialog
@@ -209,6 +205,112 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     val pageAsset: Asset? = source.assetAt(pager.currentPage)
     // A photo picked from the stack strip takes the place of the stack's cover.
     val current: Asset? = stackShown ?: pageAsset
+
+    // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
+    // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
+    fun click(icon: ImageVector, label: String, primary: Boolean = false, block: () -> Unit) = VItem.Click(icon, label, block, primary = primary)
+    // 点日期：回到时间轴并定位这张照片
+    fun timelinePreview() {
+        val t = current ?: return
+        c.focusAsset.value = t.id
+        nav.nav.navigate(PhotosRoute) {
+            popUpTo(PhotosRoute) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+    // Google Photos 式底部按钮：分享 / 编辑 / 添加到 / 移至回收站（特殊状态各自映射）
+    val mainActions = current?.let { a -> buildList {
+        when {
+            readOnly -> {
+                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+            }
+            a.isLocalOnly -> {
+                if (c.sessions.active.value != null) add(click(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) })
+                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
+                if (a.isVideo && a.localUri != null) add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+            }
+            isTrash -> {
+                add(click(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) })
+                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete)) { confirmDelete = true })
+            }
+            isLocked -> {
+                val moved = stringResource(R.string.moved_out_of_the_locked_folder)
+                add(click(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", moved) })
+                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false })
+            }
+            else -> {
+                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
+                if (mine) {
+                    if (a.isImage) add(click(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) })
+                    else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
+                }
+                add(click(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true })
+                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
+            }
+        }
+    } } ?: emptyList()
+    val moreActions = current?.let { a -> buildList {
+        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+        add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
+        add(click(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { linkOptions = true })
+        add(click(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) })
+        if (a.isImage && features.ocr) add(click(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { overlay = Overlay.TEXT; ocrLines = null })
+        if (a.isImage) add(click(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { overlay = Overlay.FACES; faces = null })
+        if (mine) {
+            add(VItem.Divider)
+            add(click(Icons.Outlined.Sell, stringResource(R.string.tag)) { pickTag = true })
+            add(click(Icons.Outlined.CalendarMonth, stringResource(R.string.change_date_and_time)) { pickDate = true })
+            add(click(Icons.Outlined.Place, stringResource(R.string.change_location)) { pickPlace = true })
+            if (a.visibility == "archive") {
+                val back = stringResource(R.string.moved_back_to_photos)
+                add(click(Icons.Outlined.Unarchive, stringResource(R.string.unarchive)) { c.setVisibility(listOf(a), "timeline", back) })
+            } else if (!isLocked) {
+                val archived = stringResource(R.string.archived_2)
+                add(click(Icons.Outlined.Archive, stringResource(R.string.archive)) { c.setVisibility(listOf(a), "archive", archived) })
+            }
+            if (!isLocked) {
+                val locked = stringResource(R.string.moved_to_the_locked_folder)
+                add(click(Icons.Outlined.Lock, stringResource(R.string.move_to_locked_folder)) { c.setVisibility(listOf(a), "locked", locked) })
+            }
+        }
+        stack?.let { st ->
+            if (mine) {
+                add(VItem.Divider)
+                if (st.primaryAssetId != a.id) {
+                    val cover = stringResource(R.string.stack_cover_changed)
+                    add(click(Icons.Outlined.ViewCarousel, stringResource(R.string.show_this_on_top_of_the_stack)) { c.runTask(cover) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } })
+                }
+                val outStack = stringResource(R.string.removed_from_the_stack)
+                add(click(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.take_out_of_the_stack)) { c.runTask(outStack) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } })
+                val unstack = stringResource(R.string.unstacked)
+                add(click(Icons.Outlined.Collections, stringResource(R.string.unstack_all)) { c.runTask(unstack) { c.api.deleteStack(st.id); Sources.refreshAll() } })
+            }
+        }
+        if (albumId != null) {
+            add(VItem.Divider)
+            val cover = stringResource(R.string.album_cover_changed)
+            add(click(Icons.Outlined.Image, stringResource(R.string.use_as_album_cover)) { c.runTask(cover) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } })
+            add(click(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_from_album)) { c.removeFromAlbum(albumId, listOf(a)) })
+        }
+        if (a.onDevice) {
+            add(click(Icons.Outlined.PhoneAndroid, stringResource(R.string.delete_from_this_phone_only)) { c.deleteFromPhone(listOf(a)) })
+        }
+        if (mine) {
+            add(VItem.Divider)
+            val meta = stringResource(R.string.metadata_refresh_queued)
+            add(click(Icons.Outlined.Refresh, stringResource(R.string.refresh_metadata)) { c.runTask(meta) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } })
+            val thumb = stringResource(R.string.thumbnails_queued)
+            add(click(Icons.Outlined.Refresh, stringResource(R.string.regenerate_thumbnails)) { c.runTask(thumb) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } })
+            if (!isTrash) {
+                val delForever = stringResource(R.string.delete_permanently)
+                add(VItem.Click(Icons.Outlined.DeleteForever, delForever, { confirmDelete = true }, error = true))
+            }
+        }
+    } } ?: emptyList()
+    // 底部工具栏：官方 ButtonGroup（Google 通话式圆形/胶囊按钮，动态取色，按下联动）。
+    // 主操作进组；省略号在组外，点开更多菜单。组内按钮少，不会触发溢出。
+
     val isTrash = sourceKey == "trash"
     val isLocked = sourceKey == "locked"
     val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
@@ -326,12 +428,22 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     Icons.AutoMirrored.Filled.ArrowBack,
                     stringResource(R.string.back),
                     onClick = { nav.back() },
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 4.dp),
                 )
-                Column(Modifier.weight(1f)) {
+                // 中间：日期 + 时间。点日期回到时间轴，定位这张照片（Google Photos 式）
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { timelinePreview() }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
                     if (current != null) {
                         val dt = current.localDateTime
-                        Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Icon(Icons.Filled.KeyboardArrowRight, stringResource(R.string.open_in_timeline), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                        }
                         Text(
                             listOfNotNull(dt.format(titleTime), current.city, current.country, if (current.isLocalOnly) Strings.str(R.string.only_on_this_phone) else null).joinToString(Strings.str(R.string.list_separator_wide)),
                             style = com.oinanleo.immichctrl.m3.ui.theme.CtrlType.Mono,
@@ -368,9 +480,44 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                         Icon(if (playLive) Icons.Outlined.MotionPhotosPaused else Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
+                // 右上：收藏星标 + 更多省略号（Google Photos 式）
+                if (mine) {
+                    IconButton(onClick = { val a = current ?: return@IconButton; c.setFavorite(listOf(a), !a.isFavorite) }) {
+                        Icon(
+                            if (current?.isFavorite == true) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            stringResource(if (current?.isFavorite == true) R.string.unfavourite else R.string.favourite),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { more = true }) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    DropdownMenu(
+                        expanded = more,
+                        onDismissRequest = { more = false },
+                        scrollState = rememberScrollState(),
+                    ) {
+                        moreActions.forEach { item ->
+                            when (item) {
+                                is VItem.Divider -> HorizontalDivider()
+                                is VItem.Click -> DropdownMenuItem(
+                                    text = { Text(item.label) },
+                                    onClick = { more = false; item.onClick() },
+                                    leadingIcon = { Icon(item.icon, null) },
+                                    colors = if (item.error) MenuDefaults.itemColors(
+                                        textColor = MaterialTheme.colorScheme.error,
+                                        leadingIconColor = MaterialTheme.colorScheme.error,
+                                    ) else MenuDefaults.itemColors(),
+                                )
+                                else -> Unit
+                            }
+                        }
+                    }
+                }
             }
         }
-
         // ---- Bottom: stack strip and the glass island ----
         AnimatedVisibility(
             chrome && current != null && overlay == Overlay.NONE,
@@ -396,187 +543,29 @@ VideoControls(
 )
                     Spacer(Modifier.height(10.dp))
                 }
-    // 底部操作按钮：官方 ButtonGroup。1.5.0 的 content 是非 composable 收集器，
-    // 字符串和 composable lambda 必须在这个可组合上下文里先组装成列表。
-    fun click(icon: ImageVector, label: String, primary: Boolean = false, block: () -> Unit) = VItem.Click(icon, label, block, primary = primary)
-    val mainActions = buildList {
-        when {
-            readOnly -> {
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-            }
-            a.isLocalOnly -> {
-                if (c.sessions.active.value != null) add(click(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) })
-                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
-                if (a.isVideo && a.localUri != null) add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { confirmDelete = false })
-            }
-            isTrash -> {
-                add(click(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) { c.restore(listOf(a)) })
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.DeleteForever, stringResource(R.string.lock_delete), primary = true) { confirmDelete = true })
-            }
-            isLocked -> {
-                val moved = stringResource(R.string.moved_out_of_the_locked_folder)
-                add(click(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", moved) })
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { confirmDelete = false })
-            }
-            else -> {
-                add(click(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) })
-                if (mine) {
-                    add(VItem.Toggle(a.isFavorite, if (a.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (a.isFavorite) stringResource(R.string.unfavourite) else stringResource(R.string.favourite)) { c.setFavorite(listOf(a), it) })
-                    if (a.isImage) add(click(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) })
-                    else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
-                }
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
-                if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete), primary = true) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
-            }
-        }
-    }
-    val moreActions = buildList {
-        add(click(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true })
-        add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
-        add(click(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { linkOptions = true })
-        add(click(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) })
-        if (a.isImage && features.ocr) add(click(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { overlay = Overlay.TEXT; ocrLines = null })
-        if (a.isImage) add(click(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { overlay = Overlay.FACES; faces = null })
-        if (mine) {
-            add(VItem.Divider)
-            add(click(Icons.Outlined.Sell, stringResource(R.string.tag)) { pickTag = true })
-            add(click(Icons.Outlined.CalendarMonth, stringResource(R.string.change_date_and_time)) { pickDate = true })
-            add(click(Icons.Outlined.Place, stringResource(R.string.change_location)) { pickPlace = true })
-            if (a.visibility == "archive") {
-                val back = stringResource(R.string.moved_back_to_photos)
-                add(click(Icons.Outlined.Unarchive, stringResource(R.string.unarchive)) { c.setVisibility(listOf(a), "timeline", back) })
-            } else if (!isLocked) {
-                val archived = stringResource(R.string.archived_2)
-                add(click(Icons.Outlined.Archive, stringResource(R.string.archive)) { c.setVisibility(listOf(a), "archive", archived) })
-            }
-            if (!isLocked) {
-                val locked = stringResource(R.string.moved_to_the_locked_folder)
-                add(click(Icons.Outlined.Lock, stringResource(R.string.move_to_locked_folder)) { c.setVisibility(listOf(a), "locked", locked) })
-            }
-        }
-        stack?.let { st ->
-            if (mine) {
-                add(VItem.Divider)
-                if (st.primaryAssetId != a.id) {
-                    val cover = stringResource(R.string.stack_cover_changed)
-                    add(click(Icons.Outlined.ViewCarousel, stringResource(R.string.show_this_on_top_of_the_stack)) { c.runTask(cover) { c.api.setStackPrimary(st.id, a.id); Sources.refreshAll() } })
-                }
-                val outStack = stringResource(R.string.removed_from_the_stack)
-                add(click(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.take_out_of_the_stack)) { c.runTask(outStack) { c.api.removeFromStack(st.id, a.id); Sources.refreshAll() } })
-                val unstack = stringResource(R.string.unstacked)
-                add(click(Icons.Outlined.Collections, stringResource(R.string.unstack_all)) { c.runTask(unstack) { c.api.deleteStack(st.id); Sources.refreshAll() } })
-            }
-        }
-        if (albumId != null) {
-            add(VItem.Divider)
-            val cover = stringResource(R.string.album_cover_changed)
-            add(click(Icons.Outlined.Image, stringResource(R.string.use_as_album_cover)) { c.runTask(cover) { c.api.updateAlbum(albumId, "albumThumbnailAssetId" to a.id); Sources.refreshAll() } })
-            add(click(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.remove_from_album)) { c.removeFromAlbum(albumId, listOf(a)) })
-        }
-        if (a.onDevice) {
-            add(click(Icons.Outlined.PhoneAndroid, stringResource(R.string.delete_from_this_phone_only)) { c.deleteFromPhone(listOf(a)) })
-        }
-        if (mine) {
-            add(VItem.Divider)
-            val meta = stringResource(R.string.metadata_refresh_queued)
-            add(click(Icons.Outlined.Refresh, stringResource(R.string.refresh_metadata)) { c.runTask(meta) { c.api.runAssetJob(listOf(a.id), "refresh-metadata") } })
-            val thumb = stringResource(R.string.thumbnails_queued)
-            add(click(Icons.Outlined.Refresh, stringResource(R.string.regenerate_thumbnails)) { c.runTask(thumb) { c.api.runAssetJob(listOf(a.id), "regenerate-thumbnail") } })
-            if (!isTrash) {
-                val delForever = stringResource(R.string.delete_permanently)
-                add(VItem.Click(Icons.Outlined.DeleteForever, delForever, { confirmDelete = true }, error = true))
-            }
-        }
-    }
-    // 底部工具栏：官方 ButtonGroup（Google 通话式圆形/胶囊按钮，动态取色，按下联动）。
-    // 主操作进组；省略号在组外，点开更多菜单。组内按钮少，不会触发溢出。
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ButtonGroup(
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
-        ) {
-            mainActions.forEach { item ->
-                when (item) {
-                    is VItem.Click -> customItem(
-                        buttonGroupContent = {
-                            ToggleButton(
-                                checked = false,
-                                onCheckedChange = { item.onClick() },
-                                shapes = callButtonShapes(primary = item.primary),
-                                colors = callButtonColors(primary = item.primary),
-                                contentPadding = if (item.primary) PaddingValues(horizontal = 28.dp, vertical = 14.dp) else PaddingValues(14.dp),
-                            ) { Icon(item.icon, item.label) }
-                        },
-                        menuContent = { state ->
-                            DropdownMenuItem(
-                                text = { Text(item.label) },
-                                leadingIcon = { Icon(item.icon, null) },
-                                onClick = { item.onClick(); state.dismiss() },
-                            )
-                        },
-                    )
-                    is VItem.Toggle -> customItem(
-                        buttonGroupContent = {
-                            ToggleButton(
-                                checked = item.checked,
-                                onCheckedChange = item.onToggle,
-                                shapes = callButtonShapes(primary = false),
-                                colors = callButtonColors(primary = false),
-                                contentPadding = PaddingValues(14.dp),
-                            ) { Icon(item.icon, item.label) }
-                        },
-                        menuContent = { state ->
-                            DropdownMenuItem(
-                                text = { Text(item.label) },
-                                leadingIcon = { Icon(item.icon, null) },
-                                onClick = { item.onToggle(!item.checked); state.dismiss() },
-                            )
-                        },
-                    )
-                    else -> Unit
+        mainActions.forEach { item ->
+            when (item) {
+                is VItem.Click -> Column(
+                    Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClick = item.onClick)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(item.icon, item.label, tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(2.dp))
+                    Text(item.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 }
-            }
-        }
-        Surface(
-            onClick = { more = true },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Icon(Icons.Filled.MoreHoriz, stringResource(R.string.more), Modifier.padding(14.dp), tint = MaterialTheme.colorScheme.onSurface)
-        }
-    }
-    Box {
-        DropdownMenu(
-            expanded = more,
-            onDismissRequest = { more = false },
-            scrollState = rememberScrollState(),
-        ) {
-            moreActions.forEach { item ->
-                when (item) {
-                    is VItem.Divider -> HorizontalDivider()
-                    is VItem.Click -> DropdownMenuItem(
-                        text = { Text(item.label) },
-                        onClick = { more = false; item.onClick() },
-                        leadingIcon = { Icon(item.icon, null) },
-                        colors = if (item.error) MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.error,
-                            leadingIconColor = MaterialTheme.colorScheme.error,
-                        ) else MenuDefaults.itemColors(),
-                    )
-                    else -> Unit
-                }
+                else -> Unit
             }
         }
     }
+
         }
     }
 
@@ -657,39 +646,7 @@ VideoControls(
 }
 }
 
-/** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
-/** 通话式按钮形状：普通圆形，主操作胶囊。 */
-@Composable
-private fun callButtonShapes(primary: Boolean): ToggleButtonShapes {
-    val shape: Shape = if (primary) RoundedCornerShape(percent = 50) else CircleShape
-    val pressed = RoundedCornerShape(percent = 35)
-    return ToggleButtonShapes(
-        shape = shape,
-        pressedShape = pressed,
-        checkedShape = shape,
-    )
-}
-
-/** 通话式按钮配色：普通为浅容器色，主操作（删除）为错误色胶囊，选中为次要容器色。 */
-@Composable
-private fun callButtonColors(primary: Boolean) =
-    if (primary) {
-        ToggleButtonDefaults.colors(
-            checkedContainerColor = MaterialTheme.colorScheme.error,
-            checkedContentColor = MaterialTheme.colorScheme.onError,
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-        )
-    } else {
-        ToggleButtonDefaults.colors(
-            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-
-private const val SHARED_DISABLED = false // 打开共享元素放大动画
+private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
 
 private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem
