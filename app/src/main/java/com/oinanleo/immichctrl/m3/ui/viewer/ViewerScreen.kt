@@ -567,9 +567,9 @@ VideoControls(
         }
     }
         }
-        }
     }
 
+        }
     shareFlow.Dialog()
 
     val a = current
