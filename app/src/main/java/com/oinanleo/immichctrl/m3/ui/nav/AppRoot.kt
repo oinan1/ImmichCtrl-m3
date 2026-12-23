@@ -20,6 +20,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -428,6 +431,12 @@ private fun PhoneNavHost(navController: NavHostController) {
         navController,
         startDestination = PhonePhotosRoute,
         modifier = Modifier,
+        // 预测返回：跟随系统手势，前景页缩小 + 右移 + 圆角，下层页静止提前露出
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = {
+            scaleOut(animationSpec = tween(450), targetScale = 0.9f) +
+                slideOutHorizontally(animationSpec = tween(450)) { it }
+        },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -463,11 +472,7 @@ private fun PhoneNavHost(navController: NavHostController) {
             val r = it.toRoute<TrimRoute>()
             DarkScreen { com.oinanleo.immichctrl.m3.ui.viewer.TrimScreen(r.assetId, r.localUri, r.name, r.takenMs) }
         }
-        composable<SettingsRoute>(
-            // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
-            popEnterTransition = { fadeIn(tween(220)) },
-            popExitTransition = { fadeOut(tween(220)) },
-        ) { Page { SettingsScreen() } }
+        composable<SettingsRoute> { Page { SettingsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
@@ -475,12 +480,21 @@ private fun PhoneNavHost(navController: NavHostController) {
 }
 
 /** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。
- *  预测返回交给 Navigation Compose 官方默认（不自己拦截返回事件）。 */
+ *  预测返回由 Navigation Compose 的 popExitTransition 处理（系统手势跟手、可取消），
+ *  这里只负责给前景页加圆角裁剪，复刻系统设置应用「缩小 + 右移 + 圆角」的效果。 */
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
-    Box(Modifier.fillMaxSize().background(bg)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                clip = true
+                shape = RoundedCornerShape(28.dp)
+            }
+            .background(bg),
+    ) {
         content()
     }
 }
@@ -499,11 +513,16 @@ private fun AppNavHost(navController: NavHostController) {
         navController,
         startDestination = PhotosRoute,
         modifier = Modifier,
+        // 预测返回：跟随系统手势，前景页缩小 + 右移 + 圆角，下层页静止提前露出
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = {
+            scaleOut(animationSpec = tween(450), targetScale = 0.9f) +
+                slideOutHorizontally(animationSpec = tween(450)) { it }
+        },
     ) {
         composable<PhotosRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
 ) {
         val scope = this
         CompositionLocalProvider(LocalAnimatedScope provides scope) { Page { PhotosScreen() } }
@@ -511,17 +530,14 @@ private fun AppNavHost(navController: NavHostController) {
         composable<SearchRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
 ) { Page { SearchScreen() } }
         composable<LibraryRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
 ) { Page { LibraryScreen() } }
         composable<YouRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
 ) { Page { YouScreen() } }
 
         composable<ViewerRoute>(
@@ -550,7 +566,6 @@ private fun AppNavHost(navController: NavHostController) {
         composable<AlbumsRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },
-        popExitTransition = { fadeOut(tween(150)) },
 ) { Page { AlbumsScreen(it.toRoute<AlbumsRoute>().shared) } }
         composable<AlbumRoute> { Page { AlbumScreen(it.toRoute<AlbumRoute>().id) } }
         composable<PickAssetsRoute> { Page { PickAssetsScreen(it.toRoute<PickAssetsRoute>().albumId) } }
@@ -575,11 +590,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<FoldersRoute> { Page { FoldersScreen(it.toRoute<FoldersRoute>().path) } }
         composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
         composable<BackupRoute> { Page { BackupScreen() } }
-        composable<SettingsRoute>(
-            // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
-            popEnterTransition = { fadeIn(tween(220)) },
-            popExitTransition = { fadeOut(tween(220)) },
-        ) { Page { SettingsScreen() } }
+        composable<SettingsRoute> { Page { SettingsScreen() } }
         composable<AccountsRoute> { Page { AccountsScreen() } }
         composable<AdminRoute> { Page { AdminScreen() } }
         composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }
