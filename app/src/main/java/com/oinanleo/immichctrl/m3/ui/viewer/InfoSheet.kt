@@ -8,10 +8,13 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -19,7 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +43,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -80,24 +86,43 @@ import com.oinanleo.immichctrl.m3.R
 /** Everything Immich knows about a photo, with the description and rating editable by the owner. */
 @Composable
 fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, onEditLocation: () -> Unit = {}) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 600.dp) {
+            // 平板：右侧信息栏（Google Photos 式），带半透明遮罩
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(onClick = onDismiss))
+            Surface(
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.42f),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+            ) {
+                InfoSheetBody(asset, onDismiss, onEditDate, onEditLocation)
+            }
+        } else {
+            ModalBottomSheet(
+                onDismissRequest = onDismiss,
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                shape = CtrlShapes.Sheet,
+            ) {
+                InfoSheetBody(asset, onDismiss, onEditDate, onEditLocation)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoSheetBody(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit, onEditLocation: () -> Unit) {
     val c = LocalContext.current.container
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        shape = CtrlShapes.Sheet,
-    ) {
-        if (asset.isLocalOnly || asset.id.startsWith("external:")) {
-            LocalInfo(asset)
-            return@ModalBottomSheet
-        }
-        val details = rememberLoader("info:${asset.id}") { c.api.asset(asset.id) }
-        val albums = rememberLoader("info-albums:${asset.id}") { c.api.albums(assetId = asset.id) }
-        when (val s = details.state) {
-            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
-            is Load.Err -> ErrorView(s.message) { details.reload() }
-            is Load.Ok -> InfoContent(asset, s.value, albums.value.orEmpty().map { it.id to it.albumName }, onDismiss, onEditDate, onEditLocation)
-        }
+    if (asset.isLocalOnly || asset.id.startsWith("external:")) {
+        LocalInfo(asset)
+        return
+    }
+    val details = rememberLoader("info:${asset.id}") { c.api.asset(asset.id) }
+    val albums = rememberLoader("info-albums:${asset.id}") { c.api.albums(assetId = asset.id) }
+    when (val s = details.state) {
+        is Load.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
+        is Load.Err -> ErrorView(s.message) { details.reload() }
+        is Load.Ok -> InfoContent(asset, s.value, albums.value.orEmpty().map { it.id to it.albumName }, onDismiss, onEditDate, onEditLocation)
     }
 }
 
