@@ -523,6 +523,9 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 .then(sharedModifier),
             size = if (cols <= 2) "preview" else "thumbnail",
         )
+        if (selecting) {
+            Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { SelectMark(selected) }
+        }
         if (!selecting && (a.isVideo || a.stackCount > 1 || (a.livePhotoVideoId != null && cols <= 4))) {
             Row(Modifier.align(Alignment.TopEnd).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (a.isVideo) {

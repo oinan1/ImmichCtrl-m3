@@ -46,8 +46,10 @@ fun DragToOpenMenu(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalContext.current
-    val themed = remember {
-        ContextThemeWrapper(context, androidx.appcompat.R.style.Theme_AppCompat_DayNight)
+    // Material3 动态色完整主题：Android 12+ 跟随壁纸取色，低版本回退到 Material3 基线色。
+    // parent 链最终到 AppCompat，PopupMenu 能正常渲染。
+    val themed = remember(context) {
+        ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight)
     }
     val anchor = remember { View(context) }
     val popup = remember(themed, anchor) { PopupMenu(themed, anchor) }

@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -352,8 +354,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         val infoWide = info && current != null && maxWidth >= 600.dp
-        val leftShift: Float = if (infoWide) -0.42f else 0f
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * leftShift }) {
+        val contentFraction by animateFloatAsState(if (infoWide) 0.58f else 1f, label = "info-push")
+        Box(Modifier.fillMaxHeight().fillMaxWidth(contentFraction)) {
             HorizontalPager(
                 state = pager,
                 userScrollEnabled = !zoomed && overlay == Overlay.NONE,
@@ -416,7 +418,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         }
 
         // ---- Top bar ----
-        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { translationX = size.width * leftShift }) {
+        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction)) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -425,7 +427,13 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { nav.back() }, modifier = Modifier.padding(start = 12.dp, end = 4.dp)) {
+                IconButton(
+                    onClick = { nav.back() },
+                    modifier = Modifier
+                        .padding(start = 12.dp, end = 4.dp)
+                        .clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f)),
+                ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = androidx.compose.ui.graphics.Color.White)
                 }
                 // 中间：日期 + 时间。点日期回到时间轴，定位这张照片（Google Photos 式）
@@ -508,11 +516,11 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
             chrome && current != null && overlay == Overlay.NONE,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { translationX = size.width * leftShift },
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction),
         ) {
             val a = current ?: return@AnimatedVisibility
             Column(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
+                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)))).navigationBarsPadding().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 stack?.let { s ->
@@ -537,14 +545,19 @@ VideoControls(
         mainActions.forEach { item ->
             when (item) {
                 is VItem.Click -> Column(
-                    Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClick = item.onClick)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(item.icon, item.label, tint = androidx.compose.ui.graphics.Color.White)
-                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+                            .clickable(onClick = item.onClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(item.icon, item.label, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(item.label, style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
                 }
                 else -> Unit
