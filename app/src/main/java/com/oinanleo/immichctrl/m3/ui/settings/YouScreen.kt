@@ -91,6 +91,8 @@ import com.oinanleo.immichctrl.m3.ui.components.TextInputDialog
 import com.oinanleo.immichctrl.m3.ui.components.UserAvatar
 import com.oinanleo.immichctrl.m3.ui.components.formatBytes
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.components.toast
 import com.oinanleo.immichctrl.m3.ui.nav.AccountsRoute
@@ -127,7 +129,6 @@ fun YouScreen() {
     var confirmSignOut by remember { mutableStateOf(false) }
     var changingPassword by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf<String?>(null) }
-    var avatarMenu by remember { mutableStateOf(false) }
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) c.runTask(Strings.str(R.string.profile_picture_updated)) {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
@@ -142,30 +143,31 @@ fun YouScreen() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + LocalBottomClearance.current)) {
             Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 val m = me.value
-                Box {
-                    val shape = RoundedCornerShape(22.dp)
-                    Box(Modifier.size(68.dp).clip(shape).background(CtrlColors.Accent).clickable { avatarMenu = true }, contentAlignment = Alignment.Center) {
-                        Text(acc.name.ifBlank { acc.email }.trim().take(2).uppercase(), style = MaterialTheme.typography.headlineSmall, color = CtrlColors.OnAccent)
-                        if (!m?.profileImagePath.isNullOrBlank()) {
-                            UserAvatar(acc.userId, acc.name, true, m?.profileChangedAt, m?.avatarColor, Modifier.fillMaxSize())
-                        }
-                    }
-                    Icon(
-                        Icons.Outlined.PhotoCamera, stringResource(R.string.change_profile_picture),
-                        Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).size(24.dp).clip(RoundedCornerShape(8.dp))
-                            .background(CtrlColors.Surface).border(1.dp, CtrlColors.ControlBorder, RoundedCornerShape(8.dp)).padding(4.dp),
-                        tint = CtrlColors.Text,
-                    )
-                    com.oinanleo.immichctrl.m3.ui.components.CtrlDropdownMenu(avatarMenu, onDismissRequest = { avatarMenu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.choose_a_new_picture)) }, colors = com.oinanleo.immichctrl.m3.ui.components.ctrlMenuItemColors(), onClick = {
-                            avatarMenu = false
+                DragToOpenMenu(
+                    entries = buildList {
+                        add(MenuEntry.Item(stringResource(R.string.choose_a_new_picture), onClick = {
                             com.oinanleo.immichctrl.m3.data.security.expectAppReturn(context)
                             pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        })
-                        if (!m?.profileImagePath.isNullOrBlank()) DropdownMenuItem(text = { Text(stringResource(R.string.remove_picture)) }, colors = com.oinanleo.immichctrl.m3.ui.components.ctrlMenuItemColors(), onClick = {
-                            avatarMenu = false
+                        }))
+                        if (!m?.profileImagePath.isNullOrBlank()) add(MenuEntry.Item(stringResource(R.string.remove_picture), onClick = {
                             c.runTask(Strings.str(R.string.profile_picture_removed)) { c.api.deleteProfileImage(); me.reload(silent = true) }
-                        })
+                        }))
+                    },
+                ) {
+                    Box {
+                        val shape = RoundedCornerShape(22.dp)
+                        Box(Modifier.size(68.dp).clip(shape).background(CtrlColors.Accent), contentAlignment = Alignment.Center) {
+                            Text(acc.name.ifBlank { acc.email }.trim().take(2).uppercase(), style = MaterialTheme.typography.headlineSmall, color = CtrlColors.OnAccent)
+                            if (!m?.profileImagePath.isNullOrBlank()) {
+                                UserAvatar(acc.userId, acc.name, true, m?.profileChangedAt, m?.avatarColor, Modifier.fillMaxSize())
+                            }
+                        }
+                        Icon(
+                            Icons.Outlined.PhotoCamera, stringResource(R.string.change_profile_picture),
+                            Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).size(24.dp).clip(RoundedCornerShape(8.dp))
+                                .background(CtrlColors.Surface).border(1.dp, CtrlColors.ControlBorder, RoundedCornerShape(8.dp)).padding(4.dp),
+                            tint = CtrlColors.Text,
+                        )
                     }
                 }
                 Spacer(Modifier.width(16.dp))

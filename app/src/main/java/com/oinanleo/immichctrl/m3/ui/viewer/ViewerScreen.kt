@@ -4,6 +4,8 @@ import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import com.oinanleo.immichctrl.m3.data.api.users
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
 import com.oinanleo.immichctrl.m3.ui.components.UserAvatar
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -190,7 +192,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
     var pickTag by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
@@ -487,30 +488,17 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                         )
                     }
                 }
-                Box {
-                    IconButton(onClick = { more = true }) {
-                        Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = androidx.compose.ui.graphics.Color.White)
-                    }
-                    DropdownMenu(
-                        expanded = more,
-                        onDismissRequest = { more = false },
-                        scrollState = rememberScrollState(),
-                    ) {
-                        moreActions.forEach { item ->
-                            when (item) {
-                                is VItem.Divider -> HorizontalDivider()
-                                is VItem.Click -> DropdownMenuItem(
-                                    text = { Text(item.label) },
-                                    onClick = { more = false; item.onClick() },
-                                    leadingIcon = { Icon(item.icon, null) },
-                                    colors = if (item.error) MenuDefaults.itemColors(
-                                        textColor = MaterialTheme.colorScheme.error,
-                                        leadingIconColor = MaterialTheme.colorScheme.error,
-                                    ) else MenuDefaults.itemColors(),
-                                )
-                                else -> Unit
-                            }
+                DragToOpenMenu(
+                    entries = moreActions.mapNotNull { item ->
+                        when (item) {
+                            is VItem.Divider -> MenuEntry.Divider
+                            is VItem.Click -> MenuEntry.Item(item.label, item.onClick, error = item.error)
+                            is VItem.Toggle -> null
                         }
+                    },
+                ) {
+                    IconButton(onClick = {}) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = androidx.compose.ui.graphics.Color.White)
                     }
                 }
             }

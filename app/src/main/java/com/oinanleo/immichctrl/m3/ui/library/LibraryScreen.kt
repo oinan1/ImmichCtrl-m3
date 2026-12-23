@@ -75,6 +75,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.oinanleo.immichctrl.m3.data.settings.AlbumSort
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import com.oinanleo.immichctrl.m3.ui.nav.DuplicatesRoute
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAlbumsRoute
 import com.oinanleo.immichctrl.m3.ui.nav.OfflineAlbumRoute
@@ -226,7 +228,6 @@ fun AlbumsScreen(shared: Boolean) {
     val nav = LocalNavigator.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var sortMenu by remember { mutableStateOf(false) }
     val albums = rememberLoader("albums-$shared") { c.api.albums().filter { if (shared) it.ownerUserId != c.me else true } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
@@ -234,17 +235,12 @@ fun AlbumsScreen(shared: Boolean) {
                 if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums),
                 padded = true,
                 trailing = {
-                    Box {
-                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                            AlbumSort.entries.forEach { sort ->
-                                DropdownMenuItem(
-                                    text = { Text(sort.label) },
-                                    onClick = { sortMenu = false; scope.launch { c.settings.update { it.copy(albumSort = sort) } } },
-                                    trailingIcon = { if (sort == settings.albumSort) Icon(Icons.Filled.Check, null) },
-                                )
-                            }
-                        }
+                    DragToOpenMenu(
+                        entries = AlbumSort.entries.map { sort ->
+                            MenuEntry.Item(sort.label, onClick = { scope.launch { c.settings.update { it.copy(albumSort = sort) } } }, checked = sort == settings.albumSort)
+                        },
+                    ) {
+                        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
                     }
                 },
             )

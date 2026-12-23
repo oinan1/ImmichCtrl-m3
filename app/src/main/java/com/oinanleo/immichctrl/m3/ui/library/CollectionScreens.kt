@@ -93,6 +93,8 @@ import com.oinanleo.immichctrl.m3.ui.components.SheetTitle
 import com.oinanleo.immichctrl.m3.ui.components.TextInputDialog
 import com.oinanleo.immichctrl.m3.ui.components.UserAvatar
 import com.oinanleo.immichctrl.m3.ui.components.countLabel
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import com.oinanleo.immichctrl.m3.ui.components.daysUntil
 import com.oinanleo.immichctrl.m3.ui.components.friendlyMessage
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
@@ -556,26 +558,18 @@ fun TagsScreen() {
 fun TagScreen(id: String, name: String) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
-    var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     SourceGrid(
         rememberTimeline("tag:$id", TimelineQuery(tagId = id, visibility = "timeline", withStacked = true)),
         SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(name) {
-                Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete_tag)) },
-                        onClick = { menu = false; confirm = true },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                        colors = MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.error,
-                            leadingIconColor = MaterialTheme.colorScheme.error,
-                        ),
-                    )
-                }
+                DragToOpenMenu(
+                    entries = listOf(
+                        MenuEntry.Item(stringResource(R.string.delete_tag), onClick = { confirm = true }, error = true),
+                    ),
+                ) {
+                    IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 }
             }
         },

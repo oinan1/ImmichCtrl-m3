@@ -87,6 +87,8 @@ import com.oinanleo.immichctrl.m3.data.api.personStats
 import com.oinanleo.immichctrl.m3.data.api.updatePerson
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
 import com.oinanleo.immichctrl.m3.ui.components.ActionItem
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import com.oinanleo.immichctrl.m3.ui.components.ConfirmDialog
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
 import com.oinanleo.immichctrl.m3.ui.components.Load
@@ -343,7 +345,6 @@ fun PersonScreen(id: String) {
     val person = rememberLoader("person:$id") { c.api.person(id) }
     val stats = rememberLoader("person-stats:$id") { c.api.personStats(id) }
     val source = rememberTimeline("person:$id", TimelineQuery(personId = id, visibility = "timeline", withStacked = true))
-    var menu by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var birthday by remember { mutableStateOf(false) }
     var merging by remember { mutableStateOf(false) }
@@ -359,37 +360,17 @@ fun PersonScreen(id: String) {
         context = SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(p?.name?.ifBlank { Strings.str(R.string.unnamed_person) } ?: "") {
-                Box {
-                IconButton(onClick = { menu = true }, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-                p?.let { person ->
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(if (person.name.isBlank()) stringResource(R.string.add_a_name) else stringResource(R.string.rename)) },
-                            onClick = { menu = false; naming = true },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (person.birthDate == null) stringResource(R.string.add_birthday) else stringResource(R.string.change_birthday, shortDate(person.birthDate).orEmpty())) },
-                            onClick = { menu = false; birthday = true },
-                            leadingIcon = { Icon(Icons.Outlined.Cake, null) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (person.isFavorite) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites)) },
-                            onClick = { menu = false; c.runTask { c.api.updatePerson(person.id, "isFavorite" to !person.isFavorite); changed() } },
-                            leadingIcon = { Icon(if (person.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (person.isHidden) stringResource(R.string.show_this_person) else stringResource(R.string.hide_this_person)) },
-                            onClick = { menu = false; c.runTask { c.api.updatePerson(person.id, "isHidden" to !person.isHidden); changed() } },
-                            leadingIcon = { Icon(if (person.isHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.merge_with_another_person)) },
-                            onClick = { menu = false; merging = true },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CallMerge, null) },
-                        )
-                    }
-                }
+                DragToOpenMenu(
+                    entries = p?.let { person -> listOf(
+                        MenuEntry.Item(if (person.name.isBlank()) stringResource(R.string.add_a_name) else stringResource(R.string.rename), onClick = { naming = true }),
+                        MenuEntry.Item(if (person.birthDate == null) stringResource(R.string.add_birthday) else stringResource(R.string.change_birthday, shortDate(person.birthDate).orEmpty()), onClick = { birthday = true }),
+                        MenuEntry.Item(if (person.isFavorite) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites), onClick = { c.runTask { c.api.updatePerson(person.id, "isFavorite" to !person.isFavorite); changed() } }),
+                        MenuEntry.Item(if (person.isHidden) stringResource(R.string.show_this_person) else stringResource(R.string.hide_this_person), onClick = { c.runTask { c.api.updatePerson(person.id, "isHidden" to !person.isHidden); changed() } }),
+                        MenuEntry.Item(stringResource(R.string.merge_with_another_person), onClick = { merging = true }),
+                    ) } ?: emptyList(),
+                    enabled = p != null,
+                ) {
+                    IconButton(onClick = {}, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 }
             }
         },
