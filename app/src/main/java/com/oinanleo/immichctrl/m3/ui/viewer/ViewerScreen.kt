@@ -347,7 +347,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pager,
@@ -415,17 +415,14 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Background.copy(alpha = 0.7f), Color.Transparent)))
+                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), Color.Transparent)))
                     .statusBarsPadding()
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                com.oinanleo.immichctrl.m3.ui.components.CtrlSquareButton(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    stringResource(R.string.back),
-                    onClick = { nav.back() },
-                    modifier = Modifier.padding(start = 12.dp, end = 4.dp),
-                )
+                IconButton(onClick = { nav.back() }, modifier = Modifier.padding(start = 12.dp, end = 4.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = androidx.compose.ui.graphics.Color.White)
+                }
                 // 中间：日期 + 时间。点日期回到时间轴，定位这张照片（Google Photos 式）
                 Column(
                     Modifier
@@ -437,13 +434,13 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     if (current != null) {
                         val dt = current.localDateTime
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Icon(Icons.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                            Text(dt.format(titleDate.get()), style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
+                            Icon(Icons.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f))
                         }
                         Text(
                             listOfNotNull(dt.format(titleTime), current.city, current.country, if (current.isLocalOnly) Strings.str(R.string.only_on_this_phone) else null).joinToString(Strings.str(R.string.list_separator_wide)),
                             style = com.oinanleo.immichctrl.m3.ui.theme.CtrlType.Mono,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -454,7 +451,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 Modifier
                                     .padding(top = 4.dp)
                                     .clip(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Badge)
-                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f))
                                     .padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -462,7 +459,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 Text(
                                     if (owner != null) stringResource(R.string.s_photo, owner) else stringResource(R.string.shared_with_you),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = androidx.compose.ui.graphics.Color.White,
                                     modifier = Modifier.padding(start = 6.dp),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -473,7 +470,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 }
                 if (current?.livePhotoVideoId != null) {
                     IconButton(onClick = { playLive = !playLive }) {
-                        Icon(if (playLive) Icons.Outlined.MotionPhotosPaused else Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(if (playLive) Icons.Outlined.MotionPhotosPaused else Icons.Outlined.MotionPhotosOn, stringResource(R.string.live_photo), tint = androidx.compose.ui.graphics.Color.White)
                     }
                 }
                 // 右上：收藏星标 + 更多省略号（Google Photos 式）
@@ -482,13 +479,13 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                         Icon(
                             if (current?.isFavorite == true) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             stringResource(if (current?.isFavorite == true) R.string.unfavourite else R.string.favourite),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = androidx.compose.ui.graphics.Color.White,
                         )
                     }
                 }
                 Box {
                     IconButton(onClick = { more = true }) {
-                        Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = androidx.compose.ui.graphics.Color.White)
                     }
                     DropdownMenu(
                         expanded = more,
@@ -554,9 +551,9 @@ VideoControls(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(item.icon, item.label, tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(item.icon, item.label, tint = androidx.compose.ui.graphics.Color.White)
                     Spacer(Modifier.height(2.dp))
-                    Text(item.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    Text(item.label, style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
                 }
                 else -> Unit
             }

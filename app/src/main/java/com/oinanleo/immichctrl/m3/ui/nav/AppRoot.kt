@@ -339,9 +339,9 @@ private fun MainScaffold() {
                                     icon = { Icon(if (selected) top.item.selectedIcon else top.item.icon, contentDescription = top.item.label, modifier = Modifier.size(22.dp)) },
                                     label = { Text(top.item.label) },
                                     colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                                        selectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.OnAccent,
+                                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                         selectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Text,
-                                        indicatorColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
+                                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                                         unselectedIconColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
                                         unselectedTextColor = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Muted,
                                     ),
