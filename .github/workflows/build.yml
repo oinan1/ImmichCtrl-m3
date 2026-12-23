@@ -29,12 +29,22 @@ jobs:
           KS_ALIAS: ${{ secrets.ZH_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          echo "$KS_B64" | base64 -d > /tmp/m3.jks
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          "$BT/apksigner" sign --ks /tmp/m3.jks \
-            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
-            --ks-key-alias "$KS_ALIAS" --out /tmp/ImmichCtrl-m3.apk "$APK"
+          if [ -n "${KS_B64:-}" ]; then
+            echo "$KS_B64" | base64 -d > /tmp/m3.jks
+            "$BT/apksigner" sign --ks /tmp/m3.jks \
+              --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+              --ks-key-alias "$KS_ALIAS" --out /tmp/ImmichCtrl-m3.apk "$APK"
+          else
+            # fork 无签名密钥：生成临时 debug keystore 签名
+            keytool -genkeypair -v -keystore /tmp/debug.jks -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+            "$BT/apksigner" sign --ks /tmp/debug.jks \
+              --ks-pass "pass:android" --key-pass "pass:android" \
+              --ks-key-alias androiddebugkey --out /tmp/ImmichCtrl-m3.apk "$APK"
+          fi
           cp /tmp/ImmichCtrl-m3.apk .
       - uses: actions/upload-artifact@v4
         with:
