@@ -8,23 +8,15 @@ import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -72,7 +64,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -84,7 +75,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.oinanleo.immichctrl.m3.BackGesture
 import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.ui.auth.SignInScreen
 import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
@@ -128,7 +118,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.derivedStateOf
 import com.oinanleo.immichctrl.m3.ui.components.PillButton
 import com.oinanleo.immichctrl.m3.ui.search.SearchScreen
 import com.oinanleo.immichctrl.m3.ui.settings.AccountsScreen
@@ -218,33 +207,8 @@ private fun androidx.navigation.NavDestination.blockedInReadOnly(): Boolean =
 /** 页面进入动画的作用域：给照片网格/查看器做共享元素（打开照片放大动画）。 */
 val LocalAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
-// AOSP 预测返回风格转场：数值照 InstallerX-Revived 的 AospNavTransition
-// （页面 0.9 缩放、96dp 位移、450ms fastOutExtraSlowIn，预测返回手势下跟手）。
-private val AospEasing: Easing = run {
-    val knotX = 0.166666f
-    val knotY = 0.4f
-    val first = CubicBezierEasing(0.05f / knotX, 0f, 0.133333f / knotX, 0.06f / knotY)
-    val second = CubicBezierEasing(
-        (0.208333f - knotX) / (1f - knotX),
-        (0.82f - knotY) / (1f - knotY),
-        (0.25f - knotX) / (1f - knotX),
-        (1f - knotY) / (1f - knotY),
-    )
-    Easing { fraction ->
-        if (fraction < knotX) knotY * first.transform(fraction / knotX)
-        else knotY + (1f - knotY) * second.transform((fraction - knotX) / (1f - knotX))
-    }
-}
-private val AospFloatSpec = tween<Float>(450, easing = AospEasing)
-private val AospOffsetSpec = tween<IntOffset>(450, easing = AospEasing)
-// Google Photos 式：前景页缩得更小、位移更多（1/4 屏宽），露出后方页面
-private const val AospScale = 0.88f
-
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
-
-/** 导航栈顶 entry：Page 用它判断自己是不是「前景页」（返回手势位移只作用于前景页）。 */
-val LocalTopEntry = compositionLocalOf<androidx.navigation.NavBackStackEntry?> { null }
 
 private data class TopDest(val route: Any, val item: TabItem)
 
@@ -464,11 +428,6 @@ private fun PhoneNavHost(navController: NavHostController) {
         navController,
         startDestination = PhonePhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
-        exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
-        // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 10 } },
     ) {
         composable<PhonePhotosRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhonePhotosScreen() } }
         composable<PhoneAlbumsRoute> { Page { com.oinanleo.immichctrl.m3.ui.local.PhoneAlbumsScreen() } }
@@ -508,7 +467,7 @@ private fun PhoneNavHost(navController: NavHostController) {
             // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
             popEnterTransition = { fadeIn(tween(220)) },
             popExitTransition = { fadeOut(tween(220)) },
-        ) { Page(predictiveBack = false) { SettingsScreen() } }
+        ) { Page { SettingsScreen() } }
         composable<AddAccountRoute> {
             SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
@@ -516,61 +475,13 @@ private fun PhoneNavHost(navController: NavHostController) {
 }
 
 /** 页面实体背景：转场动画时背景跟着页面走，不会出现内容浮空。浅色用原窗口浅灰，与白色网格拉开层次。
- *  预测返回手势期间，页面随 BackGesture.progress 出现圆角（Google Photos 式），取消时弹簧回弹。 */
+ *  预测返回交给 Navigation Compose 官方默认（不自己拦截返回事件）。 */
 @Composable
-private fun Page(predictiveBack: Boolean = true, content: @Composable () -> Unit) {
+private fun Page(content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    // 手势进度用 snapshotFlow 收集到 Animatable：只在 graphicsLayer 里读取，
-    // 避免每帧重组整页内容（设置页等复杂页面返回时卡顿的来源）。
-    // predictiveBack=false 的页面（设置页等）：照搬 RikkaHub——不自绘，返回全靠轻量转场。
-    val corner = remember { Animatable(0f, Float.VectorConverter) }
-    if (predictiveBack) {
-        LaunchedEffect(Unit) {
-            snapshotFlow { BackGesture.progress }.collect { raw ->
-                if (raw < corner.value) {
-                    // 取消手势：圆角弹簧回弹；页面退出中：直接跟上，不与导航转场双跑（松手后卡顿的来源）
-                    if (BackGesture.cancelled) corner.animateTo(raw, spring(stiffness = Spring.StiffnessMediumLow))
-                    else corner.snapTo(raw)
-                } else corner.snapTo(raw)
-            }
-        }
-    }
-    val topEntry = LocalTopEntry.current
-    val owner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current as? androidx.navigation.NavBackStackEntry
-    val isTop = owner != null && topEntry != null && owner.id == topEntry.id
-    val cornerPx = with(density) { 28.dp.toPx() } * shapedTopProgress(corner.value)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(bg)
-            .graphicsLayer {
-                clip = true
-                shape = RoundedCornerShape(cornerPx)
-                val raw = corner.value
-                if (isTop && raw > 0f) {
-                    if (BackGesture.rightEdge) {
-                        // 抵消转场向右位移（1/10 宽）并镜像为向左
-                        translationX = -2f * raw * size.width * 0.1f
-                    }
-                    // AOSP 纵向跟随：手指上下移动时页面轻微纵向阻尼位移
-                    translationY = aospYShift(BackGesture.touchDy, size.height, aospScale(raw), density)
-                }
-            },
-    ) {
+    Box(Modifier.fillMaxSize().background(bg)) {
         content()
-        // AOSP scrim：手势期间前景页逐渐压暗。derivedStateOf 只在跨过阈值时重组，
-        // alpha 变化走 graphicsLayer，不阻塞点击（alpha=0 时不渲染）。
-        val showScrim = remember { derivedStateOf { corner.value > 0f } }
-        if (showScrim.value) {
-            androidx.compose.foundation.layout.Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f))
-                    .graphicsLayer { alpha = corner.value.coerceIn(0f, 1f) },
-            )
-        }
     }
 }
 
@@ -578,22 +489,16 @@ private fun Page(predictiveBack: Boolean = true, content: @Composable () -> Unit
 private fun AppNavHost(navController: NavHostController) {
     SharedTransitionLayout {
         val sharedScope = this
-        val topEntry by navController.currentBackStackEntryAsState()
         LaunchedEffect(sharedScope) {
             snapshotFlow { sharedScope.isTransitionActive }.collect { active ->
                 if (active) Log.d("PTR", "shared transition active")
             }
         }
-        CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope, LocalTopEntry provides topEntry) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides sharedScope) {
         NavHost(
         navController,
         startDestination = PhotosRoute,
         modifier = Modifier,
-        enterTransition = { slideInHorizontally(AospOffsetSpec) { it } + fadeIn(AospFloatSpec) },
-        exitTransition = { slideOutHorizontally(AospOffsetSpec) { -it / 4 } + fadeOut(AospFloatSpec) },
-        // 返回：下层页静止全程可见，前景页缩放+位移不淡出——Google Photos 的空间层次
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { scaleOut(AospFloatSpec, targetScale = AospScale) + slideOutHorizontally(AospOffsetSpec) { it / 10 } },
     ) {
         composable<PhotosRoute>(
         enterTransition = { fadeIn(tween(150)) },
@@ -674,7 +579,7 @@ private fun AppNavHost(navController: NavHostController) {
             // 照搬 RikkaHub：纯淡入淡出交叉转场，无自绘预测返回
             popEnterTransition = { fadeIn(tween(220)) },
             popExitTransition = { fadeOut(tween(220)) },
-        ) { Page(predictiveBack = false) { SettingsScreen() } }
+        ) { Page { SettingsScreen() } }
         composable<AccountsRoute> { Page { AccountsScreen() } }
         composable<AdminRoute> { Page { AdminScreen() } }
         composable<LocalAlbumsRoute> { Page { LocalAlbumsScreen() } }

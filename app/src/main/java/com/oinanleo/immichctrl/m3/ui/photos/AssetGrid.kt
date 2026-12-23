@@ -6,6 +6,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -512,7 +513,12 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 )
             }
         } else Modifier
-    Box(Modifier.fillMaxSize().background(CtrlColors.Surface)) {
+    // 选中变圆形后，圆与方格之间的相切处用更深一档的动态色填充（不是浅色 Surface）
+    val cellBg by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
+        label = "sel-cell-bg",
+    )
+    Box(Modifier.fillMaxSize().background(cellBg)) {
         AssetThumb(
             a,
             Modifier
