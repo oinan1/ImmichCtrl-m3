@@ -349,13 +349,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         val infoWide = info && current != null && maxWidth >= 600.dp
-    // 平板信息栏打开时，照片整体往左推、右侧让给详情栏；照片仍可交互缩放
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { if (infoWide) translationX = -size.width * 0.42f }
-    ) {
-    Box(Modifier.fillMaxSize()) {
+        val leftShift: Float = if (infoWide) -0.42f else 0f
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * leftShift }) {
             HorizontalPager(
                 state = pager,
                 userScrollEnabled = !zoomed && overlay == Overlay.NONE,
@@ -418,7 +413,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         }
 
         // ---- Top bar ----
-        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
+        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter).graphicsLayer { translationX = size.width * leftShift }) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -523,7 +518,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
             chrome && current != null && overlay == Overlay.NONE,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { translationX = size.width * leftShift },
         ) {
             val a = current ?: return@AnimatedVisibility
             Column(
@@ -569,7 +564,6 @@ VideoControls(
         }
     }
 
-        }
     shareFlow.Dialog()
 
     val a = current
