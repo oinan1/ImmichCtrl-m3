@@ -6,10 +6,8 @@ import android.text.style.ForegroundColorSpan
 import android.view.ContextThemeWrapper
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.appcompat.widget.PopupMenuCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,9 +81,8 @@ fun DragToOpenMenu(
     DisposableEffect(anchor, popup, enabled) {
         anchor.isClickable = enabled
         if (enabled) {
-            val drag = PopupMenuCompat.getDragToOpenListener(popup)
-            if (drag != null) anchor.setOnTouchListener(drag)
-            else anchor.setOnClickListener { popup.show() }
+            anchor.setOnClickListener { popup.show() }
+            anchor.setOnTouchListener(popup.getDragToOpenListener())
         }
         onDispose {
             anchor.setOnTouchListener(null)
