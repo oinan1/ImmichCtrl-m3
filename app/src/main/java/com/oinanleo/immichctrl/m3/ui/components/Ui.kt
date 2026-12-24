@@ -118,7 +118,7 @@ fun TabTitle(
     showProfile: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(start = if (padded) Gutter else 0.dp, end = if (padded) Gutter else 0.dp, top = 12.dp, bottom = 8.dp)) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = if (padded) Gutter else 0.dp, end = if (padded) Gutter else 0.dp, top = 12.dp, bottom = 8.dp)) {
         CtrlTopBar(trailing = {
             trailing()
             if (showProfile) ProfileButton()

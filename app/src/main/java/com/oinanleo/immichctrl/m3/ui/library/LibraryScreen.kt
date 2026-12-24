@@ -181,7 +181,7 @@ fun LibraryScreen() {
     ) {
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, top = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() }, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -237,7 +237,7 @@ fun LibraryScreen() {
                     }
                 }
                 .graphicsLayer { translationY = topBarState.heightOffset }
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding(),
         ) {
             TabTitle(stringResource(R.string.library), padded = true)
@@ -304,7 +304,7 @@ fun AlbumsScreen(shared: Boolean) {
                     }
                 }
                 .graphicsLayer { translationY = topBarState.heightOffset }
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding(),
         ) {
             TabTitle(
@@ -355,8 +355,8 @@ private fun TileView(t: Tile, modifier: Modifier) {
             .clip(CtrlShapes.Button)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = t.onClick)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(t.icon, null, Modifier.size(20.dp), tint = CtrlColors.AccentText)

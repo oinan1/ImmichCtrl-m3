@@ -310,10 +310,10 @@ class TimelineSource(
     }
 
     companion object {
-        private val monthFmt = com.oinanleo.immichctrl.m3.ui.components.LocalFormat("MMMM yyyy")
+        private val monthFmt = com.oinanleo.immichctrl.m3.ui.components.LocalFormat("yyyy年M月")
 
         fun monthOf(timeBucket: String): YearMonth? = runCatching { YearMonth.parse(timeBucket.take(7)) }.getOrNull()
-        private val thisYearFmt = com.oinanleo.immichctrl.m3.ui.components.LocalFormat("MMMM")
+        private val thisYearFmt = com.oinanleo.immichctrl.m3.ui.components.LocalFormat("M月")
 
         fun monthLabel(timeBucket: String): String {
             val date = runCatching { LocalDate.parse(timeBucket.take(10)) }.getOrNull() ?: return timeBucket

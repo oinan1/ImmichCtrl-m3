@@ -50,6 +50,7 @@ import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -91,6 +92,8 @@ import com.oinanleo.immichctrl.m3.ui.components.ConfirmDialog
 import com.oinanleo.immichctrl.m3.ui.components.Load
 import com.oinanleo.immichctrl.m3.ui.components.RemoteImage
 import com.oinanleo.immichctrl.m3.ui.components.SheetTitle
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
 import com.oinanleo.immichctrl.m3.ui.components.TextInputDialog
 import com.oinanleo.immichctrl.m3.ui.components.countLabel
 import com.oinanleo.immichctrl.m3.ui.components.glass
@@ -437,11 +440,6 @@ fun SelectionBar(
                             icon = { Icon(Icons.Outlined.Delete, null) },
                             label = lblDelete,
                         )
-                        if (anyLocal) clickableItem(
-                            onClick = { c.upload(assets); done() },
-                            icon = { Icon(Icons.Outlined.CloudUpload, null) },
-                            label = lblUpload,
-                        )
                         if (anyRemote) {
                             val allFav = assets.all { it.isFavorite }
                             clickableItem(
@@ -449,70 +447,36 @@ fun SelectionBar(
                                 icon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
                                 label = if (allFav) lblUnfav else lblFav,
                             )
-                            if (context == SelectionContext.ARCHIVE) {
-                                clickableItem(
-                                    onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() },
-                                    icon = { Icon(Icons.Outlined.Unarchive, null) },
-                                    label = lblUnarchive,
-                                )
-                            } else {
-                                clickableItem(
-                                    onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() },
-                                    icon = { Icon(Icons.Outlined.Archive, null) },
-                                    label = lblArchive,
-                                )
-                            }
                             clickableItem(
                                 onClick = { c.download(assets); done() },
                                 icon = { Icon(Icons.Outlined.Download, null) },
                                 label = lblSaveToPhone,
                             )
-                            clickableItem(
-                                onClick = { linkOptions = true },
-                                icon = { Icon(Icons.Outlined.Link, null) },
-                                label = lblShareLink,
-                            )
-                            clickableItem(
-                                onClick = { pickTag = true },
-                                icon = { Icon(Icons.Outlined.Sell, null) },
-                                label = lblTag,
-                            )
-                            clickableItem(
-                                onClick = { c.stack(assets); done() },
-                                icon = { Icon(Icons.Outlined.Collections, null) },
-                                label = lblStack,
-                            )
-                            clickableItem(
-                                onClick = { pickDate = true },
-                                icon = { Icon(Icons.Outlined.CalendarMonth, null) },
-                                label = lblChangeDate,
-                            )
-                            clickableItem(
-                                onClick = { pickPlace = true },
-                                icon = { Icon(Icons.Outlined.Place, null) },
-                                label = lblChangePlace,
-                            )
-                            clickableItem(
-                                onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() },
-                                icon = { Icon(Icons.Outlined.Lock, null) },
-                                label = lblLock,
-                            )
                         }
-                        if (anyOnPhone) clickableItem(
-                            onClick = { c.deleteFromPhone(assets); done() },
-                            icon = { Icon(Icons.Outlined.PhoneAndroid, null) },
-                            label = lblDelPhone,
-                        )
-                        if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) clickableItem(
-                            onClick = { c.removeFromAlbum(albumId, assets); done() },
-                            icon = { Icon(Icons.Outlined.RemoveCircleOutline, null) },
-                            label = lblRemoveAlbum,
-                        )
-                        if (anyRemote) clickableItem(
-                            onClick = { confirmDelete = true },
-                            icon = { Icon(Icons.Outlined.DeleteForever, null) },
-                            label = lblDelForever,
-                        )
+                        // 其余操作收进「更多」菜单（原生 PopupMenu，Drag-to-Open）
+                        DragToOpenMenu(
+                            entries = buildList {
+                                if (anyLocal) add(MenuEntry.Item(lblUpload, onClick = { c.upload(assets); done() }))
+                                if (anyRemote) {
+                                    if (context == SelectionContext.ARCHIVE) {
+                                        add(MenuEntry.Item(lblUnarchive, onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() }))
+                                    } else {
+                                        add(MenuEntry.Item(lblArchive, onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() }))
+                                    }
+                                    add(MenuEntry.Item(lblShareLink, onClick = { linkOptions = true }))
+                                    add(MenuEntry.Item(lblTag, onClick = { pickTag = true }))
+                                    add(MenuEntry.Item(lblStack, onClick = { c.stack(assets); done() }))
+                                    add(MenuEntry.Item(lblChangeDate, onClick = { pickDate = true }))
+                                    add(MenuEntry.Item(lblChangePlace, onClick = { pickPlace = true }))
+                                    add(MenuEntry.Item(lblLock, onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() }))
+                                }
+                                if (anyOnPhone) add(MenuEntry.Item(lblDelPhone, onClick = { c.deleteFromPhone(assets); done() }))
+                                if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) add(MenuEntry.Item(lblRemoveAlbum, onClick = { c.removeFromAlbum(albumId, assets); done() }))
+                                if (anyRemote) add(MenuEntry.Item(lblDelForever, onClick = { confirmDelete = true }, error = true))
+                            },
+                        ) {
+                            IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                        }
                     }
                 }
             }

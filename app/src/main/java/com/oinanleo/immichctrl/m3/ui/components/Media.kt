@@ -269,10 +269,10 @@ fun formatBytes(bytes: Long): String {
 /** "1 item", "2,345 photos": a count with its noun, from the plurals in strings.xml. */
 fun countLabel(n: Int, @PluralsRes noun: Int): String = Strings.plural(noun, n, "%,d".format(n))
 
-private val dayFmt = LocalFormat("EEE d MMM")
-private val dayYearFmt = LocalFormat("EEE d MMM yyyy")
-private val longFmt = LocalFormat("EEEE d MMMM yyyy")
-private val shortDateFmt = LocalFormat("d MMM yyyy")
+private val dayFmt = LocalFormat("M月d日")
+private val dayYearFmt = LocalFormat("yyyy年M月d日")
+private val longFmt = LocalFormat("yyyy年M月d日")
+private val shortDateFmt = LocalFormat("yyyy年M月d日")
 
 /** "Today", "Yesterday", "Sat 12 Oct", or with the year when it isn't this year. */
 fun dayLabel(date: LocalDate): String {
@@ -321,7 +321,7 @@ fun AppContainer.toast(text: String) = Toast.makeText(context, text, Toast.LENGT
 @Composable
 fun ActionItem(icon: ImageVector, label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = tint)
