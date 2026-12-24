@@ -195,6 +195,8 @@ fun AssetGrid(
     indicator: Boolean = false,
     empty: @Composable () -> Unit = { MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.nothing_here_yet)) },
     header: (LazyListScope.() -> Unit)? = null,
+    /** 当前分组（月/日 + 聚合地点）变化时回调，供顶部时间地点胶囊显示。 */
+    onSectionChange: ((GridSection?) -> Unit)? = null,
 ) {
     val cols = columns.coerceIn(2, 7)
     // Only the months that changed are worked out again (see GridBuilder); the list is the same as a full rebuild.
@@ -214,6 +216,56 @@ fun AssetGrid(
             }
         }
     }
+    // 当前分组（月/日），只在跨分组时变化，供时间地点胶囊监听
+    val sectionKey by remember(gridItems, headerCount) {
+        derivedStateOf {
+            val gi = state.firstVisibleItemIndex - headerCount
+            if (gi < 0) return@derivedStateOf null
+            val ms = dateSections.lastOrNull { (it.itemIndex - headerCount) <= gi } ?: return@derivedStateOf null
+            val monthGi = ms.itemIndex - headerCount
+            var dayKey: String? = null
+            for (i in gi downTo monthGi) {
+                val g = gridItems.getOrNull(i)
+                if (g is DayHeader) { dayKey = g.key; break }
+            }
+            ms.itemIndex to dayKey
+        }
+    }
+    val currentOnSectionChange by rememberUpdatedState(onSectionChange)
+    LaunchedEffect(sectionKey, gridItems) {
+        val key = sectionKey
+        if (key == null) { currentOnSectionChange?.invoke(null); return@LaunchedEffect }
+        val (monthItemIndex, dayKey) = key
+        val monthGi = monthItemIndex - headerCount
+        val nextMonthGi = dateSections.firstOrNull { it.itemIndex - headerCount > monthGi }?.let { it.itemIndex - headerCount } ?: gridItems.size
+        var day: DayHeader? = null
+        var dayGi = -1
+        if (dayKey != null) {
+            for (i in monthGi until nextMonthGi) {
+                val g = gridItems.getOrNull(i)
+                if (g is DayHeader && g.key == dayKey) { day = g; dayGi = i; break }
+            }
+        }
+        val from = if (day != null) dayGi else monthGi
+        val to = if (day != null) {
+            var t = nextMonthGi - 1
+            for (i in dayGi + 1 until nextMonthGi) if (gridItems[i] is DayHeader) { t = i - 1; break }
+            t
+        } else nextMonthGi - 1
+        val cities = mutableListOf<String>()
+        for (i in from..to) {
+            val g = gridItems.getOrNull(i) ?: continue
+            if (g is AssetRow) g.assets.forEach { a -> a.city?.takeIf { it.isNotBlank() }?.let { c -> if (c !in cities && cities.size < 3) cities.add(c) } }
+        }
+        val ms = dateSections.firstOrNull { it.itemIndex == monthItemIndex }
+        currentOnSectionChange?.invoke(GridSection(
+            year = ms?.year ?: 0,
+            month = ms?.month ?: 0,
+            date = day?.date,
+            cities = cities,
+        ))
+    }
+
     // 从查看器的日期行点进来的：滚动到这张照片（时间轴预览）
     val focusContainer = LocalContext.current.container
     val focus = focusContainer.focusAsset.collectAsStateWithLifecycle()
@@ -637,6 +689,16 @@ private data class DateSection(
     val month: Int,
     val itemIndex: Int,
     val label: String,
+)
+
+/** 照片网格顶部当前所属的时间分组 + 聚合地点，供顶部时间地点胶囊显示。 */
+data class GridSection(
+    val year: Int,
+    val month: Int,
+    /** 日分组时的具体日期；null 表示按月分组。 */
+    val date: java.time.LocalDate?,
+    /** 该分组内照片的聚合地点（去重，最多 3 个）。 */
+    val cities: List<String>,
 )
 
 /** 一行（LazyColumn item）在内容里的像素边界，用于把「item 序号」换算成「滚动像素」。 */

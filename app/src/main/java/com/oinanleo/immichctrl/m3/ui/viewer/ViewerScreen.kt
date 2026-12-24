@@ -20,6 +20,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.FastForward
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -192,6 +198,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         runCatching { c.api.users().associate { it.id to it.name.ifBlank { it.email } } }.getOrDefault(emptyMap())
     }.value.orEmpty()
     var chrome by remember { mutableStateOf(true) }
+    // 长按视频进入 2 倍速播放（所有控件隐藏，只剩视频 + 2x 胶囊）
+    var speedBoost by remember { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
@@ -353,12 +361,29 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        // 长按视频时的 2 倍速胶囊
+        if (speedBoost) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 16.dp)
+                    .clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.FastForward, null, Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White)
+                Spacer(Modifier.size(6.dp))
+                Text("2x", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
         val infoWide = info && current != null && maxWidth >= 600.dp
         val contentFraction by animateFloatAsState(if (infoWide) 0.58f else 1f, label = "info-push")
         Box(Modifier.fillMaxHeight().fillMaxWidth(contentFraction)) {
             HorizontalPager(
                 state = pager,
-                userScrollEnabled = !zoomed && overlay == Overlay.NONE,
+                userScrollEnabled = !zoomed && overlay == Overlay.NONE && !speedBoost,
                 beyondViewportPageCount = 1,
                 key = { page -> source.assetAt(page)?.id ?: "page-$page" },
                 modifier = Modifier.fillMaxSize(),
@@ -369,16 +394,43 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                 } else if (a.isVideo) {
                     val localFile = a.localUri?.takeIf { a.isLocalOnly || it.startsWith("file:") }
-                    VideoPlayer(
-                        videoAssetId = localFile ?: a.id,
-                        isUri = localFile != null,
-                        active = pager.settledPage == page,
-                        autoPlay = settings.autoPlayVideos,
-                        loop = settings.loopVideos,
-                        showControls = chrome,
-                        onTap = { chrome = !chrome },
-                        onPlayer = { p, on -> if (on) videoPlayer = p else if (videoPlayer === p) videoPlayer = null },
-                    )
+                    val viewConfiguration = LocalViewConfiguration.current
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(a.id) {
+                                detectTapGestures(
+                                    onPress = { _ ->
+                                        // 长按（超过系统长按阈值）= 2 倍速；短按 = 切换控件
+                                        val longPress = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis.toLong()) {
+                                            tryAwaitRelease()
+                                            false
+                                        } ?: true
+                                        if (longPress) {
+                                            speedBoost = true
+                                            videoPlayer?.playbackSpeed = 2f
+                                            chrome = false
+                                            tryAwaitRelease()
+                                            speedBoost = false
+                                            videoPlayer?.playbackSpeed = 1f
+                                            chrome = true
+                                        } else {
+                                            if (!speedBoost) chrome = !chrome
+                                        }
+                                    },
+                                )
+                            },
+                    ) {
+                        VideoPlayer(
+                            videoAssetId = localFile ?: a.id,
+                            isUri = localFile != null,
+                            active = pager.settledPage == page,
+                            autoPlay = settings.autoPlayVideos,
+                            loop = settings.loopVideos,
+                            showControls = chrome,
+                            onPlayer = { p, on -> if (on) videoPlayer = p else if (videoPlayer === p) videoPlayer = null },
+                        )
+                    }
                 } else {
                     Box(Modifier.fillMaxSize()) {
                         val animatedScope = LocalAnimatedScope.current

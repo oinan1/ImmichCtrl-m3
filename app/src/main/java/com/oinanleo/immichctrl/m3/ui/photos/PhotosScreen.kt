@@ -67,6 +67,8 @@ import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.data.api.MemoryDto
 import com.oinanleo.immichctrl.m3.data.api.TimelineQuery
 import com.oinanleo.immichctrl.m3.data.api.memories
+import com.oinanleo.immichctrl.m3.data.settings.GroupBy
+import com.oinanleo.immichctrl.m3.data.settings.PhotoLayout
 import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.components.UserAvatar
@@ -116,6 +118,9 @@ fun PhotosScreen() {
         }
     }
     var toggleReadOnly by remember { mutableStateOf(false) }
+    // 时间地点胶囊：当前网格顶部的分组 + 聚合地点
+    var currentSection by remember { mutableStateOf<GridSection?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
     val memories = rememberLoader("memories") {
         if (!settings.showMemories) emptyList()
         else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).filter { it.assets.isNotEmpty() }
@@ -133,6 +138,11 @@ fun PhotosScreen() {
     val visibleHeightPx = (expandedHeightPx + topBarState.heightOffset).coerceIn(0f, expandedHeightPx)
     val pageBg = MaterialTheme.colorScheme.background
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
+    // 照片视图布局：标准/月 -> 按月分组，日 -> 按日分组
+    val groupBy = when (settings.photoLayout) {
+        PhotoLayout.DAY -> GroupBy.DAY
+        else -> GroupBy.MONTH
+    }
 
     Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         SourceGrid(
@@ -141,6 +151,8 @@ fun PhotosScreen() {
         topPadding = with(density) { visibleHeightPx.toDp() },
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
         scrollerTopInset = with(density) { visibleHeightPx.toDp() } + 16.dp,
+        groupBy = groupBy,
+        onSectionChange = { currentSection = it },
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,
@@ -250,6 +262,26 @@ fun PhotosScreen() {
                 )
             }
         }
+        // 悬浮层：时间地点胶囊（屏幕水平居中）+ 更多按钮（右侧），垂直中心一致
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = with(density) { visibleHeightPx.toDp() } + 8.dp),
+        ) {
+            currentSection?.let { sec ->
+                DateLocationPill(sec, Modifier.align(Alignment.Center))
+            }
+            MoreOptionsButton(
+                onClick = { showSettings = true },
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+            )
+        }
+    }
+
+    if (showSettings) {
+        PhotoViewSettingsScreen(onBack = { showSettings = false })
     }
 
     if (toggleReadOnly) {

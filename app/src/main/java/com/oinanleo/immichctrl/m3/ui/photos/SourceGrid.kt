@@ -88,6 +88,7 @@ fun SourceGrid(
     state: LazyListState = rememberLazyListState(),
     empty: @Composable () -> Unit = { MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.nothing_here_yet)) },
     header: (LazyListScope.() -> Unit)? = null,
+    onSectionChange: ((GridSection?) -> Unit)? = null,
 ) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
@@ -120,6 +121,7 @@ fun SourceGrid(
                 indicator = settings.storageIndicator,
                 empty = empty,
                 header = header,
+                onSectionChange = onSectionChange,
             )
         }
         if (selection.active) {

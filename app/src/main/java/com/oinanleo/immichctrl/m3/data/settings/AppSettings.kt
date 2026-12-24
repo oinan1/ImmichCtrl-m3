@@ -32,6 +32,13 @@ enum class GroupBy(@androidx.annotation.StringRes val labelRes: Int) {
     val label: String get() = Strings.str(labelRes)
 }
 
+/** Google Photos-style photo grid layout. */
+enum class PhotoLayout(@androidx.annotation.StringRes val labelRes: Int) {
+    STANDARD(R.string.standard), DAY(R.string.day), MONTH(R.string.month);
+
+    val label: String get() = Strings.str(labelRes)
+}
+
 /** Size of photos sent to other apps. */
 enum class ShareSize(@androidx.annotation.StringRes val labelRes: Int) {
     ASK(R.string.ask_each_time), ORIGINAL(R.string.original), LARGE(R.string.large_smaller_file);
@@ -70,6 +77,14 @@ data class AppSettings(
     val cacheMb: Int = 1024,
     val albumSort: AlbumSort = AlbumSort.ACTIVITY,
     val albumGrid: Boolean = true,
+
+    // Photo view (Google Photos-style pill + grid)
+    val photoLayout: PhotoLayout = PhotoLayout.DAY,
+    val stackSimilar: Boolean = false,
+    val showGridDates: Boolean = true,
+    val highlightPhotos: Boolean = false,
+    val showShimmer: Boolean = false,
+    val dynamicPreview: Boolean = true,
 
     // Slideshow
     val slideSeconds: Int = 5,
@@ -140,6 +155,12 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val cache = intPreferencesKey("cache_mb")
         val albumSort = stringPreferencesKey("album_sort")
         val albumGrid = booleanPreferencesKey("album_grid")
+        val photoLayout = stringPreferencesKey("photo_layout")
+        val stackSimilar = booleanPreferencesKey("stack_similar")
+        val showGridDates = booleanPreferencesKey("show_grid_dates")
+        val highlight = booleanPreferencesKey("highlight_photos")
+        val shimmer = booleanPreferencesKey("show_shimmer")
+        val dynamicPreview = booleanPreferencesKey("dynamic_preview")
         val slideSeconds = intPreferencesKey("slide_seconds")
         val slideShuffle = booleanPreferencesKey("slide_shuffle")
         val slideLoop = booleanPreferencesKey("slide_loop")
@@ -202,6 +223,12 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         cacheMb = this[K.cache] ?: 1024,
         albumSort = enumOr(this[K.albumSort], AlbumSort.ACTIVITY),
         albumGrid = this[K.albumGrid] ?: true,
+        photoLayout = enumOr(this[K.photoLayout], PhotoLayout.DAY),
+        stackSimilar = this[K.stackSimilar] ?: false,
+        showGridDates = this[K.showGridDates] ?: true,
+        highlightPhotos = this[K.highlight] ?: false,
+        showShimmer = this[K.shimmer] ?: false,
+        dynamicPreview = this[K.dynamicPreview] ?: true,
         slideSeconds = this[K.slideSeconds] ?: 5,
         slideShuffle = this[K.slideShuffle] ?: false,
         slideLoop = this[K.slideLoop] ?: true,
@@ -254,6 +281,12 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.cache] = s.cacheMb
             p[K.albumSort] = s.albumSort.name
             p[K.albumGrid] = s.albumGrid
+            p[K.photoLayout] = s.photoLayout.name
+            p[K.stackSimilar] = s.stackSimilar
+            p[K.showGridDates] = s.showGridDates
+            p[K.highlight] = s.highlightPhotos
+            p[K.shimmer] = s.showShimmer
+            p[K.dynamicPreview] = s.dynamicPreview
             p[K.slideSeconds] = s.slideSeconds
             p[K.slideShuffle] = s.slideShuffle
             p[K.slideLoop] = s.slideLoop

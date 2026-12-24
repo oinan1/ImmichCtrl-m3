@@ -1070,4 +1070,12 @@
     <string name="egg_one_year">One year ago today 🎉</string>
     <string name="view_in_immichctrl">View in ImmichCtrl</string>
     <string name="scrollbar_handle">Scrollbar handle</string>
+    <string name="standard">Standard</string>
+    <string name="stack_similar">Stack similar photos</string>
+    <string name="show_grid_dates">Show dates in grid</string>
+    <string name="highlight_photos">Highlight photos</string>
+    <string name="show_shimmer">Show shimmer effect</string>
+    <string name="dynamic_preview">Show dynamic preview</string>
+    <string name="photo_view">Photo view</string>
+    <string name="layout">Layout</string>
 </resources>

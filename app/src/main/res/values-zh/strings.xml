@@ -1053,4 +1053,12 @@
     <string name="view_in_immichctrl">在 ImmichCtrl 中查看</string>
     <string name="scrollbar_handle">滚动条手柄</string>
     <string name="upload_to_immich">上传到 Immich</string>
+    <string name="standard">标准</string>
+    <string name="stack_similar">堆叠类似照片</string>
+    <string name="show_grid_dates">在网格中显示日期</string>
+    <string name="highlight_photos">精选照片</string>
+    <string name="show_shimmer">显示微光效果</string>
+    <string name="dynamic_preview">显示动态预览</string>
+    <string name="photo_view">照片视图</string>
+    <string name="layout">布局</string>
 </resources>
