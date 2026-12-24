@@ -242,6 +242,7 @@ fun LibraryScreen() {
         ) {
             TabTitle(stringResource(R.string.library), padded = true)
         }
+    }
 }
 
 
@@ -320,6 +321,7 @@ fun AlbumsScreen(shared: Boolean) {
                 },
             )
         }
+    }
 }
 
 private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {
