@@ -684,7 +684,7 @@ private fun GridFastScroller(
     val thumbSizePx = with(density) { thumbSize.toPx() }
     var boxHeightPx by remember { mutableFloatStateOf(0f) }
 
-    val trackTopPx = with(density) { (statusBarTop + 20.dp).toPx() }
+    val trackTopPx = with(density) { (statusBarTop + 100.dp).toPx() }
     val trackBottomPx = boxHeightPx - with(density) { (bottomInset + 8.dp).toPx() }
     val travelRangePx = (trackBottomPx - trackTopPx - thumbSizePx).coerceAtLeast(1f)
 
@@ -730,7 +730,11 @@ private fun GridFastScroller(
     // 拖动期间手柄由手指直接控制，停止后切回列表实际位置
     var dragging by remember { mutableStateOf(false) }
     var dragPx by remember { mutableFloatStateOf(0f) }
+    // 手柄拖动累积位移（照搬 Lavender）：拖动时累加手指增量，不再用绝对位置映射
+    var totalDrag by remember { mutableFloatStateOf(0f) }
     val thumbTopPx = if (dragging) dragPx else trackTopPx + scrollFraction * travelRangePx
+    // rememberUpdatedState：pointerInput 里读到的是最新值，避免闭包捕获陈旧的手柄位置
+    val currentThumbTopPx by rememberUpdatedState(thumbTopPx)
 
     // 深色胶囊（深浅主题都清晰）
     val capsuleBg = Color(0xCC000000)
@@ -792,24 +796,23 @@ private fun GridFastScroller(
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .pointerInput(Unit) {
-                        var grabOffset = 0f
                         detectVerticalDragGestures(
-                            onDragStart = { pos ->
+                            onDragStart = { _ ->
                                 isDraggingHandle = true
                                 dragging = true
-                                grabOffset = pos.y - thumbTopPx
-                                dragPx = thumbTopPx
-                                // 停住 fling 惯性：把当前 item 序号交给单一消费者（不再另起协程）
+                                // 从当前手柄位置开始累加（照搬 Lavender 的 totalDrag 增量机制）
+                                totalDrag = currentThumbTopPx - trackTopPx
+                                // 停住 fling 惯性：把当前 item 序号交给单一消费者
                                 val idx = state.firstVisibleItemIndex
                                 if (idx >= 0) {
                                     scrollRequests.trySend(idx)
                                 }
                             },
-                            onVerticalDrag = { change, _ ->
-                                // 绝对位置映射：手指位置 - 按下偏移，避免累积误差
-                                val thumbTop = (change.position.y - grabOffset).coerceIn(trackTopPx, trackTopPx + travelRangePx)
-                                dragPx = thumbTop
-                                val progress = (thumbTop - trackTopPx) / travelRangePx
+                            onVerticalDrag = { _, dragAmount ->
+                                // 增量累加（照搬 Lavender）：totalDrag += dragAmount，不再用绝对位置映射
+                                totalDrag = (totalDrag + dragAmount).coerceIn(0f, travelRangePx)
+                                dragPx = trackTopPx + totalDrag
+                                val progress = totalDrag / travelRangePx
                                 val count = state.layoutInfo.totalItemsCount
                                 if (count > 0) {
                                     val target = (progress * (count - 1)).roundToInt()

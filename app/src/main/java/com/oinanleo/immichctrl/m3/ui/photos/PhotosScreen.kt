@@ -179,16 +179,18 @@ fun PhotosScreen() {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)
+                    // onGloballyPositioned 放在 padding 之前，测的是「含 padding 的完整高度」；
+                    // 之前放在 padding 之后，只测到内容（不含 8+4dp padding），少了 12dp，标题底部被裁。
                     .onGloballyPositioned { coords ->
                         val h = coords.size.height.toFloat()
                         if (h > 0f && !topBarMeasured) {
                             topBarMeasured = true
-                            // +2dp 余量：避免 dp↔px 往返的 1px 舍入把「相册」标题底部裁掉一点
+                            // +2dp 余量：避免 dp↔px 往返的 1px 舍入
                             innerContentPx = h + with(density) { 2.dp.toPx() }
                             topBarState.heightOffsetLimit = -(innerContentPx + statusBarPx)
                         }
-                    },
+                    }
+                    .padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp),
             ) {
                 CtrlTopBar(
                     title = when {
