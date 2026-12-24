@@ -690,7 +690,7 @@ private fun GridFastScroller(
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = (-100).dp, y = y.dp),
+                            .offset { IntOffset(x = (-100).dp.roundToPx(), y = y) },
                     ) {
                         Text(
                             "${m.year}",
