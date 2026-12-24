@@ -453,31 +453,33 @@ fun SelectionBar(
                                 label = lblSaveToPhone,
                             )
                         }
-                        // 其余操作收进「更多」菜单（原生 PopupMenu，Drag-to-Open）
-                        DragToOpenMenu(
-                            entries = buildList {
-                                if (anyLocal) add(MenuEntry.Item(lblUpload, onClick = { c.upload(assets); done() }))
-                                if (anyRemote) {
-                                    if (context == SelectionContext.ARCHIVE) {
-                                        add(MenuEntry.Item(lblUnarchive, onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() }))
-                                    } else {
-                                        add(MenuEntry.Item(lblArchive, onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() }))
-                                    }
-                                    add(MenuEntry.Item(lblShareLink, onClick = { linkOptions = true }))
-                                    add(MenuEntry.Item(lblTag, onClick = { pickTag = true }))
-                                    add(MenuEntry.Item(lblStack, onClick = { c.stack(assets); done() }))
-                                    add(MenuEntry.Item(lblChangeDate, onClick = { pickDate = true }))
-                                    add(MenuEntry.Item(lblChangePlace, onClick = { pickPlace = true }))
-                                    add(MenuEntry.Item(lblLock, onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() }))
-                                }
-                                if (anyOnPhone) add(MenuEntry.Item(lblDelPhone, onClick = { c.deleteFromPhone(assets); done() }))
-                                if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) add(MenuEntry.Item(lblRemoveAlbum, onClick = { c.removeFromAlbum(albumId, assets); done() }))
-                                if (anyRemote) add(MenuEntry.Item(lblDelForever, onClick = { confirmDelete = true }, error = true))
-                            },
-                        ) {
-                            IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-                        }
                     }
+                }
+            }
+            // 「更多」菜单（原生 PopupMenu，Drag-to-Open）：主要 context 的其余操作
+            if (context != SelectionContext.TRASH && context != SelectionContext.LOCKED) {
+                DragToOpenMenu(
+                    entries = buildList {
+                        if (anyLocal) add(MenuEntry.Item(lblUpload, onClick = { c.upload(assets); done() }))
+                        if (anyRemote) {
+                            if (context == SelectionContext.ARCHIVE) {
+                                add(MenuEntry.Item(lblUnarchive, onClick = { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_back_to_photos)); done() }))
+                            } else {
+                                add(MenuEntry.Item(lblArchive, onClick = { c.setVisibility(assets, "archive", Strings.str(R.string.archived, countLabel(assets.size, R.plurals.count_items))); done() }))
+                            }
+                            add(MenuEntry.Item(lblShareLink, onClick = { linkOptions = true }))
+                            add(MenuEntry.Item(lblTag, onClick = { pickTag = true }))
+                            add(MenuEntry.Item(lblStack, onClick = { c.stack(assets); done() }))
+                            add(MenuEntry.Item(lblChangeDate, onClick = { pickDate = true }))
+                            add(MenuEntry.Item(lblChangePlace, onClick = { pickPlace = true }))
+                            add(MenuEntry.Item(lblLock, onClick = { c.setVisibility(assets, "locked", Strings.str(R.string.moved_to_the_locked_folder)); done() }))
+                        }
+                        if (anyOnPhone) add(MenuEntry.Item(lblDelPhone, onClick = { c.deleteFromPhone(assets); done() }))
+                        if (context == SelectionContext.ALBUM && albumId != null && canEditAlbum) add(MenuEntry.Item(lblRemoveAlbum, onClick = { c.removeFromAlbum(albumId, assets); done() }))
+                        if (anyRemote) add(MenuEntry.Item(lblDelForever, onClick = { confirmDelete = true }, error = true))
+                    },
+                ) {
+                    IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 }
             }
         },
