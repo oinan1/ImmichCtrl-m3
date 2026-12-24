@@ -623,6 +623,8 @@ private fun GridFastScroller(
     if (dateSections.size < 2) return
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    var lastHapticSection by remember { mutableStateOf<DateSection?>(null) }
 
     val isScrolling by state.interactionSource.collectIsDraggedAsState()
     var isDraggingHandle by remember { mutableStateOf(false) }
@@ -646,7 +648,7 @@ private fun GridFastScroller(
     val thumbSizePx = with(density) { thumbSize.toPx() }
     var boxHeightPx by remember { mutableFloatStateOf(0f) }
 
-    val trackTopPx = with(density) { (statusBarTop + 8.dp).toPx() }
+    val trackTopPx = with(density) { (statusBarTop + 20.dp).toPx() }
     val trackBottomPx = boxHeightPx - with(density) { (bottomInset + 8.dp).toPx() }
     val travelRangePx = (trackBottomPx - trackTopPx - thumbSizePx).coerceAtLeast(1f)
 
@@ -742,6 +744,11 @@ private fun GridFastScroller(
                                 val count = state.layoutInfo.totalItemsCount
                                 if (count > 0) {
                                     val target = (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
+                                    val newSection = dateSections.lastOrNull { it.itemIndex <= target }
+                                    if (newSection != null && newSection != lastHapticSection) {
+                                        lastHapticSection = newSection
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
                                     scope.launch {
                                         when {
                                             progress <= 0f -> state.scrollToItem(0)
@@ -794,7 +801,10 @@ private fun GridFastScroller(
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(currentSection?.label ?: "", fontSize = 14.sp, color = capsuleFg, maxLines = 1)
+                        Text(
+                            currentSection?.let { "${it.year}年${it.month}月" } ?: "",
+                            fontSize = 14.sp, color = capsuleFg, maxLines = 1,
+                        )
                     }
                 }
             }

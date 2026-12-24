@@ -123,12 +123,6 @@ fun PhotosScreen() {
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val topBarState = scrollBehavior.state
-    LaunchedEffect(Unit) {
-        while (true) {
-            System.out.println("TOPBAR cf=${topBarState.collapsedFraction} ho=${topBarState.heightOffset} lim=${topBarState.heightOffsetLimit}")
-            delay(800)
-        }
-    }
     var topBarHeightPx by remember { mutableFloatStateOf(with(density) { (top + 64.dp).toPx() }) }
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
@@ -170,17 +164,17 @@ fun PhotosScreen() {
                 .fillMaxWidth()
                 .onGloballyPositioned { coords ->
                     val h = coords.size.height.toFloat()
-                    if (h > 0f) {
-                        topBarHeightPx = h
-                        topBarState.heightOffsetLimit = -h
-                    }
-                }
-                .graphicsLayer { translationY = topBarState.heightOffset }
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = topBarState.collapsedFraction),
-                )
-                .statusBarsPadding(),
+                    if (h > 0f) topBarHeightPx = h
+                },
         ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = topBarState.collapsedFraction),
+                    )
+                    .statusBarsPadding(),
+            ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
                 CtrlTopBar(
                     title = when {
@@ -233,13 +227,23 @@ fun PhotosScreen() {
                         ) { ProfileAvatar(acc.userId, acc.name) }
                     }
                 })
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.photos),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    modifier = Modifier.graphicsLayer { alpha = 1f - topBarState.collapsedFraction },
-                )
             }
+            }
+            Text(
+                stringResource(R.string.photos),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Gutter, end = Gutter, top = 2.dp, bottom = 4.dp)
+                    .onGloballyPositioned { coords ->
+                        val h = coords.size.height.toFloat()
+                        if (h > 0f) topBarState.heightOffsetLimit = -h
+                    }
+                    .graphicsLayer {
+                        translationY = topBarState.heightOffset
+                        alpha = 1f - topBarState.collapsedFraction
+                    },
+            )
         }
     }
 
