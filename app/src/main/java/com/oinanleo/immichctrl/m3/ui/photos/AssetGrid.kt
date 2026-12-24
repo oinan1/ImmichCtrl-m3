@@ -23,7 +23,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -573,8 +572,9 @@ private fun GridFastScroller(
     modifier: Modifier = Modifier,
 ) {
     if (total < 40) return
-    // 照搬 LavenderPhotos FloatingScrollbar：右侧圆头手柄+把手图标，拖动时左侧滑出日期气泡
+    // 右侧圆头手柄 + 拖动时左侧滑出日期气泡；轨道限制在顶栏与底栏之间，手柄不越过底栏
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
 
     val isScrolling by state.interactionSource.collectIsDraggedAsState()
     var isDraggingHandle by remember { mutableStateOf(false) }
@@ -589,17 +589,30 @@ private fun GridFastScroller(
         }
     }
 
-    var totalDrag by remember { mutableFloatStateOf(targetIndex.toFloat() / total) }
-    var maxHeight by remember { mutableIntStateOf(0) }
+    var maxHeightPx by remember { mutableFloatStateOf(0f) }
+    val thumbHeightPx = with(density) { 48.dp.toPx() }
+    // 可拖动轨道高度 = 可视高度减去手柄自身高度，保证手柄底端不越过轨道底进入底栏
+    val trackHeightPx = (maxHeightPx - thumbHeightPx).coerceAtLeast(1f)
 
-    val firstVisibleItemIndex by remember { derivedStateOf { state.firstVisibleItemIndex } }
-
-    LaunchedEffect(firstVisibleItemIndex, total) {
-        if (!isDraggingHandle) {
-            // 不是拖胶囊滚动的就只更新位置，防止跳动
-            totalDrag = (firstVisibleItemIndex.toFloat() / total) * maxHeight
+    // 精确滚动进度：首项索引 + 首项内偏移/首项高度，再除以总项数
+    val scrollFraction by remember {
+        derivedStateOf {
+            val layout = state.layoutInfo
+            val count = layout.totalItemsCount
+            if (count <= 1) 0f
+            else {
+                val first = layout.visibleItemsInfo.firstOrNull()
+                val size = (first?.size ?: 1).coerceAtLeast(1)
+                ((state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset.toFloat() / size) / count)
+                    .coerceIn(0f, 1f)
+            }
         }
     }
+
+    // 手柄像素位置：拖动时由 totalDragPx 接管（跟手），否则跟随滚动进度
+    var dragging by remember { mutableStateOf(false) }
+    var totalDragPx by remember { mutableFloatStateOf(0f) }
+    val thumbPositionPx = if (dragging) totalDragPx else trackHeightPx * scrollFraction
 
     AnimatedVisibility(
         visible = showHandle,
@@ -607,119 +620,119 @@ private fun GridFastScroller(
         exit = slideOutHorizontally { width -> width },
         modifier = modifier,
     ) {
-        BoxWithConstraints(
+        Box(
             Modifier
                 .fillMaxHeight()
-                .onGloballyPositioned { maxHeight = it.size.height },
+                .onGloballyPositioned { maxHeightPx = it.size.height.toFloat() },
         ) {
-            val thumbHeight = 48.dp
-            val thumbPosition by remember(total) {
-                derivedStateOf {
-                    this@BoxWithConstraints.maxHeight * (state.firstVisibleItemIndex.toFloat() / total)
-                }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset {
+                        IntOffset(
+                            x = 8.dp.roundToPx(),
+                            y = thumbPositionPx.roundToInt(),
+                        )
+                    }
+                    .height(48.dp)
+                    .width(48.dp)
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = 1000.dp,
+                            bottomStart = 1000.dp,
+                            topEnd = 0.dp,
+                            bottomEnd = 0.dp,
+                        ),
+                    )
+                    .background(MaterialTheme.colorScheme.primary)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = {
+                                isDraggingHandle = true
+                                dragging = true
+                                totalDragPx = trackHeightPx * scrollFraction
+                            },
+                            onVerticalDrag = { _, dragAmount ->
+                                totalDragPx = (totalDragPx + dragAmount).coerceIn(0f, trackHeightPx)
+                                val progress = totalDragPx / trackHeightPx
+                                targetIndex = (progress * (total - 1)).roundToInt().coerceIn(0, total - 1)
+                                scope.launch { state.scrollToItem(targetIndex) }
+                            },
+                            onDragEnd = {
+                                isDraggingHandle = false
+                                dragging = false
+                            },
+                            onDragCancel = {
+                                isDraggingHandle = false
+                                dragging = false
+                            },
+                        )
+                    },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Code,
+                    contentDescription = stringResource(R.string.scrollbar_handle),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .offset(x = (-2).dp)
+                        .size(24.dp)
+                        .rotate(90f)
+                        .align(Alignment.Center),
+                )
             }
 
-            @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
-            Box(Modifier.fillMaxHeight()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset {
-                            IntOffset(
-                                x = 8.dp.roundToPx(),
-                                y = thumbPosition.roundToPx(),
-                            )
-                        }
-                        .height(thumbHeight)
-                        .width(48.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 1000.dp,
-                                bottomStart = 1000.dp,
-                                topEnd = 0.dp,
-                                bottomEnd = 0.dp,
-                            ),
+            // 日期气泡：clamp 在可视区域内，不被底栏裁切
+            val bubbleHeightPx = with(density) { 32.dp.toPx() }
+            val bubbleOffsetPx = with(density) { 8.dp.toPx() }
+            val bubbleY = (thumbPositionPx + bubbleOffsetPx).coerceAtMost((maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
+            val layoutDirection = LocalLayoutDirection.current
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            x = 8.dp.roundToPx(),
+                            y = bubbleY.roundToInt(),
                         )
-                        .background(MaterialTheme.colorScheme.primary)
-                        .pointerInput(Unit) {
-                            detectVerticalDragGestures(
-                                onDragStart = { isDraggingHandle = true },
-                                onVerticalDrag = { _, dragAmount ->
-                                    val scrollbarHeight = maxHeight.coerceAtLeast(1)
-                                    totalDrag += dragAmount
-                                    val newIndex = (totalDrag / scrollbarHeight) * total
-                                    if (!newIndex.isNaN()) {
-                                        targetIndex = newIndex.roundToInt().coerceIn(0, total - 1)
-                                        scope.launch { state.scrollToItem(targetIndex) }
-                                    }
-                                },
-                                onDragEnd = { isDraggingHandle = false },
-                                onDragCancel = { isDraggingHandle = false },
-                            )
-                        },
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Code,
-                        contentDescription = stringResource(R.string.scrollbar_handle),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier
-                            .offset(x = (-2).dp)
-                            .size(24.dp)
-                            .rotate(90f)
-                            .align(Alignment.Center),
-                    )
-                }
-
-                val layoutDirection = LocalLayoutDirection.current
-                Box(
+                    }
+                    .graphicsLayer {
+                        translationX = if (layoutDirection == LayoutDirection.Rtl) 220f else -220f
+                    },
+            ) {
+                AnimatedVisibility(
+                    visible = isDraggingHandle,
+                    enter = slideInHorizontally { width -> width / 4 } + fadeIn(),
+                    exit = slideOutHorizontally { width -> width / 4 } + fadeOut(),
                     modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                x = 8.dp.roundToPx(),
-                                y = (thumbPosition + 8.dp).roundToPx(),
-                            )
-                        }
-                        .graphicsLayer {
-                            translationX = if (layoutDirection == LayoutDirection.Rtl) 220f else -220f
-                        },
+                        .align(Alignment.CenterStart)
+                        .height(32.dp)
+                        .wrapContentWidth(),
                 ) {
-                    AnimatedVisibility(
-                        visible = isDraggingHandle,
-                        enter = slideInHorizontally { width -> width / 4 } + fadeIn(),
-                        exit = slideOutHorizontally { width -> width / 4 } + fadeOut(),
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
                             .height(32.dp)
-                            .wrapContentWidth(),
+                            .wrapContentWidth()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .padding(8.dp, 4.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .height(32.dp)
-                                .wrapContentWidth()
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .padding(8.dp, 4.dp),
-                        ) {
-                            var lastLabel by remember { mutableStateOf<String?>(null) }
-                            val labelText by remember {
-                                derivedStateOf {
-                                    val l = label(targetIndex) ?: lastLabel
-                                    lastLabel = l
-                                    l
-                                }
+                        var lastLabel by remember { mutableStateOf<String?>(null) }
+                        val labelText by remember {
+                            derivedStateOf {
+                                val l = label(targetIndex) ?: lastLabel
+                                lastLabel = l
+                                l
                             }
-                            Text(
-                                text = labelText ?: "",
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.align(Alignment.CenterStart),
-                            )
                         }
+                        Text(
+                            text = labelText ?: "",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.align(Alignment.CenterStart),
+                        )
                     }
                 }
             }
         }
     }
 }
-
 

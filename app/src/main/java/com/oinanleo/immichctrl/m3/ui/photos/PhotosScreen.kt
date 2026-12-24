@@ -81,8 +81,15 @@ import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import com.oinanleo.immichctrl.m3.Strings
 import com.oinanleo.immichctrl.m3.R
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
 
 /** The Photos tab: everything on the server, newest first, with memories on top. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhotosScreen() {
     val c = LocalContext.current.container
@@ -111,13 +118,17 @@ fun PhotosScreen() {
         else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).filter { it.assets.isNotEmpty() }
     }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val density = LocalDensity.current
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val topBarState = scrollBehavior.state
+    var topBarHeightPx by remember { mutableFloatStateOf(with(density) { (top + 64.dp).toPx() }) }
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         SourceGrid(
             source = source,
         context = SelectionContext.TIMELINE,
-        topPadding = top + 56.dp,
+        topPadding = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() },
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
         scrollerTopInset = 64.dp,
         empty = {
@@ -144,12 +155,27 @@ fun PhotosScreen() {
         },
     )
 
-        // 顶部固定悬浮条：备份与头像按钮一直浮着，带实体背景
+        // 顶部悬浮条：跟随滚动手势收起/展开（Enter Always），背景渐变与页面融合、无硬分界
         Column(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .onGloballyPositioned { coords ->
+                    val h = coords.size.height.toFloat()
+                    if (h > 0f) {
+                        topBarHeightPx = h
+                        topBarState.heightOffsetLimit = -h
+                    }
+                }
+                .graphicsLayer { translationY = topBarState.heightOffset }
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
+                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f),
+                        ),
+                    ),
+                )
                 .statusBarsPadding(),
         ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
