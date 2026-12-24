@@ -169,14 +169,7 @@ fun PhotosScreen() {
                     }
                 }
                 .graphicsLayer { translationY = topBarState.heightOffset }
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
-                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f),
-                        ),
-                    ),
-                )
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .statusBarsPadding(),
         ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {

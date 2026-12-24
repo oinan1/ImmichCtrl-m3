@@ -66,7 +66,10 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -165,6 +168,7 @@ class Selection {
  * Photo grid for any [AssetSource]. Tap opens, long-press starts selecting (keep dragging to select
  * a run), pinch changes the number of columns, the right edge has a fast scroller.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AssetGrid(
     source: AssetSource,
@@ -391,6 +395,7 @@ fun AssetGrid(
                 GridFastScroller(
                     state = state,
                     total = gridItems.size,
+                    headerOffset = headerCount,
                     label = { i ->
                         val g = currentItems.getOrNull(i) ?: return@GridFastScroller null
                         source.buckets.getOrNull(g.bucket)?.label
@@ -406,12 +411,21 @@ fun AssetGrid(
     LaunchedEffect(source.refreshing) {
         if (!source.refreshing) pulled = false
     }
+    val refreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = pulled && source.refreshing,
         onRefresh = {
             System.out.println("PTRPULL fired")
             pulled = true
             source.pullRefresh()
+        },
+        state = refreshState,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = refreshState,
+                isRefreshing = pulled && source.refreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         },
         modifier = modifier.fillMaxSize(),
     ) {
@@ -568,11 +582,12 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
 private fun GridFastScroller(
     state: LazyListState,
     total: Int,
+    headerOffset: Int,
     label: (Int) -> String?,
     modifier: Modifier = Modifier,
 ) {
     if (total < 40) return
-    // 右侧圆头手柄 + 拖动时左侧滑出日期气泡；轨道限制在顶栏与底栏之间，手柄不越过底栏
+    // 右侧圆头手柄 + 拖动时左侧滑出日期气泡；轨道严格限制在列表可视区域内
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
@@ -591,28 +606,28 @@ private fun GridFastScroller(
 
     var maxHeightPx by remember { mutableFloatStateOf(0f) }
     val thumbHeightPx = with(density) { 48.dp.toPx() }
-    // 可拖动轨道高度 = 可视高度减去手柄自身高度，保证手柄底端不越过轨道底进入底栏
+    // 可拖动轨道高度 = 可视高度减去手柄自身高度，手柄底端不越过轨道底进入底栏
     val trackHeightPx = (maxHeightPx - thumbHeightPx).coerceAtLeast(1f)
 
-    // 精确滚动进度：首项索引 + 首项内偏移/首项高度，再除以总项数
+    // 列表实际滚动位置的比例（首项索引 + 首项内偏移/首项高度，再除以总项数），非拖动时定位手柄
     val scrollFraction by remember {
         derivedStateOf {
-            val layout = state.layoutInfo
-            val count = layout.totalItemsCount
-            if (count <= 1) 0f
+            val info = state.layoutInfo
+            val count = info.totalItemsCount
+            if (count <= 0) 0f
             else {
-                val first = layout.visibleItemsInfo.firstOrNull()
-                val size = (first?.size ?: 1).coerceAtLeast(1)
+                val first = info.visibleItemsInfo.firstOrNull()
+                val size = (first?.size ?: 0).coerceAtLeast(1)
                 ((state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset.toFloat() / size) / count)
                     .coerceIn(0f, 1f)
             }
         }
     }
 
-    // 手柄像素位置：拖动时由 totalDragPx 接管（跟手），否则跟随滚动进度
+    // 拖动期间手柄由手指直接控制（dragPx），停止后切回列表实际位置，避免双向反馈跳动
     var dragging by remember { mutableStateOf(false) }
-    var totalDragPx by remember { mutableFloatStateOf(0f) }
-    val thumbPositionPx = if (dragging) totalDragPx else trackHeightPx * scrollFraction
+    var dragPx by remember { mutableFloatStateOf(0f) }
+    val thumbPositionPx = if (dragging) dragPx else trackHeightPx * scrollFraction
 
     AnimatedVisibility(
         visible = showHandle,
@@ -650,13 +665,23 @@ private fun GridFastScroller(
                             onDragStart = {
                                 isDraggingHandle = true
                                 dragging = true
-                                totalDragPx = trackHeightPx * scrollFraction
+                                dragPx = trackHeightPx * scrollFraction
                             },
                             onVerticalDrag = { _, dragAmount ->
-                                totalDragPx = (totalDragPx + dragAmount).coerceIn(0f, trackHeightPx)
-                                val progress = totalDragPx / trackHeightPx
+                                dragPx = (dragPx + dragAmount).coerceIn(0f, trackHeightPx)
+                                val progress = dragPx / trackHeightPx
                                 targetIndex = (progress * (total - 1)).roundToInt().coerceIn(0, total - 1)
-                                scope.launch { state.scrollToItem(targetIndex) }
+                                scope.launch {
+                                    when {
+                                        progress <= 0f -> state.scrollToItem(0)
+                                        progress >= 1f -> {
+                                            // 滚到最后一张照片行，再强制滚到最大滚动位置，确保真正到末尾
+                                            state.scrollToItem(headerOffset + total - 1)
+                                            if (state.canScrollForward) state.scrollBy(1_000_000f)
+                                        }
+                                        else -> state.scrollToItem(headerOffset + targetIndex)
+                                    }
+                                }
                             },
                             onDragEnd = {
                                 isDraggingHandle = false
@@ -684,7 +709,8 @@ private fun GridFastScroller(
             // 日期气泡：clamp 在可视区域内，不被底栏裁切
             val bubbleHeightPx = with(density) { 32.dp.toPx() }
             val bubbleOffsetPx = with(density) { 8.dp.toPx() }
-            val bubbleY = (thumbPositionPx + bubbleOffsetPx).coerceAtMost((maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
+            val bubbleY = (thumbPositionPx + bubbleOffsetPx)
+                .coerceIn(0f, (maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
             val layoutDirection = LocalLayoutDirection.current
             Box(
                 modifier = Modifier
