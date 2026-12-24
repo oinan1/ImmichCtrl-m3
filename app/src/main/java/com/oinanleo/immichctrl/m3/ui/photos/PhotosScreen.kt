@@ -131,7 +131,7 @@ fun PhotosScreen() {
         context = SelectionContext.TIMELINE,
         topPadding = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() },
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
-        scrollerTopInset = 64.dp,
+        scrollerTopInset = with(density) { topBarHeightPx.toDp() } + 64.dp,
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,

@@ -67,7 +67,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -400,7 +401,7 @@ fun AssetGrid(
                         val g = currentItems.getOrNull(i) ?: return@GridFastScroller null
                         source.buckets.getOrNull(g.bucket)?.label
                     },
-                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().wrapContentWidth().padding(top = topPadding + scrollerTopInset, bottom = bottom),
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().wrapContentWidth().padding(top = scrollerTopInset, bottom = bottom),
                 )
             }
         }
@@ -412,24 +413,37 @@ fun AssetGrid(
         if (!source.refreshing) pulled = false
     }
     val refreshState = rememberPullToRefreshState()
-    PullToRefreshBox(
-        isRefreshing = pulled && source.refreshing,
-        onRefresh = {
-            System.out.println("PTRPULL fired")
-            pulled = true
-            source.pullRefresh()
-        },
-        state = refreshState,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
+    val refreshing = pulled && source.refreshing
+    Box(
+        modifier
+            .fillMaxSize()
+            .pullToRefresh(
                 state = refreshState,
-                isRefreshing = pulled && source.refreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        modifier = modifier.fillMaxSize(),
+                isRefreshing = refreshing,
+                onRefresh = {
+                    System.out.println("PTRPULL fired")
+                    pulled = true
+                    source.pullRefresh()
+                },
+            ),
     ) {
         content()
+        // M3 Expressive 下拉指示器：胶囊形，随下拉进度弹性缩放进入
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .graphicsLayer {
+                    val f = if (refreshing) 1f
+                    else LinearOutSlowInEasing.transform(refreshState.distanceFraction).coerceIn(0f, 1f)
+                    scaleX = f
+                    scaleY = f
+                },
+        ) {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = refreshState,
+                isRefreshing = refreshing,
+            )
+        }
     }
 }
 

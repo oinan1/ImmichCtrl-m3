@@ -123,7 +123,7 @@ fun PhonePhotosScreen() {
         source = source,
         context = SelectionContext.LOCAL,
         topPadding = top,
-        scrollerTopInset = 64.dp,
+        scrollerTopInset = top + 64.dp,
         selectable = false,
         empty = {
             if (!hasAccess) {
