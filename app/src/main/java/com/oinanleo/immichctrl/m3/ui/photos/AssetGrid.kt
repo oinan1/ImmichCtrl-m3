@@ -261,6 +261,32 @@ fun AssetGrid(
     val density = LocalDensity.current
     val edgePx = with(density) { 72.dp.toPx() }
 
+    // 每行（LazyColumn item）的像素边界，用于快速滚动像素级定位：
+    // 照片行是正方形（cellWidth + 2dp 底间距），月份头/日头是固定文字行高，头部记忆行固定 176dp。
+    val rowInfos = remember(gridItems, headerCount, gridWidth, cols, density.density, density.fontScale) {
+        val cellGapPx = with(density) { (4 + 2 * (cols - 1)).dp.toPx() }
+        val cellWidthPx = (gridWidth - cellGapPx) / cols
+        val assetRowPx = cellWidthPx + with(density) { 2.dp.toPx() }
+        val monthPx = with(density) { (22 + 4).dp.toPx() } + with(density) { 24.sp.toPx() }
+        val dayPx = with(density) { (8 + 6).dp.toPx() } + with(density) { 20.sp.toPx() }
+        buildList {
+            var y = 0f
+            if (headerCount > 0) {
+                val h = with(density) { 176.dp.toPx() }
+                add(GridRowInfo(0, y, h)); y += h
+            }
+            gridItems.forEachIndexed { i, g ->
+                val h = when (g) {
+                    is MonthHeader -> monthPx
+                    is DayHeader -> dayPx
+                    is AssetRow, is PlaceholderRow -> assetRowPx
+                }
+                add(GridRowInfo(headerCount + i, y, h))
+                y += h
+            }
+        }
+    }
+
     /** Which asset (global index) is under a point in the list. */
     fun hit(pos: Offset): Pair<Int, Asset>? {
         val info = state.layoutInfo
@@ -415,6 +441,7 @@ fun AssetGrid(
                 GridFastScroller(
                     state = state,
                     dateSections = dateSections,
+                    rowInfos = rowInfos,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -611,6 +638,19 @@ private data class DateSection(
     val label: String,
 )
 
+/** 一行（LazyColumn item）在内容里的像素边界，用于把「item 序号」换算成「滚动像素」。 */
+private data class GridRowInfo(
+    val firstItemIndex: Int,
+    val startPx: Float,
+    val heightPx: Float,
+)
+
+/** 一次滚动目标：滚到第 itemIndex 个 item 内再偏移 scrollOffset 像素（像素级定位）。 */
+private data class ScrollTarget(
+    val itemIndex: Int,
+    val scrollOffset: Int,
+)
+
 /**
  * Google Photos 风格快速滚动轨道：右侧年份刻度 + 可拖动手柄 + 日期气泡。
  * 叠加在照片网格上方，不占用布局、不拦截网格触摸（仅手柄可拖）。
@@ -619,10 +659,10 @@ private data class DateSection(
 private fun GridFastScroller(
     state: LazyListState,
     dateSections: List<DateSection>,
+    rowInfos: List<GridRowInfo>,
     modifier: Modifier = Modifier,
 ) {
     if (dateSections.size < 2) return
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     var lastHapticSection by remember { mutableStateOf<DateSection?>(null) }
@@ -653,50 +693,35 @@ private fun GridFastScroller(
     val trackBottomPx = boxHeightPx - with(density) { (bottomInset + 8.dp).toPx() }
     val travelRangePx = (trackBottomPx - trackTopPx - thumbSizePx).coerceAtLeast(1f)
 
-    // 整个时间线的滚动进度
-    val scrollFraction by remember {
-        derivedStateOf {
-            val info = state.layoutInfo
-            val count = info.totalItemsCount
-            if (count <= 0) 0f
-            else {
-                val first = info.visibleItemsInfo.firstOrNull()
-                val size = (first?.size ?: 0).coerceAtLeast(1)
-                ((state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset.toFloat() / size) / count)
-                    .coerceIn(0f, 1f)
-            }
-        }
+    // 每行像素前缀和：prefix[i] = 前 i 行累计高度，把「item 序号」换算成「滚动像素」。
+    val prefixHeights = remember(rowInfos) {
+        val arr = FloatArray(rowInfos.size + 1)
+        rowInfos.forEachIndexed { i, r -> arr[i + 1] = arr[i] + r.heightPx }
+        arr
     }
+    val contentHeightPx = prefixHeights.lastOrNull() ?: 0f
+
+    // 最大可滚动像素：内容总高 - 视口高（顶栏 topPadding 不参与，轨道固定在全屏）。
+    val maxScrollPx = (contentHeightPx - boxHeightPx).coerceAtLeast(1f)
+
+    // 滚动进度：按像素算（不再按 item 序号均摊，行高不一致时也不漂移）。
+    val firstIndex = state.firstVisibleItemIndex
+    val firstOffset = state.firstVisibleItemScrollOffset
+    val currentPx = if (firstIndex in 0 until prefixHeights.size) prefixHeights[firstIndex] + firstOffset else 0f
+    val scrollFraction = (currentPx / maxScrollPx).coerceIn(0f, 1f)
 
     // 年份刻度：每年第一个分组（位置按实际 item 分布，不平均）
     val yearMarkers = remember(dateSections) { dateSections.distinctBy { it.year } }
 
     // 当前定位的年月
-    val currentSection by remember(dateSections) {
-        derivedStateOf {
-            val idx = state.firstVisibleItemIndex
-            dateSections.lastOrNull { it.itemIndex <= idx } ?: dateSections.firstOrNull()
-        }
-    }
+    val currentSection = dateSections.lastOrNull { it.itemIndex <= firstIndex } ?: dateSections.firstOrNull()
 
-    // 合并滚动请求：CONFLATED channel 只保留最新目标，单一消费者执行即时定位
-    val scrollRequests = remember { Channel<Int>(Channel.CONFLATED) }
-    LaunchedEffect(Unit) {
-        var lastTarget = -1
+    // 合并滚动请求：CONFLATED channel 只保留最新目标，单一消费者执行像素级定位。
+    // scrollToItem(index, offset) 即时吸附，同时取消在途 fling 惯性（不再 scrollBy(1_000_000f)）。
+    val scrollRequests = remember { Channel<ScrollTarget>(Channel.CONFLATED) }
+    LaunchedEffect(rowInfos) {
         for (target in scrollRequests) {
-            if (target != lastTarget) {
-                lastTarget = target
-                val count = state.layoutInfo.totalItemsCount
-                if (count > 0) {
-                    val idx = target.coerceIn(0, count - 1)
-                    if (idx >= count - 1) {
-                        state.scrollToItem(count - 1)
-                        if (state.canScrollForward) state.scrollBy(1_000_000f)
-                    } else {
-                        state.scrollToItem(idx)
-                    }
-                }
-            }
+            state.scrollToItem(target.itemIndex, target.scrollOffset)
         }
     }
 
@@ -722,12 +747,14 @@ private fun GridFastScroller(
         ) {
             // 年份胶囊：屏幕水平居中，覆盖在照片网格上方，对应年份第一张照片的网格行顶部
             if (isDraggingHandle) {
-                val totalCount = state.layoutInfo.totalItemsCount.coerceAtLeast(1)
                 val capsuleHeightPx = with(density) { 32.dp.toPx() }
                 val minGapPx = with(density) { 8.dp.toPx() }
-                // 按位置排序后做碰撞检测：间距不足时隐藏次要年份，不强行挤在一起
+                // 年份胶囊按「该年第一行像素位置 / 最大滚动像素」映射，不再按 item 序号均摊
                 val markers = yearMarkers
-                    .map { m -> m to trackTopPx + (m.itemIndex.toFloat() / totalCount) * travelRangePx }
+                    .map { m ->
+                        val startPx = if (m.itemIndex in prefixHeights.indices) prefixHeights[m.itemIndex] else contentHeightPx
+                        m to trackTopPx + (startPx / maxScrollPx) * travelRangePx
+                    }
                     .sortedBy { it.second }
                 var lastBottom = Float.NEGATIVE_INFINITY
                 markers.forEach { (m, y) ->
@@ -770,25 +797,41 @@ private fun GridFastScroller(
                                 dragging = true
                                 grabOffset = pos.y - thumbTopPx
                                 dragPx = thumbTopPx
-                                // 立即停止此前的 fling 惯性
-                                scope.launch { state.scrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
+                                // 停住 fling 惯性：把当前像素位置交给单一消费者（不再另起协程）
+                                val idx = state.firstVisibleItemIndex
+                                if (idx >= 0) {
+                                    scrollRequests.trySend(ScrollTarget(idx, state.firstVisibleItemScrollOffset))
+                                }
                             },
                             onVerticalDrag = { change, _ ->
                                 // 绝对位置映射：手指位置 - 按下偏移，避免累积误差
                                 val thumbTop = (change.position.y - grabOffset).coerceIn(trackTopPx, trackTopPx + travelRangePx)
                                 dragPx = thumbTop
                                 val progress = (thumbTop - trackTopPx) / travelRangePx
-                                val count = state.layoutInfo.totalItemsCount
-                                if (count > 0) {
-                                    val target = (progress * (count - 1)).roundToInt()
-                                    val newSection = dateSections.lastOrNull { it.itemIndex <= target }
-                                    if (newSection != null && newSection != lastHapticSection) {
-                                        lastHapticSection = newSection
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                val targetPx = progress * maxScrollPx
+                                // 二分查找包含 targetPx 的行，得到像素级 ScrollTarget
+                                var lo = 0
+                                var hi = rowInfos.lastIndex
+                                var found = 0
+                                while (lo <= hi) {
+                                    val mid = (lo + hi) ushr 1
+                                    if (rowInfos[mid].startPx <= targetPx) {
+                                        found = mid
+                                        lo = mid + 1
+                                    } else {
+                                        hi = mid - 1
                                     }
-                                    // 提交最新目标，CONFLATED 自动丢弃旧请求
-                                    scrollRequests.trySend(target)
                                 }
+                                val row = rowInfos[found]
+                                val newSection = dateSections.lastOrNull { it.itemIndex <= row.firstItemIndex }
+                                if (newSection != null && newSection != lastHapticSection) {
+                                    lastHapticSection = newSection
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                val offset = (targetPx - row.startPx).roundToInt()
+                                    .coerceIn(0, (row.heightPx - 1f).roundToInt().coerceAtLeast(0))
+                                // 提交最新目标，CONFLATED 自动丢弃旧请求
+                                scrollRequests.trySend(ScrollTarget(row.firstItemIndex, offset))
                             },
                             onDragEnd = {
                                 isDraggingHandle = false

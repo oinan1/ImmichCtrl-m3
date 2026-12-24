@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -123,16 +124,23 @@ fun PhotosScreen() {
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val topBarState = scrollBehavior.state
-    var topBarHeightPx by remember { mutableFloatStateOf(with(density) { (top + 64.dp).toPx() }) }
+    // 顶栏展开高度 = 状态栏 + 内容（工具栏 + 大标题）。内容只在首次布局量一次，收起时不再重测，
+    // 否则会越收越短、grid 的 topPadding 跟着漂移。
+    val statusBarPx = with(density) { top.toPx() }
+    var innerContentPx by remember { mutableFloatStateOf(with(density) { 100.dp.toPx() }) }
+    var topBarMeasured by remember { mutableStateOf(false) }
+    val expandedHeightPx = innerContentPx + statusBarPx
+    val visibleHeightPx = (expandedHeightPx + topBarState.heightOffset).coerceIn(0f, expandedHeightPx)
+    val pageBg = MaterialTheme.colorScheme.background
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
     Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         SourceGrid(
             source = source,
         context = SelectionContext.TIMELINE,
-        topPadding = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() },
+        topPadding = with(density) { visibleHeightPx.toDp() },
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
-        scrollerTopInset = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() } + 16.dp,
+        scrollerTopInset = with(density) { visibleHeightPx.toDp() } + 16.dp,
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,
@@ -157,22 +165,30 @@ fun PhotosScreen() {
         },
     )
 
-        // 顶部悬浮条：跟随滚动手势收起/展开（Enter Always），背景渐变与页面融合、无硬分界
+        // 顶栏真实布局折叠：测量高度随 heightOffset 收缩，内容被 clipToBounds 裁掉，背景用不透明页面色。
+        // 不再用 graphicsLayer 位移（那只会移绘制层，不改变占位，导致内容穿透、文字按钮悬浮）。
         Column(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    val h = coords.size.height.toFloat()
-                    if (h > 0f) {
-                        topBarHeightPx = h
-                        topBarState.heightOffsetLimit = -h
-                    }
-                }
-                .graphicsLayer { translationY = topBarState.heightOffset }
+                .then(if (topBarMeasured) Modifier.height(with(density) { visibleHeightPx.toDp() }) else Modifier)
+                .clipToBounds()
+                .background(pageBg)
                 .statusBarsPadding(),
         ) {
-            Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)
+                    .onGloballyPositioned { coords ->
+                        val h = coords.size.height.toFloat()
+                        if (h > 0f && !topBarMeasured) {
+                            topBarMeasured = true
+                            innerContentPx = h
+                            topBarState.heightOffsetLimit = -(h + statusBarPx)
+                        }
+                    },
+            ) {
                 CtrlTopBar(
                     title = when {
                         settings.readOnly -> stringResource(R.string.read_only_mode)
