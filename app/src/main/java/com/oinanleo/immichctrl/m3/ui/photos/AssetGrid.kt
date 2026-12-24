@@ -753,7 +753,7 @@ private fun GridFastScroller(
 
             // 日期气泡：手柄左侧、垂直居中、拖动时显示
             val bubbleHeightPx = with(density) { 32.dp.toPx() }
-            val bubbleY = (thumbPositionPx + 8.dp.toPx())
+            val bubbleY = (thumbPositionPx + with(density) { 8.dp.toPx() })
                 .coerceIn(0f, (maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
             Box(
                 Modifier
