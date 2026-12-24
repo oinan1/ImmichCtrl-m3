@@ -68,6 +68,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -110,6 +117,7 @@ private const val ISSUES_URL = "$REPO_URL/issues"
 private const val LICENCE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 /** The You page, opened from your profile picture: who you're signed in as, your storage, backup, and where the settings live. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouScreen() {
     val context = LocalContext.current
@@ -119,6 +127,10 @@ fun YouScreen() {
     val session by c.sessions.active.collectAsStateWithLifecycle()
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val acc = session?.account ?: return
+    val density = LocalDensity.current
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val topBarState = scrollBehavior.state
+    var topBarHeightPx by remember { mutableFloatStateOf(with(density) { 80.dp.toPx() }) }
     val me = rememberLoader("you-me") { c.api.me() }
     val stats = rememberLoader("you-stats") { c.api.assetStats(visibility = "timeline") }
     val storage = rememberLoader("you-storage") { c.api.serverStorage() }
@@ -138,9 +150,8 @@ fun YouScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(stringResource(R.string.you))
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + LocalBottomClearance.current)) {
+    Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() }, bottom = 24.dp + LocalBottomClearance.current)) {
             Row(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 val m = me.value
                 DragToOpenMenu(
@@ -373,6 +384,22 @@ fun YouScreen() {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 4.dp),
                 textAlign = TextAlign.Center,
             )
+        }
+        // 顶栏浮层：随滑动收起/展开
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    val h = coords.size.height.toFloat()
+                    if (h > 0f) {
+                        topBarHeightPx = h
+                        topBarState.heightOffsetLimit = -h
+                    }
+                }
+                .graphicsLayer { translationY = topBarState.heightOffset },
+        ) {
+            ScreenTopBar(stringResource(R.string.you))
         }
     }
 

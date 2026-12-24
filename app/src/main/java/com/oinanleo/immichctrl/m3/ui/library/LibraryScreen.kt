@@ -105,6 +105,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,6 +149,7 @@ import com.oinanleo.immichctrl.m3.R
 
 
 /** The Library tab: collections. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen() {
     val c = LocalContext.current.container
@@ -151,12 +158,13 @@ fun LibraryScreen() {
     val partners = rememberLoader("partners-with") { c.api.partners("shared-with") }
     val partnersWithMe = partners.value.orEmpty()
 
+    val density = LocalDensity.current
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val topBarState = scrollBehavior.state
+    var topBarHeightPx by remember { mutableFloatStateOf(with(density) { 120.dp.toPx() }) }
 
     val refreshState = rememberPullToRefreshState()
-    Column(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
-        TabTitle(stringResource(R.string.library), padded = true)
-    }
+    Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
     PullToRefreshBox(
         isRefreshing = partners.refreshing,
         onRefresh = { partners.reload(silent = true) },
@@ -174,7 +182,7 @@ fun LibraryScreen() {
     LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
-            contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),
+            contentPadding = PaddingValues(start = Gutter, end = Gutter, top = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() }, bottom = LocalBottomClearance.current + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -216,12 +224,30 @@ fun LibraryScreen() {
             }
         }
     }
-    }
+        // 顶栏浮层：随滑动收起/展开
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    val h = coords.size.height.toFloat()
+                    if (h > 0f) {
+                        topBarHeightPx = h
+                        topBarState.heightOffsetLimit = -h
+                    }
+                }
+                .graphicsLayer { translationY = topBarState.heightOffset }
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .statusBarsPadding(),
+        ) {
+            TabTitle(stringResource(R.string.library), padded = true)
+        }
 }
 
 
 
 /** All albums, or only the ones shared with you. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlbumsScreen(shared: Boolean) {
     val c = LocalContext.current.container
@@ -229,22 +255,13 @@ fun AlbumsScreen(shared: Boolean) {
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val albums = rememberLoader("albums-$shared") { c.api.albums().filter { if (shared) it.ownerUserId != c.me else true } }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).statusBarsPadding()) {
-            TabTitle(
-                if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums),
-                padded = true,
-                trailing = {
-                    DragToOpenMenu(
-                        entries = AlbumSort.entries.map { sort ->
-                            MenuEntry.Item(sort.label, onClick = { scope.launch { c.settings.update { it.copy(albumSort = sort) } } }, checked = sort == settings.albumSort)
-                        },
-                    ) {
-                        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
-                    }
-                },
-            )
-        }
+
+    val density = LocalDensity.current
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val topBarState = scrollBehavior.state
+    var topBarHeightPx by remember { mutableFloatStateOf(with(density) { 120.dp.toPx() }) }
+
+    Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         val refreshState = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = albums.refreshing,
@@ -265,14 +282,44 @@ fun AlbumsScreen(shared: Boolean) {
             is Load.Err -> ErrorView(s.message) { albums.reload() }
             is Load.Ok -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(150.dp),
-                contentPadding = PaddingValues(Gutter),
+                contentPadding = PaddingValues(start = Gutter, end = Gutter, top = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() }, bottom = Gutter),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(sortAlbums(s.value, settings.albumSort), key = { it.id }) { a -> AlbumCard(a) { nav.album(a.id) } }
             }
         }
-        }    }
+    }
+        // 顶栏浮层：随滑动收起/展开
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    val h = coords.size.height.toFloat()
+                    if (h > 0f) {
+                        topBarHeightPx = h
+                        topBarState.heightOffsetLimit = -h
+                    }
+                }
+                .graphicsLayer { translationY = topBarState.heightOffset }
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .statusBarsPadding(),
+        ) {
+            TabTitle(
+                if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums),
+                padded = true,
+                trailing = {
+                    DragToOpenMenu(
+                        entries = AlbumSort.entries.map { sort ->
+                            MenuEntry.Item(sort.label, onClick = { scope.launch { c.settings.update { it.copy(albumSort = sort) } } }, checked = sort == settings.albumSort)
+                        },
+                    ) {
+                        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
+                    }
+                },
+            )
+        }
 }
 
 private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {
