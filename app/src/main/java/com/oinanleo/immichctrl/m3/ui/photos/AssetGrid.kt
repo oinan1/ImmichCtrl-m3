@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.oinanleo.immichctrl.m3.ui.photos
+import java.time.YearMonth
 
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -47,6 +48,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
 import com.oinanleo.immichctrl.m3.ui.nav.LocalSharedTransitionScope
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
@@ -89,6 +92,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -194,6 +198,18 @@ fun AssetGrid(
     val gridItems = remember(gridBuilder, source.buckets, cols, groupBy) { gridBuilder.build(source.buckets, cols, groupBy) }
     val byKey = remember(gridItems) { gridItems.associateBy { it.key } }
     val headerCount = if (header != null) 1 else 0
+    // 月份分组在网格中的位置（年份/月份 -> LazyColumn item index），供快速滚动定位
+    val dateSections = remember(gridItems, source.buckets, headerCount) {
+        buildList {
+            gridItems.forEachIndexed { i, g ->
+                if (g is MonthHeader) {
+                    val bucket = source.buckets.getOrNull(g.bucket) ?: return@forEachIndexed
+                    val ym = runCatching { YearMonth.parse(bucket.key.take(7)) }.getOrNull() ?: return@forEachIndexed
+                    add(DateSection(ym.year, ym.monthValue, headerCount + i, bucket.label ?: g.label))
+                }
+            }
+        }
+    }
     // 从查看器的日期行点进来的：滚动到这张照片（时间轴预览）
     val focusContainer = LocalContext.current.container
     val focus = focusContainer.focusAsset.collectAsStateWithLifecycle()
@@ -394,12 +410,7 @@ fun AssetGrid(
                 }
                 GridFastScroller(
                     state = state,
-                    total = gridItems.size,
-                    headerOffset = headerCount,
-                    label = { i ->
-                        val g = currentItems.getOrNull(i) ?: return@GridFastScroller null
-                        source.buckets.getOrNull(g.bucket)?.label
-                    },
+                    dateSections = dateSections,
                     modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().wrapContentWidth().padding(top = scrollerTopInset, bottom = bottom),
                 )
             }
@@ -588,41 +599,46 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
 
 
 
+/** 一个月份分组在照片网格中的位置，用于快速滚动定位。 */
+private data class DateSection(
+    val year: Int,
+    val month: Int,
+    val itemIndex: Int,
+    val label: String,
+)
+
 /**
- * A thumb on the right edge for jumping through years of photos. Dragging shows the month there.
+ * Google Photos 风格快速滚动轨道：右侧年份刻度 + 可拖动手柄 + 日期气泡。
+ * 叠加在照片网格上方，不占用布局、不拦截网格触摸（仅手柄可拖）。
  */
 @Composable
 private fun GridFastScroller(
     state: LazyListState,
-    total: Int,
-    headerOffset: Int,
-    label: (Int) -> String?,
+    dateSections: List<DateSection>,
     modifier: Modifier = Modifier,
 ) {
-    if (total < 40) return
-    // 右侧圆头手柄 + 拖动时左侧滑出日期气泡；轨道严格限制在列表可视区域内
+    if (dateSections.size < 2) return
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
     val isScrolling by state.interactionSource.collectIsDraggedAsState()
     var isDraggingHandle by remember { mutableStateOf(false) }
-    var targetIndex by remember { mutableIntStateOf(0) }
 
     var showHandle by remember { mutableStateOf(false) }
     LaunchedEffect(isScrolling, isDraggingHandle) {
         if (isScrolling || isDraggingHandle) showHandle = true
         else {
-            delay(2000)
+            delay(1500)
             showHandle = false
         }
     }
 
     var maxHeightPx by remember { mutableFloatStateOf(0f) }
     val thumbHeightPx = with(density) { 48.dp.toPx() }
-    // 可拖动轨道高度 = 可视高度减去手柄自身高度，手柄底端不越过轨道底进入底栏
+    // 可拖动轨道高度 = 可视高度减去手柄自身高度，手柄不越出上下边界
     val trackHeightPx = (maxHeightPx - thumbHeightPx).coerceAtLeast(1f)
 
-    // 列表实际滚动位置的比例（首项索引 + 首项内偏移/首项高度，再除以总项数），非拖动时定位手柄
+    // 列表实际滚动进度（首项索引 + 首项内偏移/首项高度，除以总项数）
     val scrollFraction by remember {
         derivedStateOf {
             val info = state.layoutInfo
@@ -637,15 +653,26 @@ private fun GridFastScroller(
         }
     }
 
-    // 拖动期间手柄由手指直接控制（dragPx），停止后切回列表实际位置，避免双向反馈跳动
+    // 年份刻度：每年第一个分组（位置按实际 item 分布，不平均）
+    val yearMarkers = remember(dateSections) { dateSections.distinctBy { it.year } }
+
+    // 当前定位的年月（气泡）
+    val currentSection by remember(dateSections) {
+        derivedStateOf {
+            val idx = state.firstVisibleItemIndex
+            dateSections.lastOrNull { it.itemIndex <= idx } ?: dateSections.firstOrNull()
+        }
+    }
+
+    // 拖动期间手柄由手指直接控制，停止后切回列表实际位置，避免双向反馈抖动
     var dragging by remember { mutableStateOf(false) }
     var dragPx by remember { mutableFloatStateOf(0f) }
     val thumbPositionPx = if (dragging) dragPx else trackHeightPx * scrollFraction
 
     AnimatedVisibility(
         visible = showHandle,
-        enter = slideInHorizontally { width -> width },
-        exit = slideOutHorizontally { width -> width },
+        enter = fadeIn(),
+        exit = fadeOut(),
         modifier = modifier,
     ) {
         Box(
@@ -653,26 +680,40 @@ private fun GridFastScroller(
                 .fillMaxHeight()
                 .onGloballyPositioned { maxHeightPx = it.size.height.toFloat() },
         ) {
+            // 年份刻度（快速滚动/拖动时显示）
+            if (isDraggingHandle) {
+                val totalCount = state.layoutInfo.totalItemsCount.coerceAtLeast(1)
+                yearMarkers.forEach { m ->
+                    val y = (trackHeightPx * (m.itemIndex.toFloat() / totalCount)).roundToInt()
+                        .coerceIn(0, trackHeightPx.toInt())
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-100).dp, y = y.dp),
+                    ) {
+                        Text(
+                            "${m.year}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+
+            // 拖动手柄：圆形浅灰、上下双箭头、部分超出屏幕
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset {
-                        IntOffset(
-                            x = 8.dp.roundToPx(),
-                            y = thumbPositionPx.roundToInt(),
-                        )
-                    }
-                    .height(48.dp)
-                    .width(48.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 1000.dp,
-                            bottomStart = 1000.dp,
-                            topEnd = 0.dp,
-                            bottomEnd = 0.dp,
-                        ),
-                    )
-                    .background(MaterialTheme.colorScheme.primary)
+                    .offset { IntOffset(x = 16.dp.roundToPx(), y = thumbPositionPx.roundToInt()) }
+                    .size(48.dp)
+                    .shadow(4.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragStart = {
@@ -683,90 +724,62 @@ private fun GridFastScroller(
                             onVerticalDrag = { _, dragAmount ->
                                 dragPx = (dragPx + dragAmount).coerceIn(0f, trackHeightPx)
                                 val progress = dragPx / trackHeightPx
-                                targetIndex = (progress * (total - 1)).roundToInt().coerceIn(0, total - 1)
-                                scope.launch {
-                                    when {
-                                        progress <= 0f -> state.scrollToItem(0)
-                                        progress >= 1f -> {
-                                            // 滚到最后一张照片行，再强制滚到最大滚动位置，确保真正到末尾
-                                            state.scrollToItem(headerOffset + total - 1)
-                                            if (state.canScrollForward) state.scrollBy(1_000_000f)
+                                val count = state.layoutInfo.totalItemsCount
+                                if (count > 0) {
+                                    val target = (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
+                                    scope.launch {
+                                        when {
+                                            progress <= 0f -> state.scrollToItem(0)
+                                            progress >= 1f -> {
+                                                state.scrollToItem(count - 1)
+                                                if (state.canScrollForward) state.scrollBy(1_000_000f)
+                                            }
+                                            else -> state.scrollToItem(target)
                                         }
-                                        else -> state.scrollToItem(headerOffset + targetIndex)
                                     }
                                 }
                             },
-                            onDragEnd = {
-                                isDraggingHandle = false
-                                dragging = false
-                            },
-                            onDragCancel = {
-                                isDraggingHandle = false
-                                dragging = false
-                            },
+                            onDragEnd = { isDraggingHandle = false; dragging = false },
+                            onDragCancel = { isDraggingHandle = false; dragging = false },
                         )
                     },
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Code,
-                    contentDescription = stringResource(R.string.scrollbar_handle),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .offset(x = (-2).dp)
-                        .size(24.dp)
-                        .rotate(90f)
-                        .align(Alignment.Center),
-                )
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.scrollbar_handle), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.scrollbar_handle), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                }
             }
 
-            // 日期气泡：clamp 在可视区域内，不被底栏裁切
+            // 日期气泡：手柄左侧、垂直居中、拖动时显示
             val bubbleHeightPx = with(density) { 32.dp.toPx() }
-            val bubbleOffsetPx = with(density) { 8.dp.toPx() }
-            val bubbleY = (thumbPositionPx + bubbleOffsetPx)
+            val bubbleY = (thumbPositionPx + 8.dp.toPx())
                 .coerceIn(0f, (maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
-            val layoutDirection = LocalLayoutDirection.current
             Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = 8.dp.roundToPx(),
-                            y = bubbleY.roundToInt(),
-                        )
-                    }
-                    .graphicsLayer {
-                        translationX = if (layoutDirection == LayoutDirection.Rtl) 220f else -220f
-                    },
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-56).dp, y = 0.dp)
+                    .graphicsLayer { translationY = bubbleY },
             ) {
                 AnimatedVisibility(
                     visible = isDraggingHandle,
-                    enter = slideInHorizontally { width -> width / 4 } + fadeIn(),
-                    exit = slideOutHorizontally { width -> width / 4 } + fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .height(32.dp)
-                        .wrapContentWidth(),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
                 ) {
                     Box(
-                        modifier = Modifier
+                        Modifier
                             .height(32.dp)
                             .wrapContentWidth()
+                            .shadow(4.dp, CircleShape)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .padding(8.dp, 4.dp),
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        var lastLabel by remember { mutableStateOf<String?>(null) }
-                        val labelText by remember {
-                            derivedStateOf {
-                                val l = label(targetIndex) ?: lastLabel
-                                lastLabel = l
-                                l
-                            }
-                        }
                         Text(
-                            text = labelText ?: "",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.align(Alignment.CenterStart),
+                            currentSection?.label ?: "",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
                     }
                 }
