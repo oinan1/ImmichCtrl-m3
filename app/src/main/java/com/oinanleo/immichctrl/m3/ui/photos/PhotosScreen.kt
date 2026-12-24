@@ -184,8 +184,9 @@ fun PhotosScreen() {
                         val h = coords.size.height.toFloat()
                         if (h > 0f && !topBarMeasured) {
                             topBarMeasured = true
-                            innerContentPx = h
-                            topBarState.heightOffsetLimit = -(h + statusBarPx)
+                            // +2dp 余量：避免 dp↔px 往返的 1px 舍入把「相册」标题底部裁掉一点
+                            innerContentPx = h + with(density) { 2.dp.toPx() }
+                            topBarState.heightOffsetLimit = -(innerContentPx + statusBarPx)
                         }
                     },
             ) {

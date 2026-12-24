@@ -473,6 +473,7 @@ fun AssetGrid(
         Box(
             Modifier
                 .align(Alignment.TopCenter)
+                .offset(y = topPadding)
                 .graphicsLayer {
                     val f = if (refreshing) 1f
                     else LinearOutSlowInEasing.transform(refreshState.distanceFraction).coerceIn(0f, 1f)
@@ -645,12 +646,6 @@ private data class GridRowInfo(
     val heightPx: Float,
 )
 
-/** 一次滚动目标：滚到第 itemIndex 个 item 内再偏移 scrollOffset 像素（像素级定位）。 */
-private data class ScrollTarget(
-    val itemIndex: Int,
-    val scrollOffset: Int,
-)
-
 /**
  * Google Photos 风格快速滚动轨道：右侧年份刻度 + 可拖动手柄 + 日期气泡。
  * 叠加在照片网格上方，不占用布局、不拦截网格触摸（仅手柄可拖）。
@@ -716,12 +711,19 @@ private fun GridFastScroller(
     // 当前定位的年月
     val currentSection = dateSections.lastOrNull { it.itemIndex <= firstIndex } ?: dateSections.firstOrNull()
 
-    // 合并滚动请求：CONFLATED channel 只保留最新目标，单一消费者执行像素级定位。
-    // scrollToItem(index, offset) 即时吸附，同时取消在途 fling 惯性（不再 scrollBy(1_000_000f)）。
-    val scrollRequests = remember { Channel<ScrollTarget>(Channel.CONFLATED) }
+    // 合并滚动请求：CONFLATED channel 只保留最新目标，单一消费者执行 item 序号定位。
+    // scrollToItem(idx) 即时吸附，同时取消在途 fling 惯性（不再 scrollBy(1_000_000f)）。
+    val scrollRequests = remember { Channel<Int>(Channel.CONFLATED) }
     LaunchedEffect(rowInfos) {
+        var lastTarget = -1
         for (target in scrollRequests) {
-            state.scrollToItem(target.itemIndex, target.scrollOffset)
+            if (target != lastTarget) {
+                lastTarget = target
+                val count = state.layoutInfo.totalItemsCount
+                if (count > 0) {
+                    state.scrollToItem(target.coerceIn(0, count - 1))
+                }
+            }
         }
     }
 
@@ -797,10 +799,10 @@ private fun GridFastScroller(
                                 dragging = true
                                 grabOffset = pos.y - thumbTopPx
                                 dragPx = thumbTopPx
-                                // 停住 fling 惯性：把当前像素位置交给单一消费者（不再另起协程）
+                                // 停住 fling 惯性：把当前 item 序号交给单一消费者（不再另起协程）
                                 val idx = state.firstVisibleItemIndex
                                 if (idx >= 0) {
-                                    scrollRequests.trySend(ScrollTarget(idx, state.firstVisibleItemScrollOffset))
+                                    scrollRequests.trySend(idx)
                                 }
                             },
                             onVerticalDrag = { change, _ ->
@@ -808,30 +810,17 @@ private fun GridFastScroller(
                                 val thumbTop = (change.position.y - grabOffset).coerceIn(trackTopPx, trackTopPx + travelRangePx)
                                 dragPx = thumbTop
                                 val progress = (thumbTop - trackTopPx) / travelRangePx
-                                val targetPx = progress * maxScrollPx
-                                // 二分查找包含 targetPx 的行，得到像素级 ScrollTarget
-                                var lo = 0
-                                var hi = rowInfos.lastIndex
-                                var found = 0
-                                while (lo <= hi) {
-                                    val mid = (lo + hi) ushr 1
-                                    if (rowInfos[mid].startPx <= targetPx) {
-                                        found = mid
-                                        lo = mid + 1
-                                    } else {
-                                        hi = mid - 1
+                                val count = state.layoutInfo.totalItemsCount
+                                if (count > 0) {
+                                    val target = (progress * (count - 1)).roundToInt()
+                                    val newSection = dateSections.lastOrNull { it.itemIndex <= target }
+                                    if (newSection != null && newSection != lastHapticSection) {
+                                        lastHapticSection = newSection
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
+                                    // 提交最新目标，CONFLATED 自动丢弃旧请求
+                                    scrollRequests.trySend(target)
                                 }
-                                val row = rowInfos[found]
-                                val newSection = dateSections.lastOrNull { it.itemIndex <= row.firstItemIndex }
-                                if (newSection != null && newSection != lastHapticSection) {
-                                    lastHapticSection = newSection
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                val offset = (targetPx - row.startPx).roundToInt()
-                                    .coerceIn(0, (row.heightPx - 1f).roundToInt().coerceAtLeast(0))
-                                // 提交最新目标，CONFLATED 自动丢弃旧请求
-                                scrollRequests.trySend(ScrollTarget(row.firstItemIndex, offset))
                             },
                             onDragEnd = {
                                 isDraggingHandle = false
