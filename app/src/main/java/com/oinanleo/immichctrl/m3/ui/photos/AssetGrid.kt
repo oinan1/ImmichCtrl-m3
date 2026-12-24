@@ -732,15 +732,20 @@ private fun GridFastScroller(
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .pointerInput(Unit) {
+                        var grabOffset = 0f
+                        var scrollJob: kotlinx.coroutines.Job? = null
                         detectVerticalDragGestures(
-                            onDragStart = {
+                            onDragStart = { pos ->
                                 isDraggingHandle = true
                                 dragging = true
-                                dragPx = trackTopPx + scrollFraction * travelRangePx
+                                grabOffset = pos.y - thumbTopPx
+                                dragPx = thumbTopPx
                             },
-                            onVerticalDrag = { _, dragAmount ->
-                                dragPx = (dragPx + dragAmount).coerceIn(trackTopPx, trackTopPx + travelRangePx)
-                                val progress = (dragPx - trackTopPx) / travelRangePx
+                            onVerticalDrag = { change, _ ->
+                                // 绝对位置映射：手指位置 - 按下偏移，避免累积误差
+                                val thumbTop = (change.position.y - grabOffset).coerceIn(trackTopPx, trackTopPx + travelRangePx)
+                                dragPx = thumbTop
+                                val progress = (thumbTop - trackTopPx) / travelRangePx
                                 val count = state.layoutInfo.totalItemsCount
                                 if (count > 0) {
                                     val target = (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
@@ -749,7 +754,9 @@ private fun GridFastScroller(
                                         lastHapticSection = newSection
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
-                                    scope.launch {
+                                    // 丢弃过时请求，只保留最新的一次即时定位
+                                    scrollJob?.cancel()
+                                    scrollJob = scope.launch {
                                         when {
                                             progress <= 0f -> state.scrollToItem(0)
                                             progress >= 1f -> {
@@ -761,8 +768,16 @@ private fun GridFastScroller(
                                     }
                                 }
                             },
-                            onDragEnd = { isDraggingHandle = false; dragging = false },
-                            onDragCancel = { isDraggingHandle = false; dragging = false },
+                            onDragEnd = {
+                                isDraggingHandle = false
+                                dragging = false
+                                scrollJob?.cancel()
+                            },
+                            onDragCancel = {
+                                isDraggingHandle = false
+                                dragging = false
+                                scrollJob?.cancel()
+                            },
                         )
                     },
             ) {

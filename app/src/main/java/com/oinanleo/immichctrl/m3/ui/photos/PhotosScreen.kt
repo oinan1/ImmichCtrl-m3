@@ -164,17 +164,14 @@ fun PhotosScreen() {
                 .fillMaxWidth()
                 .onGloballyPositioned { coords ->
                     val h = coords.size.height.toFloat()
-                    if (h > 0f) topBarHeightPx = h
-                },
+                    if (h > 0f) {
+                        topBarHeightPx = h
+                        topBarState.heightOffsetLimit = -h
+                    }
+                }
+                .graphicsLayer { translationY = topBarState.heightOffset }
+                .statusBarsPadding(),
         ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = topBarState.collapsedFraction),
-                    )
-                    .statusBarsPadding(),
-            ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
                 CtrlTopBar(
                     title = when {
@@ -227,23 +224,12 @@ fun PhotosScreen() {
                         ) { ProfileAvatar(acc.userId, acc.name) }
                     }
                 })
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.photos),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                )
             }
-            }
-            Text(
-                stringResource(R.string.photos),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Gutter, end = Gutter, top = 2.dp, bottom = 4.dp)
-                    .onGloballyPositioned { coords ->
-                        val h = coords.size.height.toFloat()
-                        if (h > 0f) topBarState.heightOffsetLimit = -h
-                    }
-                    .graphicsLayer {
-                        translationY = topBarState.heightOffset
-                        alpha = 1f - topBarState.collapsedFraction
-                    },
-            )
         }
     }
 
