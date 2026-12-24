@@ -131,7 +131,7 @@ fun PhotosScreen() {
         context = SelectionContext.TIMELINE,
         topPadding = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() },
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
-        scrollerTopInset = with(density) { topBarHeightPx.toDp() } + 64.dp,
+        scrollerTopInset = with(density) { (topBarHeightPx + topBarState.heightOffset).coerceAtLeast(0f).toDp() } + 16.dp,
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,
@@ -169,7 +169,9 @@ fun PhotosScreen() {
                     }
                 }
                 .graphicsLayer { translationY = topBarState.heightOffset }
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = topBarState.collapsedFraction),
+                )
                 .statusBarsPadding(),
         ) {
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 8.dp, bottom = 4.dp)) {
@@ -225,7 +227,11 @@ fun PhotosScreen() {
                     }
                 })
                 Spacer(Modifier.height(2.dp))
-                Text(stringResource(R.string.photos), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                Text(
+                    stringResource(R.string.photos),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    modifier = Modifier.graphicsLayer { alpha = 1f - topBarState.collapsedFraction },
+                )
             }
         }
     }
