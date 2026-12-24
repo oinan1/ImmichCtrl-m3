@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -412,7 +414,7 @@ fun AssetGrid(
                 GridFastScroller(
                     state = state,
                     dateSections = dateSections,
-                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().wrapContentWidth().padding(top = scrollerTopInset, bottom = bottom),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -634,12 +636,21 @@ private fun GridFastScroller(
         }
     }
 
-    var maxHeightPx by remember { mutableFloatStateOf(0f) }
-    val thumbHeightPx = with(density) { 48.dp.toPx() }
-    // 可拖动轨道高度 = 可视高度减去手柄自身高度，手柄不越出上下边界
-    val trackHeightPx = (maxHeightPx - thumbHeightPx).coerceAtLeast(1f)
+    // 固定轨道：独立于顶栏，只用 WindowInsets（状态栏下方 8dp 到底部导航上方 8dp）
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val clearance = LocalBottomClearance.current
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomInset = if (clearance > 0.dp) clearance else navBarBottom
 
-    // 列表实际滚动进度（首项索引 + 首项内偏移/首项高度，除以总项数）
+    val thumbSize = 48.dp
+    val thumbSizePx = with(density) { thumbSize.toPx() }
+    var boxHeightPx by remember { mutableFloatStateOf(0f) }
+
+    val trackTopPx = with(density) { (statusBarTop + 8.dp).toPx() }
+    val trackBottomPx = boxHeightPx - with(density) { (bottomInset + 8.dp).toPx() }
+    val travelRangePx = (trackBottomPx - trackTopPx - thumbSizePx).coerceAtLeast(1f)
+
+    // 整个时间线的滚动进度
     val scrollFraction by remember {
         derivedStateOf {
             val info = state.layoutInfo
@@ -657,7 +668,7 @@ private fun GridFastScroller(
     // 年份刻度：每年第一个分组（位置按实际 item 分布，不平均）
     val yearMarkers = remember(dateSections) { dateSections.distinctBy { it.year } }
 
-    // 当前定位的年月（气泡）
+    // 当前定位的年月
     val currentSection by remember(dateSections) {
         derivedStateOf {
             val idx = state.firstVisibleItemIndex
@@ -665,10 +676,14 @@ private fun GridFastScroller(
         }
     }
 
-    // 拖动期间手柄由手指直接控制，停止后切回列表实际位置，避免双向反馈抖动
+    // 拖动期间手柄由手指直接控制，停止后切回列表实际位置
     var dragging by remember { mutableStateOf(false) }
     var dragPx by remember { mutableFloatStateOf(0f) }
-    val thumbPositionPx = if (dragging) dragPx else trackHeightPx * scrollFraction
+    val thumbTopPx = if (dragging) dragPx else trackTopPx + scrollFraction * travelRangePx
+
+    // 深色胶囊（深浅主题都清晰）
+    val capsuleBg = Color(0xCC000000)
+    val capsuleFg = Color.White
 
     AnimatedVisibility(
         visible = showHandle,
@@ -678,53 +693,52 @@ private fun GridFastScroller(
     ) {
         Box(
             Modifier
-                .fillMaxHeight()
-                .onGloballyPositioned { maxHeightPx = it.size.height.toFloat() },
+                .fillMaxSize()
+                .onGloballyPositioned { boxHeightPx = it.size.height.toFloat() },
         ) {
-            // 年份刻度（快速滚动/拖动时显示）
+            // 年份胶囊：屏幕水平居中，覆盖在照片网格上方，对应年份第一张照片的网格行顶部
             if (isDraggingHandle) {
                 val totalCount = state.layoutInfo.totalItemsCount.coerceAtLeast(1)
                 yearMarkers.forEach { m ->
-                    val y = (trackHeightPx * (m.itemIndex.toFloat() / totalCount)).roundToInt()
-                        .coerceIn(0, trackHeightPx.toInt())
+                    val y = (trackTopPx + (m.itemIndex.toFloat() / totalCount) * travelRangePx).roundToInt()
                     Box(
                         Modifier
-                            .align(Alignment.TopEnd)
-                            .offset { IntOffset(x = (-100).dp.roundToPx(), y = y) },
+                            .align(Alignment.TopCenter)
+                            .offset { IntOffset(0, y) },
                     ) {
-                        Text(
-                            "${m.year}",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                        Box(
+                            Modifier
+                                .height(32.dp)
+                                .widthIn(min = 80.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(capsuleBg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("${m.year}", fontSize = 14.sp, color = capsuleFg, maxLines = 1)
+                        }
                     }
                 }
             }
 
-            // 拖动手柄：圆形浅灰、上下双箭头、部分超出屏幕
+            // 拖动手柄：贴屏幕右侧（0dp），48dp，圆角 24dp，上下箭头 16dp
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset { IntOffset(x = 16.dp.roundToPx(), y = thumbPositionPx.roundToInt()) }
-                    .size(48.dp)
-                    .shadow(4.dp, CircleShape)
-                    .clip(CircleShape)
+                    .offset { IntOffset(0, thumbTopPx.roundToInt()) }
+                    .size(thumbSize)
+                    .shadow(4.dp, RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragStart = {
                                 isDraggingHandle = true
                                 dragging = true
-                                dragPx = trackHeightPx * scrollFraction
+                                dragPx = trackTopPx + scrollFraction * travelRangePx
                             },
                             onVerticalDrag = { _, dragAmount ->
-                                dragPx = (dragPx + dragAmount).coerceIn(0f, trackHeightPx)
-                                val progress = dragPx / trackHeightPx
+                                dragPx = (dragPx + dragAmount).coerceIn(trackTopPx, trackTopPx + travelRangePx)
+                                val progress = (dragPx - trackTopPx) / travelRangePx
                                 val count = state.layoutInfo.totalItemsCount
                                 if (count > 0) {
                                     val target = (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
@@ -746,20 +760,25 @@ private fun GridFastScroller(
                     },
             ) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.scrollbar_handle), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
-                    Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.scrollbar_handle), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.scrollbar_handle), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.scrollbar_handle), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
-            // 日期气泡：手柄左侧、垂直居中、拖动时显示
-            val bubbleHeightPx = with(density) { 32.dp.toPx() }
-            val bubbleY = (thumbPositionPx + with(density) { 8.dp.toPx() })
-                .coerceIn(0f, (maxHeightPx - bubbleHeightPx).coerceAtLeast(0f))
+            // 日期胶囊：手柄左侧 8dp，36dp 高，18dp 圆角，垂直居中，拖动时显示
+            val dateCapsuleHeight = 36.dp
+            val dateCapsuleHeightPx = with(density) { dateCapsuleHeight.toPx() }
+            val dateCapsuleTopPx = (thumbTopPx + (thumbSizePx - dateCapsuleHeightPx) / 2f)
+                .coerceIn(trackTopPx, (trackBottomPx - dateCapsuleHeightPx).coerceAtLeast(trackTopPx))
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-56).dp, y = 0.dp)
-                    .graphicsLayer { translationY = bubbleY },
+                    .offset {
+                        IntOffset(
+                            x = (-(thumbSize + 8.dp)).roundToPx(),
+                            y = dateCapsuleTopPx.roundToInt(),
+                        )
+                    },
             ) {
                 AnimatedVisibility(
                     visible = isDraggingHandle,
@@ -768,20 +787,14 @@ private fun GridFastScroller(
                 ) {
                     Box(
                         Modifier
-                            .height(32.dp)
+                            .height(dateCapsuleHeight)
                             .wrapContentWidth()
-                            .shadow(4.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(horizontal = 12.dp),
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(capsuleBg)
+                            .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            currentSection?.label ?: "",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
+                        Text(currentSection?.label ?: "", fontSize = 14.sp, color = capsuleFg, maxLines = 1)
                     }
                 }
             }
