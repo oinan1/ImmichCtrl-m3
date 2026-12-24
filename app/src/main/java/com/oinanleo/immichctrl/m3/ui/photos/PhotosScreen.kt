@@ -125,7 +125,7 @@ fun PhotosScreen() {
     val topBarState = scrollBehavior.state
     LaunchedEffect(Unit) {
         while (true) {
-            android.util.Log.d("TOPBAR", "cf=${topBarState.collapsedFraction} ho=${topBarState.heightOffset} lim=${topBarState.heightOffsetLimit}")
+            System.out.println("TOPBAR cf=${topBarState.collapsedFraction} ho=${topBarState.heightOffset} lim=${topBarState.heightOffsetLimit}")
             delay(800)
         }
     }
