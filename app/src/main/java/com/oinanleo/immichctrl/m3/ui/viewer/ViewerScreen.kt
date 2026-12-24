@@ -408,11 +408,11 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                         } ?: true
                                         if (longPress) {
                                             speedBoost = true
-                                            videoPlayer?.playbackSpeed = 2f
+                                            videoPlayer?.setPlaybackSpeed(2f)
                                             chrome = false
                                             tryAwaitRelease()
                                             speedBoost = false
-                                            videoPlayer?.playbackSpeed = 1f
+                                            videoPlayer?.setPlaybackSpeed(1f)
                                             chrome = true
                                         } else {
                                             if (!speedBoost) chrome = !chrome
