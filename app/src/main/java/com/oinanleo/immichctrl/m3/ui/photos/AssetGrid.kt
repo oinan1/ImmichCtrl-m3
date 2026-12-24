@@ -130,6 +130,7 @@ import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.components.dayLabel
 import com.oinanleo.immichctrl.m3.ui.components.formatClock
 import com.oinanleo.immichctrl.m3.ui.theme.Gutter
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
@@ -678,6 +679,27 @@ private fun GridFastScroller(
         }
     }
 
+    // 合并滚动请求：CONFLATED channel 只保留最新目标，单一消费者执行即时定位
+    val scrollRequests = remember { Channel<Int>(Channel.CONFLATED) }
+    LaunchedEffect(Unit) {
+        var lastTarget = -1
+        for (target in scrollRequests) {
+            if (target != lastTarget) {
+                lastTarget = target
+                val count = state.layoutInfo.totalItemsCount
+                if (count > 0) {
+                    val idx = target.coerceIn(0, count - 1)
+                    if (idx >= count - 1) {
+                        state.scrollToItem(count - 1)
+                        if (state.canScrollForward) state.scrollBy(1_000_000f)
+                    } else {
+                        state.scrollToItem(idx)
+                    }
+                }
+            }
+        }
+    }
+
     // 拖动期间手柄由手指直接控制，停止后切回列表实际位置
     var dragging by remember { mutableStateOf(false) }
     var dragPx by remember { mutableFloatStateOf(0f) }
@@ -701,22 +723,31 @@ private fun GridFastScroller(
             // 年份胶囊：屏幕水平居中，覆盖在照片网格上方，对应年份第一张照片的网格行顶部
             if (isDraggingHandle) {
                 val totalCount = state.layoutInfo.totalItemsCount.coerceAtLeast(1)
-                yearMarkers.forEach { m ->
-                    val y = (trackTopPx + (m.itemIndex.toFloat() / totalCount) * travelRangePx).roundToInt()
-                    Box(
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .offset { IntOffset(0, y) },
-                    ) {
+                val capsuleHeightPx = with(density) { 32.dp.toPx() }
+                val minGapPx = with(density) { 8.dp.toPx() }
+                // 按位置排序后做碰撞检测：间距不足时隐藏次要年份，不强行挤在一起
+                val markers = yearMarkers
+                    .map { m -> m to trackTopPx + (m.itemIndex.toFloat() / totalCount) * travelRangePx }
+                    .sortedBy { it.second }
+                var lastBottom = Float.NEGATIVE_INFINITY
+                markers.forEach { (m, y) ->
+                    if (y >= lastBottom + minGapPx) {
+                        lastBottom = y + capsuleHeightPx
                         Box(
                             Modifier
-                                .height(32.dp)
-                                .widthIn(min = 80.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(capsuleBg),
-                            contentAlignment = Alignment.Center,
+                                .align(Alignment.TopCenter)
+                                .offset { IntOffset(0, y.roundToInt()) },
                         ) {
-                            Text("${m.year}", fontSize = 14.sp, color = capsuleFg, maxLines = 1)
+                            Box(
+                                Modifier
+                                    .height(32.dp)
+                                    .widthIn(min = 80.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(capsuleBg),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("${m.year}", fontSize = 14.sp, color = capsuleFg, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -733,13 +764,14 @@ private fun GridFastScroller(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .pointerInput(Unit) {
                         var grabOffset = 0f
-                        var scrollJob: kotlinx.coroutines.Job? = null
                         detectVerticalDragGestures(
                             onDragStart = { pos ->
                                 isDraggingHandle = true
                                 dragging = true
                                 grabOffset = pos.y - thumbTopPx
                                 dragPx = thumbTopPx
+                                // 立即停止此前的 fling 惯性
+                                scope.launch { state.scrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
                             },
                             onVerticalDrag = { change, _ ->
                                 // 绝对位置映射：手指位置 - 按下偏移，避免累积误差
@@ -748,35 +780,23 @@ private fun GridFastScroller(
                                 val progress = (thumbTop - trackTopPx) / travelRangePx
                                 val count = state.layoutInfo.totalItemsCount
                                 if (count > 0) {
-                                    val target = (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
+                                    val target = (progress * (count - 1)).roundToInt()
                                     val newSection = dateSections.lastOrNull { it.itemIndex <= target }
                                     if (newSection != null && newSection != lastHapticSection) {
                                         lastHapticSection = newSection
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
-                                    // 丢弃过时请求，只保留最新的一次即时定位
-                                    scrollJob?.cancel()
-                                    scrollJob = scope.launch {
-                                        when {
-                                            progress <= 0f -> state.scrollToItem(0)
-                                            progress >= 1f -> {
-                                                state.scrollToItem(count - 1)
-                                                if (state.canScrollForward) state.scrollBy(1_000_000f)
-                                            }
-                                            else -> state.scrollToItem(target)
-                                        }
-                                    }
+                                    // 提交最新目标，CONFLATED 自动丢弃旧请求
+                                    scrollRequests.trySend(target)
                                 }
                             },
                             onDragEnd = {
                                 isDraggingHandle = false
                                 dragging = false
-                                scrollJob?.cancel()
                             },
                             onDragCancel = {
                                 isDraggingHandle = false
                                 dragging = false
-                                scrollJob?.cancel()
                             },
                         )
                     },
