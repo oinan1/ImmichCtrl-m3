@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.oinanleo.immichctrl.m3.ui.components.ConfirmDialog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +123,12 @@ fun PhotosScreen() {
     val density = LocalDensity.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val topBarState = scrollBehavior.state
+    LaunchedEffect(Unit) {
+        while (true) {
+            android.util.Log.d("TOPBAR", "cf=${topBarState.collapsedFraction} ho=${topBarState.heightOffset} lim=${topBarState.heightOffsetLimit}")
+            delay(800)
+        }
+    }
     var topBarHeightPx by remember { mutableFloatStateOf(with(density) { (top + 64.dp).toPx() }) }
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
