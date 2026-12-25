@@ -795,6 +795,8 @@
     <string name="close">Close</string>
     <string name="previous">Previous</string>
     <string name="play">Play</string>
+    <string name="mute"><string name="mute">Mute</string></string>
+    <string name="unmute"><string name="unmute">Unmute</string></string>
     <string name="loop">Loop</string>
     <string name="upload_to_an_album">Upload to an album</string>
     <string name="text_from_photo">Text from photo</string>

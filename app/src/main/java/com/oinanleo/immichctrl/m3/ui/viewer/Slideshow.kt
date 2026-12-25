@@ -87,10 +87,22 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import com.oinanleo.immichctrl.m3.R
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.VolumeUp
+import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
+import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
+import com.oinanleo.immichctrl.m3.ui.photos.SharedLinkDialog
+import com.oinanleo.immichctrl.m3.ui.photos.download
+import com.oinanleo.immichctrl.m3.ui.photos.setFavorite
+import com.oinanleo.immichctrl.m3.ui.photos.shareLink
 
 /** One photo or video filling the screen, without zoom (slideshow and memories). */
 @Composable
-private fun Slide(asset: Asset, playing: Boolean, onVideoEnd: () -> Unit) {
+private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onVideoEnd: () -> Unit) {
     val c = LocalContext.current.container
     val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
     if (asset.isVideo) {
@@ -101,6 +113,7 @@ private fun Slide(asset: Asset, playing: Boolean, onVideoEnd: () -> Unit) {
             autoPlay = true,
             loop = false,
             showControls = false,
+            muted = muted,
             onEnded = onVideoEnd,
         )
     } else {
@@ -238,6 +251,9 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     var paused by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     val shareFlow = remember { ShareFlow() }
+    var muted by remember { mutableStateOf(false) }
+    var favOverrides by remember { mutableStateOf(emptyMap<String, Boolean>()) }
+    var linkOptions by remember { mutableStateOf(false) }
     KeepScreenOn()
     val memory = memories.getOrNull(m) ?: return
     val assets = remember(m) { memory.assets.map { it.toAsset() } }
@@ -264,6 +280,23 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         next()
     }
 
+    // 提前加载下一张，切图时少一次白闪
+    val ctx = LocalContext.current
+    LaunchedEffect(m, i) {
+        val nextA = assets.getOrNull(i + 1)
+        if (nextA != null && nextA.isImage && !nextA.isLocalOnly) {
+            try {
+                coil3.SingletonImageLoader.get(ctx).enqueue(
+                    coil3.request.ImageRequest.Builder(ctx)
+                        .data(c.api.thumbnailUrl(nextA.id, "preview", nextA.thumbhash?.take(12)))
+                        .build()
+                )
+            } catch (_: Throwable) {
+                // 预加载失败不阻塞播放
+            }
+        }
+    }
+
     BackHandler { onDone() }
     Box(
         Modifier.fillMaxSize().background(Color.Black).pointerInput(m) {
@@ -278,7 +311,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            Crossfade(asset, animationSpec = tween(400), label = "story") { a -> if (a != null) Slide(a, !paused) { next() } }
+            Crossfade(asset, animationSpec = tween(400), label = "story") { a -> if (a != null) Slide(a, !paused, muted) { next() } }
         }
         Column(
             Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
@@ -307,12 +340,33 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
             }
         }
         asset?.let { a ->
-Row(
-    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
-) {
-    IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) stringResource(R.string.play) else stringResource(R.string.pause)) }
-    IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
-}
+            val fav = favOverrides[a.id] ?: a.isFavorite
+            Row(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                IconButton(onClick = { favOverrides = favOverrides + (a.id to !fav); c.setFavorite(listOf(a), !fav) }) {
+                    Icon(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(if (fav) R.string.unfavourite else R.string.favourite), tint = Color.White)
+                }
+                IconButton(onClick = { muted = !muted }) {
+                    Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp, stringResource(if (muted) R.string.unmute else R.string.mute), tint = Color.White)
+                }
+                IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.play else R.string.pause), tint = Color.White) }
+                IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
+                DragToOpenMenu(
+                    entries = listOf(
+                        MenuEntry.Item(stringResource(R.string.save_to_phone)) { c.download(listOf(a)) },
+                        MenuEntry.Item(stringResource(R.string.share_a_link)) { linkOptions = true },
+                    ),
+                ) {
+                    IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
+                }
+            }
+            if (linkOptions) {
+                SharedLinkDialog(stringResource(R.string.share_a_link), allowUploadOption = false, onDismiss = { linkOptions = false }) { o ->
+                    linkOptions = false
+                    c.shareLink(listOf(a), o)
+                }
+            }
         }
     }
     shareFlow.Dialog()

@@ -292,7 +292,7 @@ fun PhotosScreen() {
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(top = with(density) { visibleHeightPx.toDp() } + 8.dp),
+                .padding(top = with(density) { maxOf(visibleHeightPx, statusBarPx).toDp() } + 8.dp),
         ) {
             currentSection?.let { sec ->
                 DateLocationPill(
