@@ -354,8 +354,8 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                 IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
                 DragToOpenMenu(
                     entries = listOf(
-                        MenuEntry.Item(stringResource(R.string.save_to_phone)) { c.download(listOf(a)) },
-                        MenuEntry.Item(stringResource(R.string.share_a_link)) { linkOptions = true },
+                        MenuEntry.Item(stringResource(R.string.save_to_phone), onClick = { c.download(listOf(a)) }),
+                        MenuEntry.Item(stringResource(R.string.share_a_link), onClick = { linkOptions = true }),
                     ),
                 ) {
                     IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
