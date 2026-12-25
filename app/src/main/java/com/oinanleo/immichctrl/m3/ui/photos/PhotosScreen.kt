@@ -120,7 +120,8 @@ fun PhotosScreen() {
     var toggleReadOnly by remember { mutableStateOf(false) }
     // 时间地点胶囊：当前网格顶部的分组 + 聚合地点
     var currentSection by remember { mutableStateOf<GridSection?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
+    val selection = remember { Selection() }
+    var pendingSelect by remember { mutableStateOf<GridSection?>(null) }
     val memories = rememberLoader("memories") {
         if (!settings.showMemories) emptyList()
         else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).filter { it.assets.isNotEmpty() }
@@ -143,6 +144,29 @@ fun PhotosScreen() {
         PhotoLayout.DAY -> GroupBy.DAY
         else -> GroupBy.MONTH
     }
+    fun sectionAssets(sec: GridSection): List<com.oinanleo.immichctrl.m3.data.api.Asset> {
+        val b = source.buckets.getOrNull(sec.bucketIndex) ?: return emptyList()
+        val assets = b.assets ?: return emptyList()
+        return if (sec.date != null) assets.filter { it.localDate == sec.date } else assets
+    }
+    fun selectedSectionAll(sec: GridSection): Boolean {
+        val target = sectionAssets(sec)
+        return target.isNotEmpty() && target.all { it.id in selection }
+    }
+    fun toggleSection(sec: GridSection) {
+        source.ensureLoaded(sec.bucketIndex)
+        pendingSelect = sec
+    }
+    // 等分组照片加载完成后批量选中/取消（不依赖当前可见 Item）
+    LaunchedEffect(source.buckets, pendingSelect) {
+        val sec = pendingSelect ?: return@LaunchedEffect
+        val target = sectionAssets(sec)
+        if (target.isEmpty()) return@LaunchedEffect
+        val allSelected = target.all { it.id in selection }
+        if (allSelected) target.forEach { selection.items.remove(it.id) }
+        else target.forEach { selection.items[it.id] = it }
+        pendingSelect = null
+    }
 
     Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         SourceGrid(
@@ -153,6 +177,7 @@ fun PhotosScreen() {
         scrollerTopInset = with(density) { visibleHeightPx.toDp() } + 16.dp,
         groupBy = groupBy,
         onSectionChange = { currentSection = it },
+        selection = selection,
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,
@@ -262,26 +287,22 @@ fun PhotosScreen() {
                 )
             }
         }
-        // 悬浮层：时间地点胶囊（屏幕水平居中）+ 更多按钮（右侧），垂直中心一致
+        // 悬浮层：时间地点胶囊（屏幕水平居中），点击选中/取消该分组
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(top = with(density) { visibleHeightPx.toDp() } + 8.dp),
         ) {
             currentSection?.let { sec ->
-                DateLocationPill(sec, Modifier.align(Alignment.Center))
+                DateLocationPill(
+                    sec,
+                    selected = selectedSectionAll(sec),
+                    onClick = { toggleSection(sec) },
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
-            MoreOptionsButton(
-                onClick = { showSettings = true },
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
-            )
         }
-    }
-
-    if (showSettings) {
-        PhotoViewSettingsScreen(onBack = { showSettings = false })
     }
 
     if (toggleReadOnly) {

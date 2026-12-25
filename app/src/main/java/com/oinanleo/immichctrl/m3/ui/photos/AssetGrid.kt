@@ -258,11 +258,13 @@ fun AssetGrid(
             if (g is AssetRow) g.assets.forEach { a -> a.city?.takeIf { it.isNotBlank() }?.let { c -> if (c !in cities && cities.size < 3) cities.add(c) } }
         }
         val ms = dateSections.firstOrNull { it.itemIndex == monthItemIndex }
+        val monthHeader = gridItems.getOrNull(monthGi) as? MonthHeader
         currentOnSectionChange?.invoke(GridSection(
             year = ms?.year ?: 0,
             month = ms?.month ?: 0,
             date = day?.date,
             cities = cities,
+            bucketIndex = monthHeader?.bucket ?: -1,
         ))
     }
 
@@ -699,6 +701,8 @@ data class GridSection(
     val date: java.time.LocalDate?,
     /** 该分组内照片的聚合地点（去重，最多 3 个）。 */
     val cities: List<String>,
+    /** 该分组所在的 bucket 序号，用于选中整个分组（含未加载照片）。 */
+    val bucketIndex: Int,
 )
 
 /** 一行（LazyColumn item）在内容里的像素边界，用于把「item 序号」换算成「滚动像素」。 */

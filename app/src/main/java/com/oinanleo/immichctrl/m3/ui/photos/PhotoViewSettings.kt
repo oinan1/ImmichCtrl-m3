@@ -67,9 +67,14 @@ private fun joinLocations(list: List<String>): String = when (list.size) {
     else -> list.joinToString("、")
 }
 
-/** 悬浮在照片网格顶部的深色胶囊：第一行日期，第二行地点。 */
+/** 悬浮在照片网格顶部的深色胶囊：第一行日期，第二行地点。点击选中/取消该分组。 */
 @Composable
-fun DateLocationPill(section: GridSection, modifier: Modifier = Modifier) {
+fun DateLocationPill(
+    section: GridSection,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val dateText = section.date?.let {
         "${it.year}年${it.monthValue}月${it.dayOfMonth}日${weekdayCn(it.dayOfWeek)}"
     } ?: "${section.year}年${section.month}月"
@@ -86,7 +91,8 @@ fun DateLocationPill(section: GridSection, modifier: Modifier = Modifier) {
         Column(
             Modifier
                 .clip(CircleShape)
-                .background(Color(0xCC1C1B1F))
+                .background(if (selected) Color(0xE63A3A3C) else Color(0xCC1C1B1F))
+                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

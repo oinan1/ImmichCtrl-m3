@@ -89,17 +89,19 @@ fun SourceGrid(
     empty: @Composable () -> Unit = { MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.nothing_here_yet)) },
     header: (LazyListScope.() -> Unit)? = null,
     onSectionChange: ((GridSection?) -> Unit)? = null,
+    /** 外部传入的选择集，用于时间胶囊批量选中；null 时内部自建。 */
+    selection: Selection? = null,
 ) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val hideTabs = LocalHideTabs.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val selection = remember { Selection() }
+    val sel = selection ?: remember { Selection() }
 
-    BackHandler(enabled = selection.active) { selection.clear() }
-    DisposableEffect(selection.active) {
-        hideTabs.value = selection.active
+    BackHandler(enabled = sel.active) { sel.clear() }
+    DisposableEffect(sel.active) {
+        hideTabs.value = sel.active
         onDispose { hideTabs.value = false }
     }
 
@@ -108,7 +110,7 @@ fun SourceGrid(
             topBar?.invoke()
             AssetGrid(
                 source = source,
-                selection = selection,
+                selection = sel,
                 columns = settings.columns,
                 onColumnsChange = { n -> scope.launch { c.settings.update { it.copy(columns = n) } } },
                 onOpen = { i, a -> nav.viewer(source.key, i, a.id) },
@@ -124,9 +126,9 @@ fun SourceGrid(
                 onSectionChange = onSectionChange,
             )
         }
-        if (selection.active) {
+        if (sel.active) {
             SelectionBar(
-                selection,
+                sel,
                 context,
                 Modifier.align(Alignment.BottomCenter),
                 albumId = albumId,
