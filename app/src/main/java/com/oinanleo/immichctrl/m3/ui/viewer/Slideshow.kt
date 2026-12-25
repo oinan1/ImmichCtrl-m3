@@ -225,7 +225,7 @@ fun MemoryScreen(id: String) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val all = rememberLoader("memory-story:$id") {
-        val list = runCatching { c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)) }.getOrDefault(emptyList())
+        val list = runCatching { c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) }.getOrDefault(emptyList())
             .filter { it.assets.isNotEmpty() }
         if (list.any { it.id == id }) list else listOf(c.api.memory(id)) + list
     }

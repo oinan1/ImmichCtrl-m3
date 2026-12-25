@@ -124,7 +124,7 @@ fun PhotosScreen() {
     var pendingSelect by remember { mutableStateOf<GridSection?>(null) }
     val memories = rememberLoader("memories") {
         if (!settings.showMemories) emptyList()
-        else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).filter { it.assets.isNotEmpty() }
+        else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE)).filter { it.assets.isNotEmpty() }
     }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val density = LocalDensity.current
