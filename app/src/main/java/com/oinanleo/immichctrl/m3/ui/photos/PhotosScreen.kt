@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
@@ -191,11 +193,15 @@ fun PhotosScreen() {
             item(key = "photos-header") {
                 val list = memories.value.orEmpty()
                 if (settings.showMemories && list.isNotEmpty()) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = Gutter, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(list, key = { it.id }) { m -> MemoryCard(m) { nav.navigate(MemoryRoute(m.id)) } }
+                    val carouselState = rememberCarouselState { list.size }
+                    HorizontalMultiBrowseCarousel(
+                        state = carouselState,
+                        modifier = Modifier.fillMaxWidth().height(160.dp),
+                        preferredItemWidth = 112.dp,
+                        itemSpacing = 10.dp,
+                        contentPadding = PaddingValues(horizontal = Gutter),
+                    ) { index ->
+                        MemoryCard(list[index]) { nav.navigate(MemoryRoute(list[index].id)) }
                     }
                 }
             }
@@ -334,8 +340,7 @@ private fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
     val cover = m.assets.first()
     Box(
         Modifier
-            .width(112.dp)
-            .height(160.dp)
+            .fillMaxSize()
             .clip(CtrlShapes.Card)
             .clickable(onClick = onClick),
     ) {

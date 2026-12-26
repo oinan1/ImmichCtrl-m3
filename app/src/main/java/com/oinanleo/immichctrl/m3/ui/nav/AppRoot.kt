@@ -631,6 +631,8 @@ private fun AppNavHost(navController: NavHostController) {
 private fun DarkScreen(content: @Composable () -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val c = LocalContext.current.container
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
     androidx.compose.runtime.DisposableEffect(view, systemDark) {
         val window = (view.context.findActivity())?.window
         val ctl = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
@@ -641,7 +643,7 @@ private fun DarkScreen(content: @Composable () -> Unit) {
             ctl?.isAppearanceLightNavigationBars = !systemDark
         }
     }
-    com.oinanleo.immichctrl.m3.ui.theme.CtrlDarkTheme {
+    com.oinanleo.immichctrl.m3.ui.theme.CtrlDarkTheme(settings.dynamicColor) {
         Box(Modifier.fillMaxSize()) { content() }
     }
 }

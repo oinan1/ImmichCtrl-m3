@@ -143,12 +143,14 @@ fun ImmichCtrlTheme(choice: ThemeChoice = ThemeChoice.SYSTEM, dynamic: Boolean =
     }
 }
 
-/** 始终深色：照片查看器、幻灯片与编辑器。 */
+/** 始终深色：照片查看器、幻灯片与编辑器。[dynamic]=true 时跟随壁纸动态取色。 */
 @Composable
-fun CtrlDarkTheme(content: @Composable () -> Unit) {
+fun CtrlDarkTheme(dynamic: Boolean = false, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val scheme = if (dynamic) runCatching { dynamicDarkColorScheme(context) }.getOrDefault(darkColorScheme()) else darkColorScheme()
     CompositionLocalProvider(LocalDark provides true) {
         MaterialTheme(
-            colorScheme = darkColorScheme(),
+            colorScheme = scheme,
             typography = AppTypography,
             shapes = AppShapes,
             content = content,
