@@ -48,6 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +72,20 @@ import com.oinanleo.immichctrl.m3.data.api.mapMarkersBetween
 import com.oinanleo.immichctrl.m3.data.api.metadataSearch
 import com.oinanleo.immichctrl.m3.data.timeline.ListSource
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.rememberAnchoredDraggableState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.PlayArrow
+import com.oinanleo.immichctrl.m3.data.api.Asset
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
@@ -185,82 +205,104 @@ fun PlaceScreen(city: String) {
     SourceGrid(source, SelectionContext.TIMELINE, topBar = { ScreenTopBar(city) })
 }
 
-/** Every geotagged photo on a map. Tap a cluster to zoom in, a dot to open the photo. */
+/** 照片地图：全屏热力图 + 底部可拖拽面板（收起/半屏/全屏）+ 可视范围照片网格。 */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MapScreen() {
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
-    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
-    var years by rememberSaveable { mutableStateOf<Int?>(null) }
-    var archived by rememberSaveable { mutableStateOf(false) }
-    var inView by remember { mutableStateOf<Int?>(null) }
-    val markers = rememberLoader("map:$favoritesOnly:$years:$archived") {
-        val after = years?.let { java.time.Instant.now().minusSeconds(it * 365L * 86_400L).toString() }
-        c.api.mapMarkersBetween(settings.withPartners, if (favoritesOnly) true else null, after, null, if (archived) null else false)
-    }
     val styleUrl = rememberMapStyleUrl()
-    val accent = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent.toArgb()
-    val onAccent = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.OnAccent.toArgb()
-
-    fun openAsset(id: String) {
-        // The map only knows ids; fetch this one so the viewer has what it needs.
-        c.runTask {
-            val asset = c.api.asset(id).toAsset()
-            val key = "map:$id"
-            Sources.register(ListSource(key, c.appScope) { listOf(asset) })
-            nav.viewer(key, 0, id)
-        }
+    val markers = rememberLoader("map") {
+        c.api.mapMarkersBetween(settings.withPartners, null, null, null, false)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(stringResource(R.string.map))
-        Column(
-            Modifier.padding(horizontal = Gutter, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ConnectedButtonGroup(
-                listOf(
-                    stringResource(R.string.favourites) to favoritesOnly,
-                    stringResource(R.string.include_archived) to archived,
-                )
-            ) { index ->
-                when (index) {
-                    0 -> favoritesOnly = !favoritesOnly
-                    1 -> archived = !archived
-                }
-            }
-            val yearOptions = listOf<Pair<Int?, String>>(null to Strings.str(R.string.any_time), 1 to Strings.str(R.string.past_year), 5 to Strings.str(R.string.past_5_years))
-            ConnectedButtonGroup(yearOptions.map { it.second to (years == it.first) }) { index ->
-                years = yearOptions[index].first
-            }
-        }
-        markers.value?.let { all ->
-            Text(
-                inView?.let { Strings.str(R.string.in_view_of, countLabel(it, R.plurals.count_photos), "%,d".format(all.size)) } ?: countLabel(all.size, R.plurals.count_photos),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Gutter, vertical = 2.dp),
-            )
-        }
-        if (styleUrl == null) {
-            MessageView(
+    // 可视范围的照片（地图移动/缩放后实时更新，防抖在 MapLibreView 的 onCameraIdle 天然带一点节流）
+    var visibleIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var visibleAssets by remember { mutableStateOf<List<Asset>>(emptyList()) }
+    var loadingVisible by remember { mutableStateOf(false) }
+    var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    var panel by remember { mutableStateOf(MapPanel.Collapsed) }
+
+    LaunchedEffect(visibleIds) {
+        if (visibleIds.isEmpty()) { visibleAssets = emptyList(); return@LaunchedEffect }
+        loadingVisible = true
+        visibleAssets = runCatching {
+            c.api.batchAssets(visibleIds).sortedByDescending { it.takenAtMs }
+        }.getOrDefault(emptyList())
+        loadingVisible = false
+    }
+
+    fun openAsset(asset: Asset) {
+        val key = "map:${asset.id}"
+        Sources.register(ListSource(key, c.appScope) { listOf(asset) })
+        nav.viewer(key, 0, asset.id)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        // 地图
+        when {
+            styleUrl == null -> MessageView(
                 Icons.Outlined.Map,
                 stringResource(R.string.maps_are_off),
                 stringResource(R.string.turn_on_show_maps_in_settings_or_ask),
             )
-        } else when (val s = markers.state) {
-            is Load.Loading -> LoadingView()
-            is Load.Err -> ErrorView(s.message) { markers.reload() }
-            is Load.Ok -> {
-                if (s.value.isEmpty()) {
+            else -> when (val s = markers.state) {
+                is Load.Loading -> LoadingView()
+                is Load.Err -> ErrorView(s.message) { markers.reload() }
+                is Load.Ok -> if (s.value.isEmpty()) {
                     MessageView(Icons.Outlined.Map, stringResource(R.string.nothing_on_the_map), stringResource(R.string.photos_show_up_here_once_they_have_a))
                 } else {
-                    MapLibreView(s.value, styleUrl, accent, onAccent, onOpen = ::openAsset, onVisible = { inView = it }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+                    MapLibreView(
+                        s.value, styleUrl,
+                        onVisible = { visibleIds = it },
+                        onMapReady = { mapRef = it },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
+        // 面板半屏/全屏时，露出的地图部分变暗
+        if (panel != MapPanel.Collapsed) {
+            Box(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f))
+            )
+        }
+        // 返回按钮（左上角）
+        Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp)) {
+            FilledTonalIconButton(onClick = { nav.back() }, shape = CircleShape) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+            }
+        }
+        // 定位按钮（右下角，浮在底部面板上方）
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = 16.dp)
+                .padding(bottom = 96.dp),
+        ) {
+            FilledTonalIconButton(onClick = { mapRef?.let { m -> locate(m, context) } }, shape = CircleShape) {
+                Icon(Icons.Outlined.MyLocation, stringResource(R.string.my_location))
+            }
+        }
+        // 底部面板
+        MapBottomPanel(
+            assets = visibleAssets,
+            loading = loadingVisible,
+            onOpen = ::openAsset,
+            onPanelChange = { panel = it },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+/** 用系统最后已知位置居中地图（无新权限，拿不到就忽略）。 */
+private fun locate(map: MapLibreMap, context: android.content.Context) {
+    runCatching {
+        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        val loc = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+            ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER) ?: return
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 14.0))
     }
 }
 
@@ -268,10 +310,8 @@ fun MapScreen() {
 private fun MapLibreView(
     markers: List<MapMarkerDto>,
     styleUrl: String,
-    accent: Int,
-    onAccent: Int,
-    onOpen: (String) -> Unit,
-    onVisible: (Int) -> Unit = {},
+    onVisible: (List<String>) -> Unit = {},
+    onMapReady: (MapLibreMap) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -307,6 +347,7 @@ private fun MapLibreView(
     LaunchedEffect(mapView, styleUrl, markers) {
         mapView.getMapAsync { m ->
             map = m
+            onMapReady(m)
             m.uiSettings.isRotateGesturesEnabled = false
             m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
                 val features = markers.map { mk ->
@@ -363,10 +404,169 @@ private fun MapLibreView(
             // How many photos are in the visible part of the map.
             m.addOnCameraIdleListener {
                 val bounds = m.projection.visibleRegion.latLngBounds
-                visible(markers.count { bounds.contains(LatLng(it.lat, it.lon)) })
+                visible(markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }.map { it.id })
             }
         }
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+
+/** 底部面板三档：收起 / 半屏 / 全屏。 */
+private enum class MapPanel { Collapsed, Half, Full }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MapBottomPanel(
+    assets: List<Asset>,
+    loading: Boolean,
+    onOpen: (Asset) -> Unit,
+    onPanelChange: (MapPanel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val config = LocalConfiguration.current
+    val screenH = with(density) { config.screenHeightDp.dp.toPx() }
+    val collapsedH = with(density) { 76.dp.toPx() }
+    val fullOffset = screenH * 0.08f
+    val halfOffset = screenH * 0.5f
+    val collapsedOffset = screenH - collapsedH
+
+    val state = rememberAnchoredDraggableState(
+        initialValue = MapPanel.Collapsed,
+        anchors = DraggableAnchors {
+            MapPanel.Full at fullOffset
+            MapPanel.Half at halfOffset
+            MapPanel.Collapsed at collapsedOffset
+        },
+        positionalThreshold = { d -> d * 0.5f },
+        velocityThreshold = { with(density) { 125.dp.toPx() } },
+    )
+    LaunchedEffect(state.currentValue) { onPanelChange(state.currentValue) }
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .height(screenH)
+            .offset { IntOffset(0, state.requireOffset().roundToInt()) }
+            .anchoredDraggable(state, Orientation.Vertical)
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        // 拖动条
+        Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.width(40.dp).height(4.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+        }
+        // 头部：X 张照片 + 日期范围
+        val count = assets.size
+        val range = if (assets.isNotEmpty()) {
+            val oldest = assets.last().localDateTime.toLocalDate()
+            val newest = assets.first().localDateTime.toLocalDate()
+            if (oldest == newest) oldest.format(DateTimeFormatter.ofPattern("yyyy年M月"))
+            else "${oldest.format(DateTimeFormatter.ofPattern("yyyy年M月"))} - ${newest.format(DateTimeFormatter.ofPattern("yyyy年M月"))}"
+        } else ""
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            Text(countLabel(count, R.plurals.count_photos), style = MaterialTheme.typography.titleLarge)
+            if (range.isNotEmpty()) {
+                Text(range, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        // 网格
+        when {
+            loading && assets.isEmpty() -> MapGridPlaceholder()
+            assets.isEmpty() -> Column(
+                Modifier.fillMaxSize().padding(top = 80.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(countLabel(0, R.plurals.count_photos), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.photos_show_up_here_once_they_have_a), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+            else -> MapPhotoGrid(assets, onOpen)
+        }
+    }
+}
+
+@Composable
+private fun MapGridPlaceholder() {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 8.dp, bottom = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(24) {
+            Box(
+                Modifier.aspectRatio(1f).clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapPhotoGrid(assets: List<Asset>, onOpen: (Asset) -> Unit) {
+    val todayLabel = stringResource(R.string.today)
+    val yesterdayLabel = stringResource(R.string.yesterday)
+    val today = LocalDate.now()
+    val groups = remember(assets, todayLabel, yesterdayLabel) {
+        assets.groupBy { a ->
+            val d = a.localDateTime.toLocalDate()
+            when (d) {
+                today -> todayLabel
+                today.minusDays(1) -> yesterdayLabel
+                else -> d.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))
+            }
+        }
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 8.dp, bottom = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        groups.forEach { (label, list) ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                )
+            }
+            items(list, key = { it.id }) { a ->
+                Box(
+                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(4.dp))
+                        .clickable { onOpen(a) },
+                ) {
+                    AssetThumb(a, Modifier.fillMaxSize())
+                    if (a.isVideo) {
+                        Icon(
+                            Icons.Outlined.PlayArrow, null,
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.align(Alignment.Center).size(28.dp),
+                        )
+                        Text(
+                            formatMapDuration(a.durationMs),
+                            color = androidx.compose.ui.graphics.Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), CircleShape)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatMapDuration(ms: Long?): String {
+    if (ms == null) return ""
+    val s = ms / 1000
+    return "%d:%02d".format(s / 60, s % 60)
 }

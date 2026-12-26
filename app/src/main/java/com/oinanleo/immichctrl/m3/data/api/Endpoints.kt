@@ -122,6 +122,14 @@ suspend fun ImmichClient.timeBucket(q: TimelineQuery, bucket: String): List<Asse
 
 suspend fun ImmichClient.asset(id: String): AssetDto = get("/assets/$id")
 
+/** Fetches many assets by id in parallel. The server has no bulk-by-id search on Immich 2.x/3.x, so the photo map fetches the visible ones individually. */
+suspend fun ImmichClient.batchAssets(ids: Collection<String>): List<Asset> =
+    kotlinx.coroutines.coroutineScope {
+        ids.map { id ->
+            kotlinx.coroutines.async { runCatching { asset(id).toAsset() }.getOrNull() }
+        }.awaitAll().filterNotNull()
+    }
+
 /** Updates one asset. Fields: isFavorite, visibility, description, rating, dateTimeOriginal, latitude, longitude. */
 suspend fun ImmichClient.updateAsset(id: String, vararg fields: Pair<String, Any?>): AssetDto =
     send("PUT", "/assets/$id", obj(*fields))

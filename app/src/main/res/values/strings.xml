@@ -414,6 +414,7 @@
     <string name="people">People</string>
     <string name="places">Places</string>
     <string name="map">Map</string>
+    <string name="my_location">My location</string>
     <string name="on_this_device">On this device</string>
     <string name="available_offline">Available offline</string>
     <string name="saving">Saving…</string>
