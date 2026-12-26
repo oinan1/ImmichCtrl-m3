@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Density
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -85,22 +86,24 @@ private fun ImageVector.toBitmapDrawable(context: android.content.Context): Bitm
             is VectorGroup -> node.forEach { drawNode(it) }
             is VectorPath -> {
                 val path = toAndroidPath(node.pathData)
-                node.fill?.let { fill ->
+                (node.fill as? SolidColor)?.value?.let { color ->
                     val paint = android.graphics.Paint().apply {
                         isAntiAlias = true
                         style = android.graphics.Paint.Style.FILL
-                        color = fill.toArgb()
+                        this.color = color.toArgb()
+                        alpha = (node.fillAlpha * 255).toInt().coerceIn(0, 255)
                     }
                     canvas.drawPath(path, paint)
                 }
-                node.stroke?.let { stroke ->
+                (node.stroke as? SolidColor)?.value?.let { color ->
                     val sw = node.strokeLineWidth
                     if (sw > 0f) {
                         val paint = android.graphics.Paint().apply {
                             isAntiAlias = true
                             style = android.graphics.Paint.Style.STROKE
-                            color = stroke.toArgb()
+                            this.color = color.toArgb()
                             strokeWidth = sw * sx
+                            alpha = (node.strokeAlpha * 255).toInt().coerceIn(0, 255)
                         }
                         canvas.drawPath(path, paint)
                     }
