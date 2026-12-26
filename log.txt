@@ -1,316 +1,318 @@
-﻿2026-12-26T02:44:39.1643264Z Current runner version: '2.338.2'
-2026-12-26T02:44:39.1659720Z ##[group]Runner Image Provisioner
-2026-12-26T02:44:39.1660376Z Hosted Compute Agent
-2026-12-26T02:44:39.1660807Z Version: 20261207.648
-2026-12-26T02:44:39.1661312Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
-2026-12-26T02:44:39.1661836Z Build Date: 2026-12-07T12:11:09Z
-2026-12-26T02:44:39.1662321Z Worker ID: {34ae2965-40b6-4fd6-b39d-deba317f8039}
-2026-12-26T02:44:39.1662878Z Region: us-west-2
-2026-12-26T02:44:39.1663264Z Cloud: AWS
-2026-12-26T02:44:39.1663668Z ##[endgroup]
-2026-12-26T02:44:39.1664547Z ##[group]Operating System
-2026-12-26T02:44:39.1664964Z Ubuntu
-2026-12-26T02:44:39.1665351Z 26.04.1
-2026-12-26T02:44:39.1665736Z LTS
-2026-12-26T02:44:39.1666124Z ##[endgroup]
-2026-12-26T02:44:39.1666508Z ##[group]Runner Image
-2026-12-26T02:44:39.1666924Z Image: ubuntu-26.04
-2026-12-26T02:44:39.1667346Z Version: 20261214.36.1
-2026-12-26T02:44:39.1668755Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
-2026-12-26T02:44:39.1669861Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
-2026-12-26T02:44:39.1670527Z ##[endgroup]
-2026-12-26T02:44:39.1671348Z ##[group]GITHUB_TOKEN Permissions
-2026-12-26T02:44:39.1673066Z Contents: read
-2026-12-26T02:44:39.1673529Z Metadata: read
-2026-12-26T02:44:39.1673920Z ##[endgroup]
-2026-12-26T02:44:39.1675553Z Secret source: Actions
-2026-12-26T02:44:39.1676187Z Cache mode: write
-2026-12-26T02:44:39.1676709Z Prepare workflow directory
-2026-12-26T02:44:39.1901134Z Prepare all required actions
-2026-12-26T02:44:39.1953110Z Getting action download info
-2026-12-26T02:44:39.6871505Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
-2026-12-26T02:44:40.4761097Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
-2026-12-26T02:44:40.8486301Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
-2026-12-26T02:44:41.5130303Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
-2026-12-26T02:44:41.8424053Z Complete job name: build
-2026-12-26T02:44:41.8960872Z ##[group]Run actions/checkout@v4
-2026-12-26T02:44:41.8961292Z with:
-2026-12-26T02:44:41.8961549Z   repository: oinan1/ImmichCtrl-m3
-2026-12-26T02:44:41.8963768Z   token: ***
-2026-12-26T02:44:41.8964069Z   ssh-strict: true
-2026-12-26T02:44:41.8964332Z   ssh-user: git
-2026-12-26T02:44:41.8964621Z   persist-credentials: true
-2026-12-26T02:44:41.8964942Z   clean: true
-2026-12-26T02:44:41.8965269Z   sparse-checkout-cone-mode: true
-2026-12-26T02:44:41.8965581Z   fetch-depth: 1
-2026-12-26T02:44:41.8965821Z   fetch-tags: false
-2026-12-26T02:44:41.8966053Z   show-progress: true
-2026-12-26T02:44:41.8966272Z   lfs: false
-2026-12-26T02:44:41.8966485Z   submodules: false
-2026-12-26T02:44:41.8966721Z   set-safe-directory: true
-2026-12-26T02:44:41.8966960Z   allow-unsafe-pr-checkout: false
-2026-12-26T02:44:41.8967416Z ##[endgroup]
-2026-12-26T02:44:41.9722215Z Syncing repository: oinan1/ImmichCtrl-m3
-2026-12-26T02:44:41.9724179Z ##[group]Getting Git version info
-2026-12-26T02:44:41.9724964Z Working directory is '/home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3'
-2026-12-26T02:44:41.9725805Z [command]/usr/bin/git version
-2026-12-26T02:44:41.9726255Z git version 2.56.1
-2026-12-26T02:44:41.9727446Z ##[endgroup]
-2026-12-26T02:44:41.9731773Z Temporarily overriding HOME='/home/runner/work/_temp/20152c01-7f4e-4968-a7a4-fbccf7877e59' before making global git config changes
-2026-12-26T02:44:41.9732718Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-26T02:44:41.9733609Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
-2026-12-26T02:44:41.9768336Z Deleting the contents of '/home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3'
-2026-12-26T02:44:41.9770737Z ##[group]Initializing the repository
-2026-12-26T02:44:41.9774190Z [command]/usr/bin/git init /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
-2026-12-26T02:44:42.1462024Z hint: Using 'master' as the name for the initial branch. This default branch name
-2026-12-26T02:44:42.1462952Z hint: will change to "main" in Git 3.0. To configure the initial branch name
-2026-12-26T02:44:42.1463583Z hint: to use in all of your new repositories, which will suppress this warning,
-2026-12-26T02:44:42.1464120Z hint: call:
-2026-12-26T02:44:42.1464397Z hint:
-2026-12-26T02:44:42.1464724Z hint: 	git config --global init.defaultBranch <name>
-2026-12-26T02:44:42.1465070Z hint:
-2026-12-26T02:44:42.1465333Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
-2026-12-26T02:44:42.1465731Z hint: 'development'. The just-created branch can be renamed via this command:
-2026-12-26T02:44:42.1466090Z hint:
-2026-12-26T02:44:42.1466274Z hint: 	git branch -m <name>
-2026-12-26T02:44:42.1466757Z hint:
-2026-12-26T02:44:42.1467036Z hint: Disable this message with "git config set advice.defaultBranchName false"
-2026-12-26T02:44:42.1489969Z Initialized empty Git repository in /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/.git/
-2026-12-26T02:44:42.1496752Z [command]/usr/bin/git remote add origin https://github.com/oinan1/ImmichCtrl-m3
-2026-12-26T02:44:42.1553974Z ##[endgroup]
-2026-12-26T02:44:42.1557225Z ##[group]Disabling automatic garbage collection
-2026-12-26T02:44:42.1557915Z [command]/usr/bin/git config --local gc.auto 0
-2026-12-26T02:44:42.1576972Z ##[endgroup]
-2026-12-26T02:44:42.1577414Z ##[group]Setting up auth
-2026-12-26T02:44:42.1582119Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-26T02:44:42.1602671Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-26T02:44:42.3664706Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-26T02:44:42.3685103Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-26T02:44:42.3856167Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-26T02:44:42.3877298Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-26T02:44:42.4052269Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
-2026-12-26T02:44:42.4080192Z ##[endgroup]
-2026-12-26T02:44:42.4081127Z ##[group]Fetching the repository
-2026-12-26T02:44:42.4086399Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5c899590b86e284bdb324c191dd3e9e55cc57fd2:refs/remotes/origin/main
-2026-12-26T02:44:43.0050336Z From https://github.com/oinan1/ImmichCtrl-m3
-2026-12-26T02:44:43.0050943Z  * [new ref]         5c899590b86e284bdb324c191dd3e9e55cc57fd2 -> origin/main
-2026-12-26T02:44:43.0065459Z ##[endgroup]
-2026-12-26T02:44:43.0066039Z ##[group]Determining the checkout info
-2026-12-26T02:44:43.0066547Z ##[endgroup]
-2026-12-26T02:44:43.0066891Z [command]/usr/bin/git sparse-checkout disable
-2026-12-26T02:44:43.0106186Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
-2026-12-26T02:44:43.0124465Z ##[group]Checking out the ref
-2026-12-26T02:44:43.0127199Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
-2026-12-26T02:44:43.0286887Z Switched to a new branch 'main'
-2026-12-26T02:44:43.0295406Z branch 'main' set up to track 'origin/main'.
-2026-12-26T02:44:43.0297061Z ##[endgroup]
-2026-12-26T02:44:43.0336813Z [command]/usr/bin/git log -1 --format=%H
-2026-12-26T02:44:43.0352463Z 5c899590b86e284bdb324c191dd3e9e55cc57fd2
-2026-12-26T02:44:43.0543383Z ##[group]Run actions/setup-java@v4
-2026-12-26T02:44:43.0543596Z with:
-2026-12-26T02:44:43.0543803Z   distribution: temurin
-2026-12-26T02:44:43.0544104Z   java-version: 17
-2026-12-26T02:44:43.0544273Z   java-package: jdk
-2026-12-26T02:44:43.0544443Z   check-latest: false
-2026-12-26T02:44:43.0544616Z   server-id: github
-2026-12-26T02:44:43.0544787Z   server-username: GITHUB_ACTOR
-2026-12-26T02:44:43.0544982Z   server-password: GITHUB_TOKEN
-2026-12-26T02:44:43.0545173Z   overwrite-settings: true
-2026-12-26T02:44:43.0545348Z   job-status: success
-2026-12-26T02:44:43.0547212Z   token: ***
-2026-12-26T02:44:43.0547369Z ##[endgroup]
-2026-12-26T02:44:43.1736488Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
-2026-12-26T02:44:43.1743084Z ##[group]Installed distributions
-2026-12-26T02:44:43.2627882Z Resolved Java 17.0.21+2 from tool-cache
-2026-12-26T02:44:43.2628300Z Setting Java 17.0.21+2 as the default
-2026-12-26T02:44:43.2635204Z (node:2301) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-12-26T02:44:43.2635829Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-12-26T02:44:43.2636711Z Creating toolchains.xml for JDK version 17 from temurin
-2026-12-26T02:44:43.2684662Z Writing to /home/runner/.m2/toolchains.xml
-2026-12-26T02:44:43.2684952Z 
-2026-12-26T02:44:43.2685071Z Java configuration:
-2026-12-26T02:44:43.2685360Z   Distribution: temurin
-2026-12-26T02:44:43.2688368Z   Version: 17.0.21+2
-2026-12-26T02:44:43.2709149Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-2026-12-26T02:44:43.2709667Z 
-2026-12-26T02:44:43.2710052Z ##[endgroup]
-2026-12-26T02:44:43.2724197Z Creating settings.xml with server-id: github
-2026-12-26T02:44:43.2728369Z Writing to /home/runner/.m2/settings.xml
-2026-12-26T02:44:43.2883115Z ##[group]Run gradle/actions/setup-gradle@v4
-2026-12-26T02:44:43.2883364Z with:
-2026-12-26T02:44:43.2883529Z   cache-disabled: false
-2026-12-26T02:44:43.2883712Z   cache-read-only: false
-2026-12-26T02:44:43.2883897Z   cache-write-only: false
-2026-12-26T02:44:43.2884103Z   cache-overwrite-existing: false
-2026-12-26T02:44:43.2884305Z   cache-cleanup: on-success
-2026-12-26T02:44:43.2884534Z   gradle-home-cache-includes: caches
+﻿2026-12-26T02:48:34.7548228Z Current runner version: '2.338.2'
+2026-12-26T02:48:34.7564624Z ##[group]Runner Image Provisioner
+2026-12-26T02:48:34.7565301Z Hosted Compute Agent
+2026-12-26T02:48:34.7565942Z Version: 20261207.648
+2026-12-26T02:48:34.7566442Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T02:48:34.7566953Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T02:48:34.7567430Z Worker ID: {f743432e-0885-41f1-b5f9-b0573dafa324}
+2026-12-26T02:48:34.7567938Z Region: us-west-2
+2026-12-26T02:48:34.7568338Z Cloud: AWS
+2026-12-26T02:48:34.7568716Z ##[endgroup]
+2026-12-26T02:48:34.7569825Z ##[group]Operating System
+2026-12-26T02:48:34.7570292Z Ubuntu
+2026-12-26T02:48:34.7570657Z 26.04.1
+2026-12-26T02:48:34.7571027Z LTS
+2026-12-26T02:48:34.7571392Z ##[endgroup]
+2026-12-26T02:48:34.7571769Z ##[group]Runner Image
+2026-12-26T02:48:34.7572175Z Image: ubuntu-26.04
+2026-12-26T02:48:34.7572588Z Version: 20261214.36.1
+2026-12-26T02:48:34.7573624Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T02:48:34.7574711Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T02:48:34.7575368Z ##[endgroup]
+2026-12-26T02:48:34.7576420Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T02:48:34.7578105Z Contents: read
+2026-12-26T02:48:34.7578515Z Metadata: read
+2026-12-26T02:48:34.7578894Z ##[endgroup]
+2026-12-26T02:48:34.7580382Z Secret source: Actions
+2026-12-26T02:48:34.7581012Z Cache mode: write
+2026-12-26T02:48:34.7581519Z Prepare workflow directory
+2026-12-26T02:48:34.8251930Z Prepare all required actions
+2026-12-26T02:48:34.8301913Z Getting action download info
+2026-12-26T02:48:35.2757476Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-26T02:48:36.3265936Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-26T02:48:36.7124633Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
+2026-12-26T02:48:37.3093106Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-26T02:48:37.7004838Z Complete job name: build
+2026-12-26T02:48:37.8616424Z ##[group]Run actions/checkout@v4
+2026-12-26T02:48:37.8617034Z with:
+2026-12-26T02:48:37.8617305Z   repository: oinan1/ImmichCtrl-m3
+2026-12-26T02:48:37.8619489Z   token: ***
+2026-12-26T02:48:37.8619744Z   ssh-strict: true
+2026-12-26T02:48:37.8620006Z   ssh-user: git
+2026-12-26T02:48:37.8620294Z   persist-credentials: true
+2026-12-26T02:48:37.8620580Z   clean: true
+2026-12-26T02:48:37.8620855Z   sparse-checkout-cone-mode: true
+2026-12-26T02:48:37.8621146Z   fetch-depth: 1
+2026-12-26T02:48:37.8621395Z   fetch-tags: false
+2026-12-26T02:48:37.8621716Z   show-progress: true
+2026-12-26T02:48:37.8621974Z   lfs: false
+2026-12-26T02:48:37.8622226Z   submodules: false
+2026-12-26T02:48:37.8622488Z   set-safe-directory: true
+2026-12-26T02:48:37.8622765Z   allow-unsafe-pr-checkout: false
+2026-12-26T02:48:37.8623270Z ##[endgroup]
+2026-12-26T02:48:37.9388342Z Syncing repository: oinan1/ImmichCtrl-m3
+2026-12-26T02:48:37.9390404Z ##[group]Getting Git version info
+2026-12-26T02:48:37.9391267Z Working directory is '/home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3'
+2026-12-26T02:48:37.9392268Z [command]/usr/bin/git version
+2026-12-26T02:48:37.9392707Z git version 2.56.1
+2026-12-26T02:48:37.9394110Z ##[endgroup]
+2026-12-26T02:48:37.9399557Z Temporarily overriding HOME='/home/runner/work/_temp/4c3f43e6-d1b0-428e-9ec5-3d12321b7f8f' before making global git config changes
+2026-12-26T02:48:37.9400714Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:48:37.9401623Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
+2026-12-26T02:48:37.9462211Z Deleting the contents of '/home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3'
+2026-12-26T02:48:37.9464299Z ##[group]Initializing the repository
+2026-12-26T02:48:37.9468127Z [command]/usr/bin/git init /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
+2026-12-26T02:48:38.0439136Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T02:48:38.0439835Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T02:48:38.0440287Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T02:48:38.0440704Z hint: call:
+2026-12-26T02:48:38.0441141Z hint:
+2026-12-26T02:48:38.0441502Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T02:48:38.0441836Z hint:
+2026-12-26T02:48:38.0442153Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T02:48:38.0442646Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T02:48:38.0443040Z hint:
+2026-12-26T02:48:38.0443298Z hint: 	git branch -m <name>
+2026-12-26T02:48:38.0443575Z hint:
+2026-12-26T02:48:38.0443907Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T02:48:38.0470561Z Initialized empty Git repository in /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/.git/
+2026-12-26T02:48:38.0477165Z [command]/usr/bin/git remote add origin https://github.com/oinan1/ImmichCtrl-m3
+2026-12-26T02:48:38.0528015Z ##[endgroup]
+2026-12-26T02:48:38.0528501Z ##[group]Disabling automatic garbage collection
+2026-12-26T02:48:38.0530217Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T02:48:38.0550545Z ##[endgroup]
+2026-12-26T02:48:38.0550997Z ##[group]Setting up auth
+2026-12-26T02:48:38.0554837Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:48:38.0575285Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:48:38.2339355Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:48:38.2363657Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:48:38.2536513Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:48:38.2558173Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:48:38.2730979Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T02:48:38.2754723Z ##[endgroup]
+2026-12-26T02:48:38.2755297Z ##[group]Fetching the repository
+2026-12-26T02:48:38.2761444Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1e80a2eb02157393512c4a67ee05721c64fdcc73:refs/remotes/origin/main
+2026-12-26T02:48:38.8468478Z From https://github.com/oinan1/ImmichCtrl-m3
+2026-12-26T02:48:38.8468893Z  * [new ref]         1e80a2eb02157393512c4a67ee05721c64fdcc73 -> origin/main
+2026-12-26T02:48:38.8472624Z ##[endgroup]
+2026-12-26T02:48:38.8472956Z ##[group]Determining the checkout info
+2026-12-26T02:48:38.8474577Z ##[endgroup]
+2026-12-26T02:48:38.8479448Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T02:48:38.8522908Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T02:48:38.8542172Z ##[group]Checking out the ref
+2026-12-26T02:48:38.8544417Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-26T02:48:38.8702451Z Switched to a new branch 'main'
+2026-12-26T02:48:38.8710043Z branch 'main' set up to track 'origin/main'.
+2026-12-26T02:48:38.8713556Z ##[endgroup]
+2026-12-26T02:48:38.8750924Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T02:48:38.8766664Z 1e80a2eb02157393512c4a67ee05721c64fdcc73
+2026-12-26T02:48:38.9968977Z ##[group]Run actions/setup-java@v4
+2026-12-26T02:48:38.9969198Z with:
+2026-12-26T02:48:38.9969353Z   distribution: temurin
+2026-12-26T02:48:38.9969619Z   java-version: 17
+2026-12-26T02:48:38.9969774Z   java-package: jdk
+2026-12-26T02:48:38.9969931Z   check-latest: false
+2026-12-26T02:48:38.9970087Z   server-id: github
+2026-12-26T02:48:38.9970248Z   server-username: GITHUB_ACTOR
+2026-12-26T02:48:38.9970447Z   server-password: GITHUB_TOKEN
+2026-12-26T02:48:38.9970627Z   overwrite-settings: true
+2026-12-26T02:48:38.9970799Z   job-status: success
+2026-12-26T02:48:38.9972785Z   token: ***
+2026-12-26T02:48:38.9972938Z ##[endgroup]
+2026-12-26T02:48:39.1177289Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-26T02:48:39.1182280Z ##[group]Installed distributions
+2026-12-26T02:48:39.1608880Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-26T02:48:39.1609203Z Setting Java 17.0.21+2 as the default
+2026-12-26T02:48:39.1615579Z (node:2298) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:48:39.1616622Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:48:39.1618215Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-26T02:48:39.1684065Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-26T02:48:39.1684438Z 
+2026-12-26T02:48:39.1684550Z Java configuration:
+2026-12-26T02:48:39.1684815Z   Distribution: temurin
+2026-12-26T02:48:39.1685077Z   Version: 17.0.21+2
+2026-12-26T02:48:39.1685458Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-26T02:48:39.1686004Z 
+2026-12-26T02:48:39.1686609Z ##[endgroup]
+2026-12-26T02:48:39.1699733Z Creating settings.xml with server-id: github
+2026-12-26T02:48:39.1713672Z Writing to /home/runner/.m2/settings.xml
+2026-12-26T02:48:39.3638878Z ##[group]Run gradle/actions/setup-gradle@v4
+2026-12-26T02:48:39.3639198Z with:
+2026-12-26T02:48:39.3639431Z   cache-disabled: false
+2026-12-26T02:48:39.3639700Z   cache-read-only: false
+2026-12-26T02:48:39.3639939Z   cache-write-only: false
+2026-12-26T02:48:39.3640209Z   cache-overwrite-existing: false
+2026-12-26T02:48:39.3640478Z   cache-cleanup: on-success
+2026-12-26T02:48:39.3640779Z   gradle-home-cache-includes: caches
 notifications
 
-2026-12-26T02:44:43.2884790Z   add-job-summary: always
-2026-12-26T02:44:43.2884983Z   add-job-summary-as-pr-comment: never
-2026-12-26T02:44:43.2885202Z   dependency-graph: disabled
-2026-12-26T02:44:43.2885451Z   dependency-graph-report-dir: dependency-graph-reports
-2026-12-26T02:44:43.2885729Z   dependency-graph-continue-on-failure: true
-2026-12-26T02:44:43.2885952Z   build-scan-publish: false
-2026-12-26T02:44:43.2886140Z   validate-wrappers: true
-2026-12-26T02:44:43.2886329Z   allow-snapshot-wrappers: false
-2026-12-26T02:44:43.2886595Z   gradle-home-cache-strict-match: false
-2026-12-26T02:44:43.2886805Z   workflow-job-context: null
-2026-12-26T02:44:43.2888934Z   github-token: ***
-2026-12-26T02:44:43.2889095Z env:
-2026-12-26T02:44:43.2889322Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-2026-12-26T02:44:43.2889681Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-2026-12-26T02:44:43.2889951Z ##[endgroup]
-2026-12-26T02:44:44.9192610Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
-2026-12-26T02:44:44.9194305Z Preparing cache for cleanup.
-2026-12-26T02:44:44.9196779Z ##[group]Restore Gradle state from cache
-2026-12-26T02:44:45.1831919Z Cache hit for restore-key: gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-a339e3c6f389091e456e8ee82d2c36dcac0a6f74
-2026-12-26T02:44:46.5213264Z Received 0 of 49626678 (0.0%), 0.0 MBs/sec
-2026-12-26T02:44:47.3033900Z Received 49626678 of 49626678 (100.0%), 26.6 MBs/sec
-2026-12-26T02:44:47.3034392Z Cache Size: ~47 MB (49626678 B)
-2026-12-26T02:44:47.3062443Z [command]/usr/bin/tar -xf /home/runner/work/_temp/785ef982-1cf4-470b-ba0b-4753ec18bc95/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:47.4151491Z Cache restored successfully
-2026-12-26T02:44:47.4170561Z Restored cache entry with key gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-5c899590b86e284bdb324c191dd3e9e55cc57fd2 to /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 2496ms
-2026-12-26T02:44:47.6664860Z Cache hit for: gradle-kotlin-dsl-v1-e35a1ccb454d44ce3028af4a196be59e
-2026-12-26T02:44:47.6865122Z Cache hit for: gradle-groovy-dsl-v1-361494342ae2eb4c4be4861f0bc6a5f4
-2026-12-26T02:44:47.6869195Z Cache hit for: gradle-dependencies-v1-c5bdaf9694a8ed56e1617e941d452fc1
-2026-12-26T02:44:47.6939440Z Cache hit for: gradle-wrapper-zips-v1-4a0f0fc5d016fd247b989db27a96579d
-2026-12-26T02:44:47.6943123Z Cache hit for: gradle-instrumented-jars-v1-7e550f0d1184ee4cdfddbda4f8461d19
-2026-12-26T02:44:47.6974133Z Cache hit for: gradle-transforms-v1-76d435914bd60888795abb6c835498dc
-2026-12-26T02:44:48.4725542Z Received 91397 of 91397 (100.0%), 0.2 MBs/sec
-2026-12-26T02:44:48.4726848Z Cache Size: ~0 MB (91397 B)
-2026-12-26T02:44:48.4863246Z [command]/usr/bin/tar -xf /home/runner/work/_temp/55a1b2ab-e253-4cfd-b2bd-761310151258/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:48.4999316Z Cache restored successfully
-2026-12-26T02:44:48.5002577Z Restored cache entry with key gradle-kotlin-dsl-v1-e35a1ccb454d44ce3028af4a196be59e to /home/runner/.gradle/caches/*/kotlin-dsl/accessors/*/,/home/runner/.gradle/caches/*/kotlin-dsl/scripts/*/ in 1082ms
-2026-12-26T02:44:48.5260822Z Received 64214 of 64214 (100.0%), 0.1 MBs/sec
-2026-12-26T02:44:48.5261195Z Cache Size: ~0 MB (64214 B)
-2026-12-26T02:44:48.5288592Z Received 111015 of 111015 (100.0%), 0.2 MBs/sec
-2026-12-26T02:44:48.5319367Z Cache Size: ~0 MB (111015 B)
-2026-12-26T02:44:48.5386632Z [command]/usr/bin/tar -xf /home/runner/work/_temp/cd0f6a17-bea4-408b-aece-ae36402750e2/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:48.5421104Z [command]/usr/bin/tar -xf /home/runner/work/_temp/71ab07b6-ca8d-4652-9760-12bea92459d1/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:48.5522090Z Cache restored successfully
-2026-12-26T02:44:48.5524262Z Restored cache entry with key gradle-instrumented-jars-v1-7e550f0d1184ee4cdfddbda4f8461d19 to /home/runner/.gradle/caches/jars-*/*/ in 1134ms
-2026-12-26T02:44:48.5543854Z Cache restored successfully
-2026-12-26T02:44:48.5545968Z Restored cache entry with key gradle-groovy-dsl-v1-361494342ae2eb4c4be4861f0bc6a5f4 to /home/runner/.gradle/caches/*/groovy-dsl/*/ in 1136ms
-2026-12-26T02:44:48.7763983Z Received 96468992 of 291326337 (33.1%), 92.0 MBs/sec
-2026-12-26T02:44:49.0188802Z Received 0 of 526708330 (0.0%), 0.0 MBs/sec
-2026-12-26T02:44:49.0305699Z Received 0 of 134227473 (0.0%), 0.0 MBs/sec
-2026-12-26T02:44:49.7772952Z Received 192937984 of 291326337 (66.2%), 92.0 MBs/sec
-2026-12-26T02:44:50.0182290Z Received 67108864 of 526708330 (12.7%), 32.0 MBs/sec
-2026-12-26T02:44:50.0303215Z Received 75497472 of 134227473 (56.2%), 36.0 MBs/sec
-2026-12-26T02:44:50.5838370Z Received 134227473 of 134227473 (100.0%), 50.2 MBs/sec
-2026-12-26T02:44:50.5858994Z Cache Size: ~128 MB (134227473 B)
-2026-12-26T02:44:50.5946367Z [command]/usr/bin/tar -xf /home/runner/work/_temp/b023dc53-7423-4d16-9313-e68b36224cc4/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:50.6770510Z Received 291326337 of 291326337 (100.0%), 95.8 MBs/sec
-2026-12-26T02:44:50.6772056Z Cache Size: ~278 MB (291326337 B)
-2026-12-26T02:44:50.6789515Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f741a390-b6e0-4883-b1d9-3234caba88cb/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:50.7518596Z Cache restored successfully
-2026-12-26T02:44:50.7562016Z Restored cache entry with key gradle-wrapper-zips-v1-4a0f0fc5d016fd247b989db27a96579d to /home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t in 3338ms
-2026-12-26T02:44:50.9235468Z Cache restored successfully
-2026-12-26T02:44:50.9329443Z Restored cache entry with key gradle-dependencies-v1-c5bdaf9694a8ed56e1617e941d452fc1 to /home/runner/.gradle/caches/modules-*/files-*/*/*/*/* in 3514ms
-2026-12-26T02:44:51.0189973Z Received 167772160 of 526708330 (31.9%), 53.3 MBs/sec
-2026-12-26T02:44:52.0195423Z Received 276824064 of 526708330 (52.6%), 66.0 MBs/sec
-2026-12-26T02:44:53.0197047Z Received 402653184 of 526708330 (76.4%), 76.8 MBs/sec
-2026-12-26T02:44:54.0239337Z Received 518319722 of 526708330 (98.4%), 82.3 MBs/sec
-2026-12-26T02:44:54.0930914Z Received 526708330 of 526708330 (100.0%), 82.7 MBs/sec
-2026-12-26T02:44:54.0931440Z Cache Size: ~502 MB (526708330 B)
-2026-12-26T02:44:54.0959259Z [command]/usr/bin/tar -xf /home/runner/work/_temp/b673080f-5104-40fd-a470-14c628ec69a7/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
-2026-12-26T02:44:58.1556552Z Cache restored successfully
-2026-12-26T02:44:58.1711341Z Restored cache entry with key gradle-transforms-v1-76d435914bd60888795abb6c835498dc to /home/runner/.gradle/caches/transforms-4/*/,/home/runner/.gradle/caches/*/transforms/*/ in 10751ms
-2026-12-26T02:44:58.1801772Z ##[endgroup]
-2026-12-26T02:44:58.1857981Z ##[group]All Gradle Wrapper jars are valid
-2026-12-26T02:44:58.1858940Z ✓ Found known Gradle Wrapper JAR files:
-2026-12-26T02:44:58.1859391Z   7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172 gradle/wrapper/gradle-wrapper.jar
-2026-12-26T02:44:58.1859923Z ##[endgroup]
-2026-12-26T02:44:58.2080275Z ##[group]Run set -euo pipefail
-2026-12-26T02:44:58.2080592Z [36;1mset -euo pipefail[0m
-2026-12-26T02:44:58.2080818Z [36;1mchmod +x gradlew[0m
-2026-12-26T02:44:58.2081194Z [36;1mUNSIGNED_RELEASE=true ./gradlew :app:assembleRelease --no-daemon 2>&1 | tail -40[0m
-2026-12-26T02:44:58.6218630Z shell: /usr/bin/bash -e {0}
-2026-12-26T02:44:58.6218891Z env:
-2026-12-26T02:44:58.6219173Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-2026-12-26T02:44:58.6219603Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-2026-12-26T02:44:58.6219975Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
-2026-12-26T02:44:58.6220244Z   GRADLE_USER_HOME: /home/runner/.gradle
-2026-12-26T02:44:58.6220499Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
-2026-12-26T02:44:58.6220773Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
-2026-12-26T02:44:58.6221135Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
-2026-12-26T02:44:58.6221561Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
-2026-12-26T02:44:58.6221832Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
-2026-12-26T02:44:58.6222062Z ##[endgroup]
-2026-12-26T02:45:38.6143790Z > Task :app:processReleaseResources FROM-CACHE
-2026-12-26T02:45:38.6144233Z > Task :app:extractProguardFiles
-2026-12-26T02:45:38.6144562Z > Task :app:mergeReleaseStartupProfile
-2026-12-26T02:45:38.6144941Z > Task :app:generateReleaseAssets UP-TO-DATE
-2026-12-26T02:45:38.6145269Z > Task :app:mergeReleaseAssets
-2026-12-26T02:45:38.6145642Z > Task :app:compressReleaseAssets FROM-CACHE
-2026-12-26T02:45:38.6145966Z > Task :app:extractReleaseVersionControlInfo
-2026-12-26T02:45:38.6146286Z > Task :app:writeReleaseAppMetadata
-2026-12-26T02:45:38.6146618Z > Task :app:writeReleaseSigningConfigVersions
-2026-12-26T02:45:38.6146855Z 
-2026-12-26T02:45:38.6146984Z > Task :app:compileReleaseKotlin FAILED
-2026-12-26T02:45:38.6149232Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:206:32 No value passed for parameter 'onVideoEnd'.
-2026-12-26T02:45:38.6150321Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:206:50 Argument type mismatch: actual type is '() -> Unit', but '((Player, Boolean) -> Unit)?' was expected.
-2026-12-26T02:45:38.6151933Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:398:40 'fun launch(context: CoroutineContext = ..., start: CoroutineStart = ..., block: suspend CoroutineScope.() -> Unit): Job' is deprecated. 'launch' can not be called without the corresponding coroutine scope. Consider wrapping 'launch' in 'coroutineScope { }', using 'runBlocking { }', or using some other 'CoroutineScope'.
-2026-12-26T02:45:38.6153578Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:409:41 Unresolved reference 'velocity' on receiver of type 'PointerInputChange'.
-2026-12-26T02:45:38.6154558Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:410:41 Unresolved reference 'velocity' on receiver of type 'PointerInputChange'.
-2026-12-26T02:45:38.6155641Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:422:39 Restricted suspending functions can invoke member or extension suspending functions only on their restricted coroutine scope.
-2026-12-26T02:45:38.6156822Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:427:39 Restricted suspending functions can invoke member or extension suspending functions only on their restricted coroutine scope.
-2026-12-26T02:45:38.6157910Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798253103086.json
-2026-12-26T02:45:38.6158328Z 
-2026-12-26T02:45:38.6158814Z [Incubating] Problems report is available at: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/build/reports/problems/problems-report.html
-2026-12-26T02:45:38.6159197Z 
-2026-12-26T02:45:38.6159296Z FAILURE: Build failed with an exception.
-2026-12-26T02:45:38.6159454Z 
-2026-12-26T02:45:38.6159534Z * What went wrong:
-2026-12-26T02:45:38.6159913Z Execution failed for task ':app:compileReleaseKotlin' (registered by plugin 'com.android.internal.application').
-2026-12-26T02:45:38.6160510Z > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-2026-12-26T02:45:38.6160954Z    > Kotlin compiler: NO_VALUE_FOR_PARAMETER
-2026-12-26T02:45:38.6161257Z        Kotlin compiler error
-2026-12-26T02:45:38.6161571Z          No value passed for parameter 'onVideoEnd'.
-2026-12-26T02:45:38.6162058Z          Location: /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:206
-2026-12-26T02:45:38.6162434Z 
-2026-12-26T02:45:38.6162512Z * Try:
-2026-12-26T02:45:38.6162741Z > Run with --stacktrace option to get the stack trace.
-2026-12-26T02:45:38.6163148Z > Run with --info or --debug option to get more log output.
-2026-12-26T02:45:38.6163529Z > Run with --scan to get full insights from a Build Scan (powered by Develocity).
-2026-12-26T02:45:38.6163895Z > Get more help at https://help.gradle.org.
-2026-12-26T02:45:38.6164120Z 
-2026-12-26T02:45:38.6164206Z BUILD FAILED in 39s
-2026-12-26T02:45:38.6164432Z 31 actionable tasks: 15 executed, 16 from cache
-2026-12-26T02:45:38.6170589Z ##[error]Process completed with exit code 1.
-2026-12-26T02:45:38.6322855Z Post job cleanup.
-2026-12-26T02:45:38.8063088Z In post-action step
-2026-12-26T02:45:38.8071615Z ##[group]Stopping Gradle daemons
-2026-12-26T02:45:38.8072370Z Stopping Gradle daemons for /home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t/gradle-9.9.2
-2026-12-26T02:45:38.8082493Z [command]/home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t/gradle-9.9.2/bin/gradle --stop
-2026-12-26T02:45:39.3068982Z No Gradle daemons are running.
-2026-12-26T02:45:39.3133862Z ##[endgroup]
-2026-12-26T02:45:39.3134390Z Not performing cache-cleanup due to build failure
-2026-12-26T02:45:39.3134977Z ##[group]Caching Gradle state
-2026-12-26T02:45:40.7299732Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --files-from manifest.txt --use-compress-program zstdmt
-2026-12-26T02:45:42.2154538Z Sent 11468800 of 49599734 (23.1%), 10.9 MBs/sec
-2026-12-26T02:45:43.2155110Z Sent 49599734 of 49599734 (100.0%), 23.7 MBs/sec
-2026-12-26T02:45:43.6134456Z Saved cache entry with key gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-5c899590b86e284bdb324c191dd3e9e55cc57fd2 from /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 2895ms
-2026-12-26T02:45:43.6135890Z ##[endgroup]
-2026-12-26T02:45:43.6139576Z Generating Job Summary
-2026-12-26T02:45:43.6149162Z Completed post-action step
-2026-12-26T02:45:43.6320693Z Post job cleanup.
-2026-12-26T02:45:43.7309582Z (node:2676) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-12-26T02:45:43.7310192Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-12-26T02:45:43.7478156Z Post job cleanup.
-2026-12-26T02:45:43.8136671Z [command]/usr/bin/git version
-2026-12-26T02:45:43.8166175Z git version 2.56.1
-2026-12-26T02:45:43.8190710Z Temporarily overriding HOME='/home/runner/work/_temp/5671febc-8ac0-4e99-ad16-d83ff6cac88a' before making global git config changes
-2026-12-26T02:45:43.8191652Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-26T02:45:43.8194346Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
-2026-12-26T02:45:43.8222817Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-26T02:45:43.8288859Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-26T02:45:43.8500613Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-26T02:45:43.8519436Z http.https://github.com/.extraheader
-2026-12-26T02:45:43.8529251Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
-2026-12-26T02:45:43.8551546Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-26T02:45:43.8767506Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-26T02:45:43.8793853Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-26T02:45:43.9119412Z Cleaning up orphan processes
-2026-12-26T02:45:43.9454325Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-12-26T02:48:39.3641126Z   add-job-summary: always
+2026-12-26T02:48:39.3641385Z   add-job-summary-as-pr-comment: never
+2026-12-26T02:48:39.3641659Z   dependency-graph: disabled
+2026-12-26T02:48:39.3641960Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-26T02:48:39.3642311Z   dependency-graph-continue-on-failure: true
+2026-12-26T02:48:39.3642627Z   build-scan-publish: false
+2026-12-26T02:48:39.3642875Z   validate-wrappers: true
+2026-12-26T02:48:39.3643109Z   allow-snapshot-wrappers: false
+2026-12-26T02:48:39.3643525Z   gradle-home-cache-strict-match: false
+2026-12-26T02:48:39.3643776Z   workflow-job-context: null
+2026-12-26T02:48:39.3646050Z   github-token: ***
+2026-12-26T02:48:39.3646277Z env:
+2026-12-26T02:48:39.3646578Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-26T02:48:39.3647026Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-26T02:48:39.3647356Z ##[endgroup]
+2026-12-26T02:48:42.0433148Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-26T02:48:42.0434069Z Preparing cache for cleanup.
+2026-12-26T02:48:42.0436800Z ##[group]Restore Gradle state from cache
+2026-12-26T02:48:42.3271222Z Cache hit for restore-key: gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-5c899590b86e284bdb324c191dd3e9e55cc57fd2
+2026-12-26T02:48:43.6503149Z Received 0 of 49599734 (0.0%), 0.0 MBs/sec
+2026-12-26T02:48:44.2654051Z Received 49599734 of 49599734 (100.0%), 29.3 MBs/sec
+2026-12-26T02:48:44.2654633Z Cache Size: ~47 MB (49599734 B)
+2026-12-26T02:48:44.2678795Z [command]/usr/bin/tar -xf /home/runner/work/_temp/c9d3fce9-fb78-46b8-8507-465338202c2c/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:44.3738792Z Cache restored successfully
+2026-12-26T02:48:44.3758342Z Restored cache entry with key gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-1e80a2eb02157393512c4a67ee05721c64fdcc73 to /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 2331ms
+2026-12-26T02:48:44.6121769Z Cache hit for: gradle-wrapper-zips-v1-4a0f0fc5d016fd247b989db27a96579d
+2026-12-26T02:48:44.6379899Z Cache hit for: gradle-dependencies-v1-c5bdaf9694a8ed56e1617e941d452fc1
+2026-12-26T02:48:44.6400822Z Cache hit for: gradle-instrumented-jars-v1-7e550f0d1184ee4cdfddbda4f8461d19
+2026-12-26T02:48:44.6491868Z Cache hit for: gradle-kotlin-dsl-v1-e35a1ccb454d44ce3028af4a196be59e
+2026-12-26T02:48:44.6523138Z Cache hit for: gradle-groovy-dsl-v1-361494342ae2eb4c4be4861f0bc6a5f4
+2026-12-26T02:48:44.6537267Z Cache hit for: gradle-transforms-v1-76d435914bd60888795abb6c835498dc
+2026-12-26T02:48:45.4528977Z Received 91397 of 91397 (100.0%), 0.2 MBs/sec
+2026-12-26T02:48:45.4529835Z Cache Size: ~0 MB (91397 B)
+2026-12-26T02:48:45.4541827Z [command]/usr/bin/tar -xf /home/runner/work/_temp/4f1b8450-a3d8-4155-b709-73c6a0380b7a/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:45.4650167Z Cache restored successfully
+2026-12-26T02:48:45.4652174Z Restored cache entry with key gradle-kotlin-dsl-v1-e35a1ccb454d44ce3028af4a196be59e to /home/runner/.gradle/caches/*/kotlin-dsl/accessors/*/,/home/runner/.gradle/caches/*/kotlin-dsl/scripts/*/ in 1088ms
+2026-12-26T02:48:45.4678910Z Received 64214 of 64214 (100.0%), 0.1 MBs/sec
+2026-12-26T02:48:45.4679378Z Cache Size: ~0 MB (64214 B)
+2026-12-26T02:48:45.4684608Z Received 111015 of 111015 (100.0%), 0.2 MBs/sec
+2026-12-26T02:48:45.4686182Z Cache Size: ~0 MB (111015 B)
+2026-12-26T02:48:45.4696178Z [command]/usr/bin/tar -xf /home/runner/work/_temp/06b64e16-5bd8-4c65-8c39-96b50aa1ca9c/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:45.4718591Z [command]/usr/bin/tar -xf /home/runner/work/_temp/0668b147-6254-4fcb-b694-15bea466b147/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:45.4749686Z Cache restored successfully
+2026-12-26T02:48:45.4768120Z Restored cache entry with key gradle-instrumented-jars-v1-7e550f0d1184ee4cdfddbda4f8461d19 to /home/runner/.gradle/caches/jars-*/*/ in 1098ms
+2026-12-26T02:48:45.4818481Z Cache restored successfully
+2026-12-26T02:48:45.4847186Z Restored cache entry with key gradle-groovy-dsl-v1-361494342ae2eb4c4be4861f0bc6a5f4 to /home/runner/.gradle/caches/*/groovy-dsl/*/ in 1104ms
+2026-12-26T02:48:45.9500165Z Received 0 of 134227473 (0.0%), 0.0 MBs/sec
+2026-12-26T02:48:45.9573013Z Received 0 of 291326337 (0.0%), 0.0 MBs/sec
+2026-12-26T02:48:45.9782456Z Received 0 of 526708330 (0.0%), 0.0 MBs/sec
+2026-12-26T02:48:46.9529133Z Received 79691776 of 134227473 (59.4%), 38.0 MBs/sec
+2026-12-26T02:48:46.9569500Z Received 79691776 of 291326337 (27.4%), 38.0 MBs/sec
+2026-12-26T02:48:46.9778756Z Received 71303168 of 526708330 (13.5%), 34.0 MBs/sec
+2026-12-26T02:48:47.4857312Z Received 134227473 of 134227473 (100.0%), 50.5 MBs/sec
+2026-12-26T02:48:47.4857911Z Cache Size: ~128 MB (134227473 B)
+2026-12-26T02:48:47.4875925Z [command]/usr/bin/tar -xf /home/runner/work/_temp/cd594eb5-016c-4066-bff5-60acd0c600c5/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:47.6004677Z Cache restored successfully
+2026-12-26T02:48:47.6059701Z Restored cache entry with key gradle-wrapper-zips-v1-4a0f0fc5d016fd247b989db27a96579d to /home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t in 3229ms
+2026-12-26T02:48:47.9584383Z Received 176160768 of 291326337 (60.5%), 56.0 MBs/sec
+2026-12-26T02:48:47.9790078Z Received 188743680 of 526708330 (35.8%), 60.0 MBs/sec
+2026-12-26T02:48:48.9597651Z Received 270354817 of 291326337 (92.8%), 64.5 MBs/sec
+2026-12-26T02:48:48.9791279Z Received 285212672 of 526708330 (54.2%), 68.0 MBs/sec
+2026-12-26T02:48:49.2171305Z Received 291326337 of 291326337 (100.0%), 65.2 MBs/sec
+2026-12-26T02:48:49.2172412Z Cache Size: ~278 MB (291326337 B)
+2026-12-26T02:48:49.2257435Z [command]/usr/bin/tar -xf /home/runner/work/_temp/cd464a18-fee3-4926-9ee7-650c434dcf86/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:49.4691200Z Cache restored successfully
+2026-12-26T02:48:49.4794185Z Restored cache entry with key gradle-dependencies-v1-c5bdaf9694a8ed56e1617e941d452fc1 to /home/runner/.gradle/caches/modules-*/files-*/*/*/*/* in 5102ms
+2026-12-26T02:48:49.9792350Z Received 402653184 of 526708330 (76.4%), 76.8 MBs/sec
+2026-12-26T02:48:50.9806609Z Received 490733568 of 526708330 (93.2%), 78.0 MBs/sec
+2026-12-26T02:48:51.3083627Z Received 526708330 of 526708330 (100.0%), 79.4 MBs/sec
+2026-12-26T02:48:51.3084503Z Cache Size: ~502 MB (526708330 B)
+2026-12-26T02:48:51.3149528Z [command]/usr/bin/tar -xf /home/runner/work/_temp/98356d7e-894d-4f95-bc76-fbc3a99afaa4/cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --use-compress-program unzstd
+2026-12-26T02:48:55.0615834Z Cache restored successfully
+2026-12-26T02:48:55.0786566Z Restored cache entry with key gradle-transforms-v1-76d435914bd60888795abb6c835498dc to /home/runner/.gradle/caches/transforms-4/*/,/home/runner/.gradle/caches/*/transforms/*/ in 10701ms
+2026-12-26T02:48:55.0886699Z ##[endgroup]
+2026-12-26T02:48:55.0941594Z ##[group]All Gradle Wrapper jars are valid
+2026-12-26T02:48:55.0942747Z ✓ Found known Gradle Wrapper JAR files:
+2026-12-26T02:48:55.0943271Z   7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172 gradle/wrapper/gradle-wrapper.jar
+2026-12-26T02:48:55.0944190Z ##[endgroup]
+2026-12-26T02:48:55.1292202Z ##[group]Run set -euo pipefail
+2026-12-26T02:48:55.1292601Z [36;1mset -euo pipefail[0m
+2026-12-26T02:48:55.1293002Z [36;1mchmod +x gradlew[0m
+2026-12-26T02:48:55.1293453Z [36;1mUNSIGNED_RELEASE=true ./gradlew :app:assembleRelease --no-daemon 2>&1 | tail -40[0m
+2026-12-26T02:48:55.4430140Z shell: /usr/bin/bash -e {0}
+2026-12-26T02:48:55.4430464Z env:
+2026-12-26T02:48:55.4430913Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-26T02:48:55.4431340Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-26T02:48:55.4431695Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-26T02:48:55.4431968Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-26T02:48:55.4432219Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-26T02:48:55.4432482Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-26T02:48:55.4432985Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-26T02:48:55.4433450Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-26T02:48:55.4433737Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-26T02:48:55.4433994Z ##[endgroup]
+2026-12-26T02:49:38.6888431Z > Task :app:generateReleaseAssets UP-TO-DATE
+2026-12-26T02:49:38.6888846Z > Task :app:mergeReleaseAssets
+2026-12-26T02:49:38.6889160Z > Task :app:compressReleaseAssets FROM-CACHE
+2026-12-26T02:49:38.6889590Z > Task :app:extractReleaseVersionControlInfo
+2026-12-26T02:49:38.6889943Z > Task :app:writeReleaseAppMetadata
+2026-12-26T02:49:38.6890310Z > Task :app:writeReleaseSigningConfigVersions
+2026-12-26T02:49:38.6890590Z 
+2026-12-26T02:49:38.6890731Z > Task :app:compileReleaseKotlin
+2026-12-26T02:49:38.6891416Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:111:42 Unresolved reference 'velocity'.
+2026-12-26T02:49:38.6892566Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:207:32 No value passed for parameter 'onVideoEnd'.
+2026-12-26T02:49:38.6893852Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:207:50 Argument type mismatch: actual type is '() -> Unit', but '((Player, Boolean) -> Unit)?' was expected.
+2026-12-26T02:49:38.6895562Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:399:40 'fun launch(context: CoroutineContext = ..., start: CoroutineStart = ..., block: suspend CoroutineScope.() -> Unit): Job' is deprecated. 'launch' can not be called without the corresponding coroutine scope. Consider wrapping 'launch' in 'coroutineScope { }', using 'runBlocking { }', or using some other 'CoroutineScope'.
+2026-12-26T02:49:38.6898095Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:410:41 Unresolved reference 'velocity' on receiver of type 'PointerInputChange'.
+2026-12-26T02:49:38.6899407Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:411:41 Unresolved reference 'velocity' on receiver of type 'PointerInputChange'.
+2026-12-26T02:49:38.6900933Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:423:39 Restricted suspending functions can invoke member or extension suspending functions only on their restricted coroutine scope.
+2026-12-26T02:49:38.6902493Z e: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:428:39 Restricted suspending functions can invoke member or extension suspending functions only on their restricted coroutine scope.
+2026-12-26T02:49:38.6903166Z 
+2026-12-26T02:49:38.6903277Z > Task :app:compileReleaseKotlin FAILED
+2026-12-26T02:49:38.6903960Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798253340591.json
+2026-12-26T02:49:38.6904301Z 
+2026-12-26T02:49:38.6904636Z [Incubating] Problems report is available at: file:///home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/build/reports/problems/problems-report.html
+2026-12-26T02:49:38.6905030Z 
+2026-12-26T02:49:38.6905134Z FAILURE: Build failed with an exception.
+2026-12-26T02:49:38.6905298Z 
+2026-12-26T02:49:38.6905384Z * What went wrong:
+2026-12-26T02:49:38.6906075Z Execution failed for task ':app:compileReleaseKotlin' (registered by plugin 'com.android.internal.application').
+2026-12-26T02:49:38.6906698Z > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+2026-12-26T02:49:38.6907144Z    > Kotlin compiler: UNRESOLVED_IMPORT
+2026-12-26T02:49:38.6907397Z        Kotlin compiler error
+2026-12-26T02:49:38.6907681Z          Unresolved reference 'velocity'.
+2026-12-26T02:49:38.6908158Z          Location: /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3/app/src/main/java/com/oinanleo/immichctrl/m3/ui/viewer/Slideshow.kt:111
+2026-12-26T02:49:38.6908526Z 
+2026-12-26T02:49:38.6908605Z * Try:
+2026-12-26T02:49:38.6908830Z > Run with --stacktrace option to get the stack trace.
+2026-12-26T02:49:38.6909149Z > Run with --info or --debug option to get more log output.
+2026-12-26T02:49:38.6909512Z > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+2026-12-26T02:49:38.6909885Z > Get more help at https://help.gradle.org.
+2026-12-26T02:49:38.6910069Z 
+2026-12-26T02:49:38.6910156Z BUILD FAILED in 42s
+2026-12-26T02:49:38.6910384Z 31 actionable tasks: 15 executed, 16 from cache
+2026-12-26T02:49:38.6915413Z ##[error]Process completed with exit code 1.
+2026-12-26T02:49:38.7558798Z Post job cleanup.
+2026-12-26T02:49:38.9355438Z In post-action step
+2026-12-26T02:49:38.9363637Z ##[group]Stopping Gradle daemons
+2026-12-26T02:49:38.9364577Z Stopping Gradle daemons for /home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t/gradle-9.9.2
+2026-12-26T02:49:38.9374646Z [command]/home/runner/.gradle/wrapper/dists/gradle-9.9.2-bin/97064c5p4ehinw82kldqczj5t/gradle-9.9.2/bin/gradle --stop
+2026-12-26T02:49:39.4454556Z No Gradle daemons are running.
+2026-12-26T02:49:39.4528035Z ##[endgroup]
+2026-12-26T02:49:39.4528505Z Not performing cache-cleanup due to build failure
+2026-12-26T02:49:39.4529756Z ##[group]Caching Gradle state
+2026-12-26T02:49:40.7735176Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3 --files-from manifest.txt --use-compress-program zstdmt
+2026-12-26T02:49:42.2435923Z Sent 11468800 of 49595922 (23.1%), 10.9 MBs/sec
+2026-12-26T02:49:43.1429520Z Sent 49595922 of 49595922 (100.0%), 24.9 MBs/sec
+2026-12-26T02:49:43.4396016Z Saved cache entry with key gradle-home-v1|Linux-X64|build[debe7e2089933f89baa724f718db4c25]-1e80a2eb02157393512c4a67ee05721c64fdcc73 from /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 2689ms
+2026-12-26T02:49:43.4397488Z ##[endgroup]
+2026-12-26T02:49:43.4400911Z Generating Job Summary
+2026-12-26T02:49:43.4409878Z Completed post-action step
+2026-12-26T02:49:43.4776212Z Post job cleanup.
+2026-12-26T02:49:43.5775241Z (node:2678) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T02:49:43.5776272Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T02:49:43.6178836Z Post job cleanup.
+2026-12-26T02:49:43.6791274Z [command]/usr/bin/git version
+2026-12-26T02:49:43.6822144Z git version 2.56.1
+2026-12-26T02:49:43.6846274Z Temporarily overriding HOME='/home/runner/work/_temp/9c2417ef-c2fe-46b7-95e9-49b883df64e3' before making global git config changes
+2026-12-26T02:49:43.6847188Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T02:49:43.6850041Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ImmichCtrl-m3/ImmichCtrl-m3
+2026-12-26T02:49:43.6878875Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T02:49:43.6901941Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T02:49:43.7096193Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T02:49:43.7115123Z http.https://github.com/.extraheader
+2026-12-26T02:49:43.7123206Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T02:49:43.7149136Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T02:49:43.7360020Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T02:49:43.7384967Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T02:49:43.7694696Z Cleaning up orphan processes
+2026-12-26T02:49:43.7943740Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -108,7 +108,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.velocity
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.media3.common.Player
 import com.oinanleo.immichctrl.m3.Strings
@@ -393,8 +393,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     var moved = false
                     var longPressFired = false
                     var total = Offset.Zero
-                    var lastVx = 0f
-                    var lastVy = 0f
+                    val velocityTracker = VelocityTracker()
 
                     val longPressJob = launch {
                         delay(viewConfig.longPressTimeoutMillis.toLong())
@@ -407,8 +406,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                         if (!change.pressed) break
                         val delta = change.positionChange()
                         total += delta
-                        lastVx = change.velocity.x
-                        lastVy = change.velocity.y
+                        velocityTracker.addPointerInputChange(change)
                         if (!moved && total.getDistance() > viewConfig.touchSlop) {
                             moved = true
                             orientation = if (abs(total.x) > abs(total.y)) Orientation.Horizontal else Orientation.Vertical
@@ -434,7 +432,8 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     dragging = false
 
                     if (moved) {
-                        if (orientation == Orientation.Horizontal) settleX(lastVx) else settleY(lastVy)
+                        val vel = velocityTracker.calculateVelocity()
+                        if (orientation == Orientation.Horizontal) settleX(vel.x) else settleY(vel.y)
                     } else if (longPressFired) {
                         paused = false
                     } else {
