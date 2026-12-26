@@ -366,11 +366,12 @@ private fun MapLibreView(
                                 Expression.interpolate(
                                     Expression.linear(),
                                     Expression.heatmapDensity(),
-                                    Expression.stop(0f, AndroidColor.rgb(156, 39, 176)),
-                                    Expression.stop(0.25f, AndroidColor.rgb(33, 150, 243)),
-                                    Expression.stop(0.5f, AndroidColor.rgb(76, 175, 80)),
-                                    Expression.stop(0.75f, AndroidColor.rgb(255, 193, 7)),
-                                    Expression.stop(1f, AndroidColor.rgb(255, 64, 129)),
+                                    Expression.stop(0f, "#00000000"),
+                                    Expression.stop(0.2f, "#9C27B0"),
+                                    Expression.stop(0.4f, "#2196F3"),
+                                    Expression.stop(0.6f, "#4CAF50"),
+                                    Expression.stop(0.8f, "#FFC107"),
+                                    Expression.stop(1f, "#FF4081"),
                                 ),
                             ),
                             PropertyFactory.heatmapRadius(
@@ -383,25 +384,29 @@ private fun MapLibreView(
                                     Expression.stop(18f, 3f),
                                 ),
                             ),
-                            PropertyFactory.heatmapWeight(1f),
-                            PropertyFactory.heatmapIntensity(0.4f),
-                            PropertyFactory.heatmapOpacity(0.85f),
+                            PropertyFactory.heatmapWeight(0.5f),
+                            PropertyFactory.heatmapIntensity(0.3f),
+                            PropertyFactory.heatmapOpacity(0.7f),
                         ),
                 )
                 // 只渲染可视范围内的点，点太多时均匀抽稀，避免上万点热力图卡顿。
+                android.util.Log.d("PhotoMap", "markers total=" + markers.size)
                 fun updateVisible() {
                     val bounds = m.projection.visibleRegion.latLngBounds
                     var visibleMarkers = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
-                    if (visibleMarkers.size > 3000) {
-                        val step = visibleMarkers.size / 3000
+                    android.util.Log.d("PhotoMap", "visible before sample=" + visibleMarkers.size)
+                    if (visibleMarkers.size > 1000) {
+                        val step = visibleMarkers.size / 1000
                         visibleMarkers = visibleMarkers.filterIndexed { i, _ -> i % step == 0 }
                     }
+                    android.util.Log.d("PhotoMap", "visible after sample=" + visibleMarkers.size)
                     source.setGeoJson(
                         FeatureCollection.fromFeatures(
                             visibleMarkers.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
                         ),
                     )
                     visible(visibleMarkers.map { it.id })
+                    android.util.Log.d("PhotoMap", "onVisible ids=" + visibleMarkers.size)
                 }
                 m.addOnCameraIdleListener { updateVisible() }
                 runCatching {
@@ -437,7 +442,7 @@ private fun MapBottomPanel(
     val config = LocalConfiguration.current
     val screenH = config.screenHeightDp.dp
     val screenHpx = with(density) { screenH.toPx() }
-    val collapsedHpx = with(density) { 76.dp.toPx() }
+    val collapsedHpx = with(density) { 104.dp.toPx() }
     val fullOffset = screenHpx * 0.08f
     val halfOffset = screenHpx * 0.5f
     val collapsedOffset = screenHpx - collapsedHpx
@@ -464,7 +469,8 @@ private fun MapBottomPanel(
             }
             .anchoredDraggable(state, Orientation.Vertical)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .navigationBarsPadding(),
     ) {
         // 拖动条
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
