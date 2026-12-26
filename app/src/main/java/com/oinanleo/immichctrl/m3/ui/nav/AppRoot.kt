@@ -271,7 +271,6 @@ private val topDestinations: List<TopDest> get() = listOf(
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
 
-@Composable
 /** 侧边栏抽屉：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组入口。 */
 @Composable
 private fun AppDrawer(
@@ -327,6 +326,7 @@ private fun AppDrawer(
     }
 }
 
+@Composable
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navigator = remember(navController) { Navigator(navController) }
@@ -390,7 +390,7 @@ private fun MainScaffold() {
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             val drawerScope = rememberCoroutineScope()
-            val openDrawer = { drawerScope.launch { drawerState.open() } }
+            val openDrawer: () -> Unit = { drawerScope.launch { drawerState.open() } }
             val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
             val body: @Composable () -> Unit = {
             if (maxWidth >= 600.dp && !readOnly) {
