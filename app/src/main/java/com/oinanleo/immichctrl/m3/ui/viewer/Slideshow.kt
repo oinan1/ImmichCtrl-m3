@@ -507,10 +507,11 @@ private fun MemoryTopBar(memory: MemoryDto, asset: Asset?, segmentCount: Int, cu
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(segmentCount) { k ->
-                androidx.compose.material3.LinearWavyProgressIndicator(
+                // 普通矩形段（不用波浪线，避免末尾亮条）；固定白色系，不随动态取色
+                LinearProgressIndicator(
                     progress = { if (k < currentIndex) 1f else if (k == currentIndex) progress else 0f },
                     modifier = Modifier.weight(1f).height(3.dp),
-                    color = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
+                    color = Color.White,
                     trackColor = Color.White.copy(alpha = 0.3f),
                 )
             }
