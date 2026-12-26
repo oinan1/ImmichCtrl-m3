@@ -99,10 +99,23 @@ import com.oinanleo.immichctrl.m3.ui.photos.SharedLinkDialog
 import com.oinanleo.immichctrl.m3.ui.photos.download
 import com.oinanleo.immichctrl.m3.ui.photos.setFavorite
 import com.oinanleo.immichctrl.m3.ui.photos.shareLink
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.media3.common.Player
+import com.oinanleo.immichctrl.m3.Strings
+import kotlin.math.abs
 
 /** One photo or video filling the screen, without zoom (slideshow and memories). */
 @Composable
-private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onVideoEnd: () -> Unit) {
+private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onVideoEnd: () -> Unit, onPlayer: ((Player, Boolean) -> Unit)? = null) {
     val c = LocalContext.current.container
     val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
     if (asset.isVideo) {
@@ -115,6 +128,7 @@ private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onVide
             showControls = false,
             muted = muted,
             onEnded = onVideoEnd,
+            onPlayer = onPlayer,
         )
     } else {
         AsyncImage(
@@ -239,49 +253,69 @@ fun MemoryScreen(id: String) {
 @Composable
 private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     val c = LocalContext.current.container
+    val scope = rememberCoroutineScope()
     var m by remember { mutableIntStateOf(start) }
     var i by remember { mutableIntStateOf(0) }
-    // Easter egg: an "on this day" memory from exactly one year ago gets a party popper.
+    val dragX = remember { Animatable(0f) }
+    val dragY = remember { Animatable(0f) }
+    var paused by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var favOverrides by remember { mutableStateOf(emptyMap<String, Boolean>()) }
+    var linkOptions by remember { mutableStateOf(false) }
+    var videoPlayer by remember { mutableStateOf<Player?>(null) }
+    val shareFlow = remember { ShareFlow() }
     val egg = rememberEgg()
     val oneYear = stringResource(R.string.egg_one_year)
+    KeepScreenOn()
+
+    val memory = memories.getOrNull(m) ?: return
+    // 每个回忆的媒体都预转成 Asset，供当前页与纵向拖动时的相邻页共用。
+    val assetsByMemory = remember(memories) { memories.associate { mem -> mem.id to mem.assets.map { it.toAsset() } } }
+    val assets = assetsByMemory[memory.id] ?: emptyList()
+    val asset = assets.getOrNull(i)
+    val ctx = LocalContext.current
+    val viewConfig = LocalViewConfiguration.current
+
     LaunchedEffect(m) {
         val mem = memories.getOrNull(m)
         if (mem?.type == "on_this_day" && mem.data.year == java.time.LocalDate.now().year - 1) egg.fire(oneYear, EggKind.Confetti)
     }
-    var paused by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    val shareFlow = remember { ShareFlow() }
-    var muted by remember { mutableStateOf(false) }
-    var favOverrides by remember { mutableStateOf(emptyMap<String, Boolean>()) }
-    var linkOptions by remember { mutableStateOf(false) }
-    KeepScreenOn()
-    val memory = memories.getOrNull(m) ?: return
-    val assets = remember(m) { memory.assets.map { it.toAsset() } }
-    val asset = assets.getOrNull(i)
 
-    fun next() {
-        if (i + 1 < assets.size) i++
-        else if (m + 1 < memories.size) { m++; i = 0 } else onDone()
+    fun autoAdvance() {
+        if (i + 1 < assets.size) { i++; progress = 0f }
+        else if (m + 1 < memories.size) { m++; i = 0; progress = 0f }
+        else onDone()
     }
-    fun prev() {
-        if (i > 0) i--
-        else if (m > 0) { m--; i = 0 }
-    }
+    fun stepMedia(target: Int) { if (target in assets.indices) { i = target; progress = 0f } }
 
-    LaunchedEffect(m, i, paused) {
+    // 照片自动播放：5 秒一张；拖动/暂停时停止推进。
+    LaunchedEffect(m, i, paused, dragging) {
         progress = 0f
-        val a = asset ?: return@LaunchedEffect
-        if (a.isVideo || paused) return@LaunchedEffect
+        val a = assets.getOrNull(i) ?: return@LaunchedEffect
+        if (a.isVideo || paused || dragging) return@LaunchedEffect
         val steps = 100
         repeat(steps) {
             delay(50)
             progress = (it + 1) / steps.toFloat()
         }
-        next()
+        autoAdvance()
+    }
+
+    // 视频：按真实播放进度更新顶部进度条。
+    LaunchedEffect(videoPlayer, i, m, paused, dragging) {
+        val p = videoPlayer ?: return@LaunchedEffect
+        val a = assets.getOrNull(i)
+        if (a?.isVideo != true || paused || dragging) return@LaunchedEffect
+        while (true) {
+            val dur = p.duration
+            progress = if (dur > 0) (p.currentPosition.toFloat() / dur).coerceIn(0f, 1f) else 0f
+            delay(100)
+        }
     }
 
     // 提前加载下一张，切图时少一次白闪
-    val ctx = LocalContext.current
     LaunchedEffect(m, i) {
         val nextA = assets.getOrNull(i + 1)
         if (nextA != null && nextA.isImage && !nextA.isLocalOnly) {
@@ -291,85 +325,238 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                         .data(c.api.thumbnailUrl(nextA.id, "preview", nextA.thumbhash?.take(12)))
                         .build()
                 )
-            } catch (_: Throwable) {
-                // 预加载失败不阻塞播放
-            }
+            } catch (_: Throwable) {}
         }
     }
 
     BackHandler { onDone() }
-    Box(
-        Modifier.fillMaxSize().background(Color.Black).pointerInput(m) {
-            detectTapGestures(
-                onTap = { o -> if (o.x > size.width / 3) next() else prev() },
-                onPress = {
-                    paused = true
-                    tryAwaitRelease()
-                    paused = false
-                },
-            )
-        },
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Crossfade(asset, animationSpec = tween(400), label = "story") { a -> if (a != null) Slide(a, !paused, muted) { next() } }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val widthPx = constraints.maxWidth.toFloat()
+        val heightPx = constraints.maxHeight.toFloat()
+        val minFling = 800f
+
+        fun settleX(velocityX: Float) {
+            val d = dragX.value
+            val threshold = widthPx * 0.25f
+            val goNext = d < -threshold || velocityX < -minFling
+            val goPrev = d > threshold || velocityX > minFling
+            scope.launch {
+                if (goNext && i + 1 < assets.size) {
+                    dragX.animateTo(-widthPx, tween(250))
+                    i++; progress = 0f
+                    dragX.snapTo(0f)
+                } else if (goPrev && i > 0) {
+                    dragX.animateTo(widthPx, tween(250))
+                    i--; progress = 0f
+                    dragX.snapTo(0f)
+                } else {
+                    dragX.animateTo(0f, spring())
+                }
+            }
         }
-        Column(
-            Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
-                .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        fun settleY(velocityY: Float) {
+            val d = dragY.value
+            val threshold = heightPx * 0.25f
+            val goNext = d < -threshold || velocityY < -minFling
+            val goPrev = d > threshold || velocityY > minFling
+            scope.launch {
+                if (goNext && m + 1 < memories.size) {
+                    dragY.animateTo(-heightPx, tween(250))
+                    m++; i = 0; progress = 0f
+                    dragY.snapTo(0f)
+                } else if (goPrev && m > 0) {
+                    dragY.animateTo(heightPx, tween(250))
+                    m--; i = 0; progress = 0f
+                    dragY.snapTo(0f)
+                } else {
+                    dragY.animateTo(0f, spring())
+                }
+            }
+        }
+
+        // 纵向拖动时，提前渲染相邻回忆（第一张 + 标题 + 初始进度），不等到松手。
+        val dy = dragY.value
+        val adjacent = when {
+            dy < 0f && m + 1 < memories.size -> memories[m + 1]
+            dy > 0f && m > 0 -> memories[m - 1]
+            else -> null
+        }
+        val adjacentAssets = adjacent?.let { assetsByMemory[it.id] ?: emptyList() }
+
+        Box(
+            Modifier.fillMaxSize().pointerInput(i, m, assets.size, memories.size) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var orientation: Orientation? = null
+                    var moved = false
+                    var longPressFired = false
+                    var total = Offset.Zero
+                    var lastVx = 0f
+                    var lastVy = 0f
+
+                    val longPressJob = launch {
+                        delay(viewConfig.longPressTimeoutMillis.toLong())
+                        if (!moved) { longPressFired = true; paused = true }
+                    }
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val delta = change.positionChange()
+                        total += delta
+                        lastVx = change.velocity.x
+                        lastVy = change.velocity.y
+                        if (!moved && total.getDistance() > viewConfig.touchSlop) {
+                            moved = true
+                            orientation = if (abs(total.x) > abs(total.y)) Orientation.Horizontal else Orientation.Vertical
+                            longPressJob.cancel()
+                            dragging = true
+                        }
+                        if (moved) {
+                            if (orientation == Orientation.Horizontal) {
+                                val atStart = i == 0
+                                val atEnd = i == assets.size - 1
+                                val d = if ((delta.x > 0 && atStart) || (delta.x < 0 && atEnd)) delta.x * 0.35f else delta.x
+                                dragX.snapTo(dragX.value + d)
+                            } else {
+                                val atStart = m == 0
+                                val atEnd = m == memories.size - 1
+                                val d = if ((delta.y > 0 && atStart) || (delta.y < 0 && atEnd)) delta.y * 0.35f else delta.y
+                                dragY.snapTo(dragY.value + d)
+                            }
+                        }
+                        change.consume()
+                    }
+                    longPressJob.cancel()
+                    dragging = false
+
+                    if (moved) {
+                        if (orientation == Orientation.Horizontal) settleX(lastVx) else settleY(lastVy)
+                    } else if (longPressFired) {
+                        paused = false
+                    } else {
+                        // 点击：右 1/3 下一张、左 2/3 上一张（仅媒体级别）
+                        if (down.position.x > size.width / 3f) stepMedia(i + 1) else stepMedia(i - 1)
+                    }
+                }
+            }
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                assets.indices.forEach { k ->
-                    androidx.compose.material3.LinearWavyProgressIndicator(
-                        progress = { if (k < i) 1f else if (k == i) progress else 0f },
-                        modifier = Modifier.weight(1f).height(3.dp),
-                        color = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
-                        trackColor = Color.White.copy(alpha = 0.3f),
+            // 当前回忆页面：整体纵向位移（含顶部与底部组件）
+            Box(Modifier.fillMaxSize().graphicsLayer { translationY = dragY.value }) {
+                // 媒体层：横向位移
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = dragX.value }) {
+                        if (asset != null) Slide(asset, !paused && !dragging, muted, onVideoEnd = { if (!dragging) autoAdvance() }, onPlayer = { pl, active -> videoPlayer = if (active) pl else null })
+                    }
+                    val dx = dragX.value
+                    if (dx < 0f && i + 1 < assets.size) {
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = dx + widthPx }) {
+                            Slide(assets[i + 1], false, muted, onVideoEnd = {}, onPlayer = null)
+                        }
+                    } else if (dx > 0f && i > 0) {
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = dx - widthPx }) {
+                            Slide(assets[i - 1], false, muted, onVideoEnd = {}, onPlayer = null)
+                        }
+                    }
+                }
+                MemoryTopBar(memory, asset, assets.size, i, progress, onDone)
+                asset?.let { a ->
+                    val fav = favOverrides[a.id] ?: a.isFavorite
+                    MemoryBottomBar(
+                        Modifier.align(Alignment.BottomCenter), fav, muted, paused,
+                        onToggleFav = { favOverrides = favOverrides + (a.id to !fav); c.setFavorite(listOf(a), !fav) },
+                        onToggleMute = { muted = !muted },
+                        onTogglePause = { paused = !paused },
+                        onShare = { paused = true; shareFlow.start(c, listOf(a)) },
+                        onSave = { c.download(listOf(a)) },
+                        onShareLink = { linkOptions = true },
                     )
                 }
             }
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.close), tint = Color.White) }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (memory.type == "on_this_day") yearsAgo(memory.data.year) else memory.data.personName ?: stringResource(R.string.memory),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
-                    )
-                    asset?.let { Text(shortDate(java.time.Instant.ofEpochMilli(it.takenAtMs).toString()).orEmpty(), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f)) }
-                }
-            }
-        }
-        asset?.let { a ->
-            val fav = favOverrides[a.id] ?: a.isFavorite
-            Row(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                IconButton(onClick = { favOverrides = favOverrides + (a.id to !fav); c.setFavorite(listOf(a), !fav) }) {
-                    Icon(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(if (fav) R.string.unfavourite else R.string.favourite), tint = Color.White)
-                }
-                IconButton(onClick = { muted = !muted }) {
-                    Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp, stringResource(if (muted) R.string.unmute else R.string.mute), tint = Color.White)
-                }
-                IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.play else R.string.pause), tint = Color.White) }
-                IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
-                DragToOpenMenu(
-                    entries = listOf(
-                        MenuEntry.Item(stringResource(R.string.save_to_phone), onClick = { c.download(listOf(a)) }),
-                        MenuEntry.Item(stringResource(R.string.share_a_link), onClick = { linkOptions = true }),
-                    ),
-                ) {
-                    IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
-                }
-            }
-            if (linkOptions) {
-                SharedLinkDialog(stringResource(R.string.share_a_link), allowUploadOption = false, onDismiss = { linkOptions = false }) { o ->
-                    linkOptions = false
-                    c.shareLink(listOf(a), o)
+            // 相邻回忆页面（纵向拖动时进入）
+            adjacent?.let { mem ->
+                Box(Modifier.fillMaxSize().graphicsLayer { translationY = dy + if (dy < 0f) heightPx else -heightPx }) {
+                    val first = adjacentAssets?.firstOrNull()
+                    Box(Modifier.fillMaxSize()) {
+                        if (first != null) Slide(first, false, muted, onVideoEnd = {}, onPlayer = null)
+                    }
+                    MemoryTopBar(mem, first, adjacentAssets?.size ?: 0, 0, 0f, onDone)
                 }
             }
         }
     }
+
+    if (linkOptions && asset != null) {
+        SharedLinkDialog(stringResource(R.string.share_a_link), allowUploadOption = false, onDismiss = { linkOptions = false }) { o ->
+            linkOptions = false
+            c.shareLink(listOf(asset), o)
+        }
+    }
     shareFlow.Dialog()
+}
+
+/** 回忆顶部：分段进度条 + 返回 + 标题 + 日期。 */
+@Composable
+private fun MemoryTopBar(memory: MemoryDto, asset: Asset?, segmentCount: Int, currentIndex: Int, progress: Float, onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
+            .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(segmentCount) { k ->
+                androidx.compose.material3.LinearWavyProgressIndicator(
+                    progress = { if (k < currentIndex) 1f else if (k == currentIndex) progress else 0f },
+                    modifier = Modifier.weight(1f).height(3.dp),
+                    color = com.oinanleo.immichctrl.m3.ui.theme.CtrlColors.Accent,
+                    trackColor = Color.White.copy(alpha = 0.3f),
+                )
+            }
+        }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.close), tint = Color.White) }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (memory.type == "on_this_day") yearsAgo(memory.data.year) else memory.data.personName ?: Strings.str(R.string.memory),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                )
+                asset?.let { Text(shortDate(java.time.Instant.ofEpochMilli(it.takenAtMs).toString()).orEmpty(), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f)) }
+            }
+        }
+    }
+}
+
+/** 回忆底部：收藏/声音/暂停/分享/更多。 */
+@Composable
+private fun MemoryBottomBar(
+    modifier: Modifier,
+    fav: Boolean, muted: Boolean, paused: Boolean,
+    onToggleFav: () -> Unit, onToggleMute: () -> Unit, onTogglePause: () -> Unit,
+    onShare: () -> Unit, onSave: () -> Unit, onShareLink: () -> Unit,
+) {
+    Row(
+        modifier.navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        IconButton(onClick = onToggleFav) {
+            Icon(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(if (fav) R.string.unfavourite else R.string.favourite), tint = Color.White)
+        }
+        IconButton(onClick = onToggleMute) {
+            Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp, stringResource(if (muted) R.string.unmute else R.string.mute), tint = Color.White)
+        }
+        IconButton(onClick = onTogglePause) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.play else R.string.pause), tint = Color.White) }
+        IconButton(onClick = onShare) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
+        DragToOpenMenu(
+            entries = listOf(
+                MenuEntry.Item(stringResource(R.string.save_to_phone), onClick = onSave),
+                MenuEntry.Item(stringResource(R.string.share_a_link), onClick = onShareLink),
+            ),
+        ) {
+            IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
+        }
+    }
 }
 
 /** A photo or video another app opened with ImmichCtrl: look, then upload or share. */
