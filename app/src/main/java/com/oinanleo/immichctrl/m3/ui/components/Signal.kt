@@ -99,6 +99,8 @@ fun CtrlLabel(text: String, modifier: Modifier = Modifier, color: Color = CtrlCo
 fun CtrlTopBar(
     title: String? = null,
     modifier: Modifier = Modifier,
+    titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall,
+    titleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -109,8 +111,8 @@ fun CtrlTopBar(
         if (title != null) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = titleStyle,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

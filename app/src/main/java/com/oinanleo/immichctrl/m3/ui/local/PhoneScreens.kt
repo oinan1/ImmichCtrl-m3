@@ -76,12 +76,15 @@ private val MEDIA_PERMISSIONS = arrayOf(Manifest.permission.READ_MEDIA_IMAGES, M
 private fun PhoneHeader(title: String) {
     val nav = LocalNavigator.current
     Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 8.dp)) {
-        CtrlTopBar(trailing = {
-            CtrlSquareButton(Icons.Outlined.CloudUpload, stringResource(R.string.sign_in_to_immich), onClick = { nav.navigate(AddAccountRoute) })
-            ProfileButton()
-        })
-        Spacer(Modifier.height(18.dp))
-        Text(title, style = MaterialTheme.typography.headlineLarge)
+        CtrlTopBar(
+            title = title,
+            titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            titleColor = MaterialTheme.colorScheme.onSurface,
+            trailing = {
+                CtrlSquareButton(Icons.Outlined.CloudUpload, stringResource(R.string.sign_in_to_immich), onClick = { nav.navigate(AddAccountRoute) })
+                ProfileButton()
+            },
+        )
     }
 }
 

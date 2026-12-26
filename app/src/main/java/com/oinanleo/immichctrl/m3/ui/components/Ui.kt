@@ -119,12 +119,15 @@ fun TabTitle(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = if (padded) Gutter else 0.dp, end = if (padded) Gutter else 0.dp, top = 12.dp, bottom = 8.dp)) {
-        CtrlTopBar(trailing = {
-            trailing()
-            if (showProfile) ProfileButton()
-        })
-        Spacer(Modifier.height(2.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        CtrlTopBar(
+            title = title,
+            titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            titleColor = MaterialTheme.colorScheme.onSurface,
+            trailing = {
+                trailing()
+                if (showProfile) ProfileButton()
+            },
+        )
     }
 }
 
