@@ -182,9 +182,10 @@ private enum class Overlay { NONE, TEXT, FACES }
  * Tap to show or hide the controls; swipe down to close, up for details.
  */
 @Composable
-fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
+fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
+    val dismiss = onDismiss ?: { nav.back() }
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val features by c.features.collectAsStateWithLifecycle()
     // After the app was killed the grid's source is gone; fall back to just this photo.
@@ -355,7 +356,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         }
     }
     // Close when the last photo was deleted.
-    LaunchedEffect(source.total) { if (source.total == 0 && !fallback) nav.back() }
+    LaunchedEffect(source.total) { if (source.total == 0 && !fallback) dismiss() }
 
     // Hide the system bars with the controls.
     val view = LocalView.current
@@ -446,7 +447,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             asset = a,
                             loadOriginal = settings.loadOriginal,
                             onTap = { chrome = !chrome },
-                            onDismiss = { nav.back() },
+                            onDismiss = { dismiss() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
                             modifier = if (animatedScope != null && sharedScope != null && !SHARED_DISABLED) {
@@ -487,7 +488,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    onClick = { nav.back() },
+                    onClick = { dismiss() },
                     modifier = Modifier
                         .padding(start = 12.dp, end = 4.dp)
                         .clip(CircleShape)

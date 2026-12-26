@@ -91,6 +91,8 @@ fun SourceGrid(
     onSectionChange: ((GridSection?) -> Unit)? = null,
     /** 外部传入的选择集，用于时间胶囊批量选中；null 时内部自建。 */
     selection: Selection? = null,
+    /** 覆盖默认的打开 viewer 行为（网格页面内覆盖层）；null 时走 nav.viewer。 */
+    openViewer: ((String, Int, String) -> Unit)? = null,
 ) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
@@ -113,7 +115,7 @@ fun SourceGrid(
                 selection = sel,
                 columns = settings.columns,
                 onColumnsChange = { n -> scope.launch { c.settings.update { it.copy(columns = n) } } },
-                onOpen = { i, a -> nav.viewer(source.key, i, a.id) },
+                onOpen = if (openViewer != null) { i, a -> openViewer.invoke(source.key, i, a.id) } else { i, a -> nav.viewer(source.key, i, a.id) },
                 groupBy = groupBy ?: settings.groupBy,
                 state = state,
                 topPadding = topPadding,

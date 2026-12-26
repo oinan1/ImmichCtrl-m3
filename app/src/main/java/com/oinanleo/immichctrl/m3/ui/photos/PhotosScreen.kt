@@ -14,6 +14,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.oinanleo.immichctrl.m3.ui.components.ConfirmDialog
@@ -52,6 +54,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import com.oinanleo.immichctrl.m3.ui.viewer.ViewerOverlay
+import com.oinanleo.immichctrl.m3.ui.viewer.rememberViewerOverlayState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -125,6 +130,9 @@ fun PhotosScreen() {
     // 时间地点胶囊：当前网格顶部的分组 + 聚合地点
     var currentSection by remember { mutableStateOf<GridSection?>(null) }
     val selection = remember { Selection() }
+    // viewer 覆盖层：打开的照片 + 缩略图位置（供打开缩放动画）
+    val viewerState = rememberViewerOverlayState()
+    val thumbBounds = remember { mutableStateMapOf<String, Rect>() }
     var pendingSelect by remember { mutableStateOf<GridSection?>(null) }
     val memories = rememberLoader("memories") {
         if (!settings.showMemories) emptyList()
@@ -172,6 +180,7 @@ fun PhotosScreen() {
         pendingSelect = null
     }
 
+    CompositionLocalProvider(LocalThumbBounds provides thumbBounds) {
     Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         SourceGrid(
             source = source,
@@ -182,6 +191,7 @@ fun PhotosScreen() {
         groupBy = groupBy,
         onSectionChange = { currentSection = it },
         selection = selection,
+        openViewer = { key, i, id -> viewerState.show(key, i, id, thumbBounds[id]) },
         empty = {
             MessageView(
                 Icons.Outlined.PhotoLibrary,
@@ -319,6 +329,8 @@ fun PhotosScreen() {
                 )
             }
         }
+        ViewerOverlay(viewerState)
+    }
     }
 
     if (toggleReadOnly) {

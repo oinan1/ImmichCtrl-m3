@@ -99,6 +99,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -619,8 +622,12 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
 
 private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
 
+/** 缩略图在窗口中的位置（assetId -> Rect），供打开 viewer 的缩放动画使用。 */
+val LocalThumbBounds = compositionLocalOf<MutableMap<String, Rect>?> { null }
+
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
+    val thumbBounds = LocalThumbBounds.current
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
     // 选中时照片变圆形（带过渡动画）
     val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
@@ -641,7 +648,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
         targetValue = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "sel-cell-bg",
     )
-    Box(Modifier.fillMaxSize().background(cellBg)) {
+    Box(Modifier.fillMaxSize().background(cellBg).onGloballyPositioned { thumbBounds?.set(a.id, it.boundsInWindow()) }) {
         AssetThumb(
             a,
             Modifier
