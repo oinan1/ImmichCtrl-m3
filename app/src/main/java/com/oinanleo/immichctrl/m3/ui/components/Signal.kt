@@ -143,8 +143,8 @@ fun CtrlSquareButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
-    content: (@Composable () -> Unit)? = null,
     accent: Boolean = false,
+    content: (@Composable () -> Unit)? = null,
 ) {
     if (accent) {
         // 导航按钮（汉堡/返回/退出）：用主题色 primary 填充，图标 onPrimary。
