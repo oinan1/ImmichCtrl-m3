@@ -100,10 +100,14 @@ fun ScreenTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val openRail = LocalOpenRail.current
-        if (openRail != null) {
-            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
-            Spacer(Modifier.width(14.dp))
+        if (LocalIsTopLevel.current) {
+            // 顶级页面（滑轨目的地）：只显示汉堡，不显示返回键；导航栏展开时汉堡在导航栏顶部，此处留空。
+            if (openRail != null) {
+                CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
+                Spacer(Modifier.width(14.dp))
+            }
         } else if (showBack) {
+            // 二级详情页：返回键，正常返回所属顶级页面。
             CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
             Spacer(Modifier.width(14.dp))
         }
@@ -124,6 +128,9 @@ val LocalOpenRail = compositionLocalOf<(() -> Unit)?> { null }
 /** 平板横屏常驻导航模式：为 true 时内容区右上角不显示头像/云同步（这些入口已进左侧导航栏）。 */
 val LocalWideRail = compositionLocalOf { false }
 
+/** 当前页面是否是滑轨中的顶级目的地：为 true 时标题栏不显示返回键（用汉堡切换），false 时显示返回键（二级详情页）。 */
+val LocalIsTopLevel = compositionLocalOf { false }
+
 /** A main tab's header: the IMMICH/CTRL wordmark with your profile picture, then the tab's big title. */
 @Composable
 fun TabTitle(
@@ -141,7 +148,7 @@ fun TabTitle(
             titleColor = MaterialTheme.colorScheme.onSurface,
             trailing = {
                 trailing()
-                if (openRail == null && showProfile) ProfileButton()
+                if (openRail == null && !LocalWideRail.current && showProfile) ProfileButton()
             },
         )
     }

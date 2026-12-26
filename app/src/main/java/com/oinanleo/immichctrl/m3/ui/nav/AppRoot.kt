@@ -120,6 +120,7 @@ import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
 import com.oinanleo.immichctrl.m3.ui.components.LocalOpenRail
 import com.oinanleo.immichctrl.m3.ui.components.LocalWideRail
+import com.oinanleo.immichctrl.m3.ui.components.LocalIsTopLevel
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSquareButton
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
@@ -273,6 +274,16 @@ private fun libraryDestinations(): List<LibraryDest> = listOf(
     LibraryDest(CollectionRoute("trash"), Strings.str(R.string.trash), Icons.Outlined.Delete, conditional = true),
     LibraryDest(DuplicatesRoute, Strings.str(R.string.duplicates), Icons.Outlined.ContentCopy),
 )
+
+/** 滑轨中的顶级目的地：这些页面共用汉堡切换（不显示返回键），其余为二级详情页（显示返回键）。 */
+private fun isTopLevelDestination(dest: androidx.navigation.NavDestination?): Boolean {
+    if (dest == null) return false
+    val primary = listOf(
+        BackupRoute, PhotosRoute, SearchRoute, AlbumsRoute(false), SettingsRoute, YouRoute,
+    )
+    if (primary.any { r -> dest.hierarchy.any { it.hasRoute(r::class) } }) return true
+    return libraryDestinations().any { lib -> dest.hierarchy.any { it.hasRoute(lib.route::class) } }
+}
 
 private data class TopDest(val route: Any, val item: TabItem)
 
@@ -503,7 +514,11 @@ private fun MainScaffold() {
         }
     }
 
-    CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
+    CompositionLocalProvider(
+        LocalNavigator provides navigator,
+        LocalHideTabs provides hideTabs,
+        LocalIsTopLevel provides isTopLevelDestination(dest),
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
