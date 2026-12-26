@@ -79,7 +79,7 @@ import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
@@ -182,7 +182,7 @@ private enum class Overlay { NONE, TEXT, FACES }
  * Tap to show or hide the controls; swipe down to close, up for details.
  */
 @Composable
-fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null) {
+fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, backProgress: () -> Float = { 0f }) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val dismiss = onDismiss ?: { nav.back() }
@@ -399,7 +399,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                 val base = source.assetAt(page)
                 val a = if (page == pager.currentPage && stackShown != null) stackShown else base
                 if (a == null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                 } else if (a.isVideo) {
                     val localFile = a.localUri?.takeIf { a.isLocalOnly || it.startsWith("file:") }
                     val viewConfiguration = LocalViewConfiguration.current
@@ -478,7 +478,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         }
 
         // ---- Top bar ----
-        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction)) {
+        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = 1f - backProgress() }) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -576,7 +576,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
             chrome && current != null && overlay == Overlay.NONE,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction),
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = 1f - backProgress() },
         ) {
             val a = current ?: return@AnimatedVisibility
             Column(

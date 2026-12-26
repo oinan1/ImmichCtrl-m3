@@ -127,7 +127,7 @@ fun ViewerOverlay(state: ViewerOverlayState) {
                         translationY = lerp(0f, centerY - winH / 2f, p)
                     },
             ) {
-                ViewerScreen(state.sourceKey, state.index, state.assetId, onDismiss = { state.hide() })
+                ViewerScreen(state.sourceKey, state.index, state.assetId, onDismiss = { state.hide() }, backProgress = { backAnim.value })
             }
         } else if (asset != null) {
             // 打开过渡层：缩略图从它原来的位置放大到全屏（保持 Crop）

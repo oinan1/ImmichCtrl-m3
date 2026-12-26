@@ -11,7 +11,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.Icons
@@ -130,7 +130,7 @@ fun VideoPlayer(
             modifier = Modifier.fillMaxSize(),
         )
         if (buffering) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
+            CircularWavyProgressIndicator(Modifier.align(Alignment.Center))
         }
     }
 }
