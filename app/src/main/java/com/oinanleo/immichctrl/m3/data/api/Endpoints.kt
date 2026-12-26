@@ -3,6 +3,8 @@ package com.oinanleo.immichctrl.m3.data.api
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
@@ -125,9 +127,9 @@ suspend fun ImmichClient.asset(id: String): AssetDto = get("/assets/$id")
 /** Fetches many assets by id in parallel. The server has no bulk-by-id search on Immich 2.x/3.x, so the photo map fetches the visible ones individually. */
 suspend fun ImmichClient.batchAssets(ids: Collection<String>): List<Asset> =
     kotlinx.coroutines.coroutineScope {
-        ids.map { id ->
-            kotlinx.coroutines.async { runCatching { asset(id).toAsset() }.getOrNull() }
-        }.awaitAll().filterNotNull()
+        ids.map { id -> async { runCatching { asset(id).toAsset() }.getOrNull() } }
+            .awaitAll()
+            .filterNotNull()
     }
 
 /** Updates one asset. Fields: isFavorite, visibility, description, rating, dateTimeOriginal, latitude, longitude. */

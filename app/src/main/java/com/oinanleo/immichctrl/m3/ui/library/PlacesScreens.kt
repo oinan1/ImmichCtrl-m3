@@ -429,11 +429,12 @@ private fun MapBottomPanel(
 ) {
     val density = LocalDensity.current
     val config = LocalConfiguration.current
-    val screenH = with(density) { config.screenHeightDp.dp.toPx() }
-    val collapsedH = with(density) { 76.dp.toPx() }
-    val fullOffset = screenH * 0.08f
-    val halfOffset = screenH * 0.5f
-    val collapsedOffset = screenH - collapsedH
+    val screenH = config.screenHeightDp.dp
+    val screenHpx = with(density) { screenH.toPx() }
+    val collapsedHpx = with(density) { 76.dp.toPx() }
+    val fullOffset = screenHpx * 0.08f
+    val halfOffset = screenHpx * 0.5f
+    val collapsedOffset = screenHpx - collapsedHpx
 
     val state = remember { AnchoredDraggableState(MapPanel.Collapsed) }
     LaunchedEffect(fullOffset, halfOffset, collapsedOffset) {
