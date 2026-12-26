@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,10 +73,10 @@ import com.oinanleo.immichctrl.m3.data.api.mapMarkersBetween
 import com.oinanleo.immichctrl.m3.data.api.metadataSearch
 import com.oinanleo.immichctrl.m3.data.timeline.ListSource
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
-import androidx.compose.foundation.gestures.rememberAnchoredDraggableState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.IntOffset
@@ -434,16 +435,16 @@ private fun MapBottomPanel(
     val halfOffset = screenH * 0.5f
     val collapsedOffset = screenH - collapsedH
 
-    val state = rememberAnchoredDraggableState(
-        initialValue = MapPanel.Collapsed,
-        anchors = DraggableAnchors {
-            MapPanel.Full at fullOffset
-            MapPanel.Half at halfOffset
-            MapPanel.Collapsed at collapsedOffset
-        },
-        positionalThreshold = { d -> d * 0.5f },
-        velocityThreshold = { with(density) { 125.dp.toPx() } },
-    )
+    val state = remember { AnchoredDraggableState(MapPanel.Collapsed) }
+    LaunchedEffect(fullOffset, halfOffset, collapsedOffset) {
+        state.updateAnchors(
+            DraggableAnchors {
+                MapPanel.Full at fullOffset
+                MapPanel.Half at halfOffset
+                MapPanel.Collapsed at collapsedOffset
+            },
+        )
+    }
     LaunchedEffect(state.currentValue) { onPanelChange(state.currentValue) }
 
     Column(
