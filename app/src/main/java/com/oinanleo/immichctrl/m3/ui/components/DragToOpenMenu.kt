@@ -49,18 +49,19 @@ sealed interface MenuEntry {
  * [content] 里的按钮只负责视觉（触摸被上方透明锚点拦截，onClick 不会触发）。
  */
 private fun ImageVector.asDrawable(context: android.content.Context): BitmapDrawable {
-    val w = defaultWidth.coerceAtLeast(1)
-    val h = defaultHeight.coerceAtLeast(1)
+    val density = Density(context)
+    val w = with(density) { defaultWidth.toPx() }.coerceAtLeast(1f).toInt()
+    val h = with(density) { defaultHeight.toPx() }.coerceAtLeast(1f).toInt()
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val painter = VectorPainter(this)
     val drawScope = CanvasDrawScope()
     drawScope.draw(
-        density = Density(context),
+        density = density,
         layoutDirection = LayoutDirection.Ltr,
         canvas = AndroidCanvas(bitmap),
         size = Size(w.toFloat(), h.toFloat()),
     ) {
-        draw(painter, painter.intrinsicSize)
+        painter.draw(painter.intrinsicSize)
     }
     return BitmapDrawable(context.resources, bitmap)
 }
