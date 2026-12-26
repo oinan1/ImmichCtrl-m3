@@ -15,7 +15,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.toDrawable
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -28,6 +31,7 @@ sealed interface MenuEntry {
         val onClick: () -> Unit,
         val error: Boolean = false,
         val checked: Boolean? = null,
+        val icon: ImageVector? = null,
     ) : MenuEntry
     data object Divider : MenuEntry
 }
@@ -54,6 +58,11 @@ fun DragToOpenMenu(
     val anchor = remember { View(context) }
     val popup = remember(themed, anchor) { PopupMenu(themed, anchor) }
     val errorColor = MaterialTheme.colorScheme.error.toArgb()
+    val iconDrawables = remember(entries, context) {
+        entries.mapIndexed { i, e ->
+            i to ((e as? MenuEntry.Item)?.icon?.let { VectorPainter(it).toDrawable(context) })
+        }.toMap()
+    }
 
     LaunchedEffect(entries, errorColor) {
         popup.menu.clear()
@@ -61,6 +70,7 @@ fun DragToOpenMenu(
             when (e) {
                 is MenuEntry.Item -> {
                     val mi = popup.menu.add(android.view.Menu.NONE, i, i, e.label)
+                    iconDrawables[i]?.let { mi.icon = it }
                     if (e.error) {
                         val sp = SpannableString(e.label)
                         sp.setSpan(ForegroundColorSpan(errorColor), 0, e.label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

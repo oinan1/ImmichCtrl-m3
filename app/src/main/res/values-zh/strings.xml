@@ -775,6 +775,7 @@
     <string name="close">关闭</string>
     <string name="previous">上一个</string>
     <string name="play">播放</string>
+    <string name="speed">速度</string>
     <string name="mute"><string name="mute">静音</string></string>
     <string name="unmute"><string name="unmute">取消静音</string></string>
     <string name="loop">循环</string>

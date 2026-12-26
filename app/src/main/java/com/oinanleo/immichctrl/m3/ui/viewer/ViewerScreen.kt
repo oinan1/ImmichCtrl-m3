@@ -89,6 +89,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -200,6 +204,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     var chrome by remember { mutableStateOf(true) }
     // 长按视频进入 2 倍速播放（所有控件隐藏，只剩视频 + 2x 胶囊）
     var speedBoost by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
+    var speedSheet by remember { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
@@ -271,6 +277,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
         add(click(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { linkOptions = true })
         add(click(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) })
+        if (!a.isImage) add(click(Icons.Outlined.Speed, stringResource(R.string.speed)) { speedSheet = true })
         if (a.isImage && features.ocr) add(click(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { overlay = Overlay.TEXT; ocrLines = null })
         if (a.isImage) add(click(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { overlay = Overlay.FACES; faces = null })
         if (mine) {
@@ -552,7 +559,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     entries = moreActions.mapNotNull { item ->
                         when (item) {
                             is VItem.Divider -> MenuEntry.Divider
-                            is VItem.Click -> MenuEntry.Item(item.label, item.onClick, error = item.error)
+                            is VItem.Click -> MenuEntry.Item(item.label, item.onClick, error = item.error, icon = item.icon)
                             is VItem.Toggle -> null
                         }
                     },
@@ -622,6 +629,34 @@ VideoControls(
     shareFlow.Dialog()
 
     val a = current
+    if (speedSheet && a != null) {
+        ModalBottomSheet(onDismissRequest = { speedSheet = false }) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                Text(stringResource(R.string.speed), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(16.dp))
+                val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                    speeds.forEachIndexed { index, sp ->
+                        ToggleButton(
+                            checked = speed == sp,
+                            onCheckedChange = {
+                                speed = sp
+                                videoPlayer?.setPlaybackSpeed(sp)
+                            },
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                speeds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                        ) {
+                            Text(if (sp == 1f) "1x" else "${sp}x")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (info && a != null) {
         InfoSheet(
             a,

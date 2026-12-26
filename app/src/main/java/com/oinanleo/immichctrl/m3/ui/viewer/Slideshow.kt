@@ -37,6 +37,8 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -220,8 +222,19 @@ Column(
         IconButton(onClick = ::next) { Icon(Icons.Filled.SkipNext, stringResource(R.string.lock_next)) }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(3, 5, 10, 20).forEach { s ->
-            FilterChip(settings.slideSeconds == s, onClick = { scope.launch { c.settings.update { it.copy(slideSeconds = s) } } }, label = { Text(stringResource(R.string.seconds_short, s)) })
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            val seconds = listOf(3, 5, 10, 20)
+            seconds.forEachIndexed { index, s ->
+                ToggleButton(
+                    checked = settings.slideSeconds == s,
+                    onCheckedChange = { scope.launch { c.settings.update { it.copy(slideSeconds = s) } } },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        seconds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                ) { Text(stringResource(R.string.seconds_short, s)) }
+            }
         }
         FilterChip(settings.slideShuffle, onClick = { scope.launch { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } } }, label = { Text(stringResource(R.string.shuffle)) }, leadingIcon = { Icon(Icons.Outlined.Shuffle, null) })
         FilterChip(settings.slideLoop, onClick = { scope.launch { c.settings.update { it.copy(slideLoop = !it.slideLoop) } } }, label = { Text(stringResource(R.string.loop)) }, leadingIcon = { Icon(Icons.Outlined.Repeat, null) })
@@ -440,8 +453,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                         if (orientation == Orientation.Horizontal) settleX(vel.x) else settleY(vel.y)
                     } else if (longPressFired) {
                         paused = false
-                    } else {
-                        if (down.position.x > size.width / 3f) stepMedia(i + 1) else stepMedia(i - 1)
                     }
                 }
             }

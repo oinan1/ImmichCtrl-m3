@@ -106,7 +106,6 @@ fun CtrlTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CtrlWordmark()
         if (title != null) {
             Text(
                 title,

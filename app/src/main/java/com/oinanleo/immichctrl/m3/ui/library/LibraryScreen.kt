@@ -173,7 +173,7 @@ fun LibraryScreen() {
                 PullToRefreshDefaults.LoadingIndicator(
                     state = refreshState,
                     isRefreshing = partners.refreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = with(density) { topBarHeightPx.toDp() }),
                 )
             },
         threshold = 32.dp,
@@ -272,7 +272,7 @@ fun AlbumsScreen(shared: Boolean) {
                 PullToRefreshDefaults.LoadingIndicator(
                     state = refreshState,
                     isRefreshing = albums.refreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = with(density) { topBarHeightPx.toDp() }),
                 )
             },
             threshold = 32.dp,

@@ -795,6 +795,7 @@
     <string name="close">Close</string>
     <string name="previous">Previous</string>
     <string name="play">Play</string>
+    <string name="speed"><string name="speed">Speed</string></string>
     <string name="mute"><string name="mute">Mute</string></string>
     <string name="unmute"><string name="unmute">Unmute</string></string>
     <string name="loop">Loop</string>
