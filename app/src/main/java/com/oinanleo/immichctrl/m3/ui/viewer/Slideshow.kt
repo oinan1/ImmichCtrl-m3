@@ -406,7 +406,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                         if (!change.pressed) break
                         val delta = change.positionChange()
                         total += delta
-                        velocityTracker.addPointerInputChange(change)
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
                         if (!moved && total.getDistance() > viewConfig.touchSlop) {
                             moved = true
                             orientation = if (abs(total.x) > abs(total.y)) Orientation.Horizontal else Orientation.Vertical
