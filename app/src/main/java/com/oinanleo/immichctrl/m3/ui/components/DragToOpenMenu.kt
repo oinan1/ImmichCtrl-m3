@@ -17,8 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.AndroidCanvas
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.toDrawable
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -42,6 +48,23 @@ sealed interface MenuEntry {
  *
  * [content] 里的按钮只负责视觉（触摸被上方透明锚点拦截，onClick 不会触发）。
  */
+private fun ImageVector.asDrawable(context: android.content.Context): BitmapDrawable {
+    val w = defaultWidth.coerceAtLeast(1)
+    val h = defaultHeight.coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val painter = VectorPainter(this)
+    val drawScope = CanvasDrawScope()
+    drawScope.draw(
+        density = Density(context),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = AndroidCanvas(bitmap),
+        size = Size(w.toFloat(), h.toFloat()),
+    ) {
+        draw(painter, painter.intrinsicSize)
+    }
+    return BitmapDrawable(context.resources, bitmap)
+}
+
 @Composable
 fun DragToOpenMenu(
     entries: List<MenuEntry>,
@@ -60,7 +83,7 @@ fun DragToOpenMenu(
     val errorColor = MaterialTheme.colorScheme.error.toArgb()
     val iconDrawables = remember(entries, context) {
         entries.mapIndexed { i, e ->
-            i to ((e as? MenuEntry.Item)?.icon?.let { VectorPainter(it).toDrawable(context) })
+            i to ((e as? MenuEntry.Item)?.icon?.let { it.asDrawable(context) })
         }.toMap()
     }
 
