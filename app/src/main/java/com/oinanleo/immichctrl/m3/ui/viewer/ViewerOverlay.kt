@@ -1,6 +1,5 @@
 package com.oinanleo.immichctrl.m3.ui.viewer
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -15,14 +14,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.util.lerp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
 import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
+import kotlinx.coroutines.launch
 
 /** 打开 viewer 覆盖层的状态（网格页面内，覆盖在网格之上）。 */
 @Stable
@@ -53,8 +58,8 @@ class ViewerOverlayState {
 fun rememberViewerOverlayState() = remember { ViewerOverlayState() }
 
 /**
- * 网格页面内的 viewer 覆盖层：黑底 + 照片从缩略图位置展开到全屏的打开动画。
- * 第 1 步：返回键直接关闭（不做返回动画）；预测返回（跟手飞回缩略图）在第 2 步接入。
+ * 网格页面内的 viewer 覆盖层：黑底 + 照片从缩略图位置展开到全屏的打开动画，
+ * 以及预测返回时跟手飞回缩略图 + 松手取消回弹（第 2 步）。
  */
 @Composable
 fun ViewerOverlay(state: ViewerOverlayState) {
@@ -63,40 +68,79 @@ fun ViewerOverlay(state: ViewerOverlayState) {
     val asset = source?.assetAt(state.index)
 
     // 打开动画：0 -> 1；结束后切到完整的 viewer 页面
-    val progress = remember { Animatable(0f) }
+    val openProgress = remember { Animatable(0f) }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(state.open) {
-        progress.snapTo(0f)
+        openProgress.snapTo(0f)
         shown = false
-        progress.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
+        openProgress.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
         shown = true
     }
 
-    // 第 1 步：返回键直接关闭
-    BackHandler { state.hide() }
+    // 预测返回：手势跟手驱动 backAnim，取消回弹、完成关闭
+    val scope = rememberCoroutineScope()
+    val navState = rememberNavigationEventState(
+        NavigationEventInfo.None,
+        listOf(NavigationEventInfo.None),
+    )
+    val backAnim = remember { Animatable(0f) }
+    val transition = navState.transitionState
+    LaunchedEffect(transition) {
+        if (transition is NavigationEventTransitionState.InProgress) {
+            backAnim.snapTo(transition.latestEvent.progress)
+        }
+    }
+    NavigationBackHandler(
+        state = navState,
+        isBackEnabled = shown,
+        onBackCancelled = { scope.launch { backAnim.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) } },
+        onBackCompleted = { state.hide() },
+    )
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val winW = constraints.maxWidth.toFloat()
         val winH = constraints.maxHeight.toFloat()
         val start = state.thumbBounds ?: Rect(0f, 0f, winW, winH)
+        val startW = (start.right - start.left).coerceAtLeast(1f)
+        val startH = (start.bottom - start.top).coerceAtLeast(1f)
+        val centerX = (start.left + start.right) / 2f
+        val centerY = (start.top + start.bottom) / 2f
+
+        // 黑底：预测返回时随 backAnim 淡出，露出后面的网格
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .graphicsLayer { alpha = 1f - backAnim.value },
+        )
+
         if (shown) {
-            ViewerScreen(state.sourceKey, state.index, state.assetId, onDismiss = { state.hide() })
+            // 完整 viewer；预测返回时整体从全屏缩回缩略图位置
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = backAnim.value
+                        scaleX = lerp(1f, startW / winW, p)
+                        scaleY = lerp(1f, startH / winH, p)
+                        translationX = lerp(0f, centerX - winW / 2f, p)
+                        translationY = lerp(0f, centerY - winH / 2f, p)
+                    },
+            ) {
+                ViewerScreen(state.sourceKey, state.index, state.assetId, onDismiss = { state.hide() })
+            }
         } else if (asset != null) {
-            // 过渡层：缩略图从它原来的位置放大到全屏（第 1 步保持 Crop；crop→fit 在第 2 步精化）
-            val startW = (start.right - start.left).coerceAtLeast(1f)
-            val startH = (start.bottom - start.top).coerceAtLeast(1f)
-            val centerX = (start.left + start.right) / 2f
-            val centerY = (start.top + start.bottom) / 2f
+            // 打开过渡层：缩略图从它原来的位置放大到全屏（保持 Crop）
             AssetThumb(
                 asset,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val pp = progress.value
-                        scaleX = lerp(startW / winW, 1f, pp)
-                        scaleY = lerp(startH / winH, 1f, pp)
-                        translationX = lerp(centerX - winW / 2f, 0f, pp)
-                        translationY = lerp(centerY - winH / 2f, 0f, pp)
+                        val p = openProgress.value
+                        scaleX = lerp(startW / winW, 1f, p)
+                        scaleY = lerp(startH / winH, 1f, p)
+                        translationX = lerp(centerX - winW / 2f, 0f, p)
+                        translationY = lerp(centerY - winH / 2f, 0f, p)
                     },
                 size = "preview",
             )
