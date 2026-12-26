@@ -79,29 +79,24 @@ fun ViewerOverlay(state: ViewerOverlayState) {
         val winW = constraints.maxWidth.toFloat()
         val winH = constraints.maxHeight.toFloat()
         val start = state.thumbBounds ?: Rect(0f, 0f, winW, winH)
-        val p = progress.value
-
         if (shown) {
             ViewerScreen(state.sourceKey, state.index, state.assetId, onDismiss = { state.hide() })
         } else if (asset != null) {
             // 过渡层：缩略图从它原来的位置放大到全屏（第 1 步保持 Crop；crop→fit 在第 2 步精化）
             val startW = (start.right - start.left).coerceAtLeast(1f)
             val startH = (start.bottom - start.top).coerceAtLeast(1f)
-            val scaleX = lerp(startW / winW, 1f, p)
-            val scaleY = lerp(startH / winH, 1f, p)
             val centerX = (start.left + start.right) / 2f
             val centerY = (start.top + start.bottom) / 2f
-            val tx = lerp(centerX - winW / 2f, 0f, p)
-            val ty = lerp(centerY - winH / 2f, 0f, p)
             AssetThumb(
                 asset,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = scaleX
-                        scaleY = scaleY
-                        translationX = tx
-                        translationY = ty
+                        val pp = progress.value
+                        scaleX = lerp(startW / winW, 1f, pp)
+                        scaleY = lerp(startH / winH, 1f, pp)
+                        translationX = lerp(centerX - winW / 2f, 0f, pp)
+                        translationY = lerp(centerY - winH / 2f, 0f, pp)
                     },
                 size = "preview",
             )
