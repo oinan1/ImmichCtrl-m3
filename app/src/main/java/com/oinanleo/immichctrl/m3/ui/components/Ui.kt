@@ -121,6 +121,9 @@ fun ScreenTopBar(
 /** 打开侧边栏轨道的回调；非 null 表示当前用侧边栏导航（标题栏左侧显示菜单按钮）。 */
 val LocalOpenRail = compositionLocalOf<(() -> Unit)?> { null }
 
+/** 平板横屏常驻导航模式：为 true 时内容区右上角不显示头像/云同步（这些入口已进左侧导航栏）。 */
+val LocalWideRail = compositionLocalOf { false }
+
 /** A main tab's header: the IMMICH/CTRL wordmark with your profile picture, then the tab's big title. */
 @Composable
 fun TabTitle(

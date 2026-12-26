@@ -24,6 +24,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +40,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PhotoAlbum
 import androidx.compose.material.icons.outlined.Photo
@@ -86,6 +91,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -113,6 +119,7 @@ import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
 import com.oinanleo.immichctrl.m3.ui.components.LocalOpenRail
+import com.oinanleo.immichctrl.m3.ui.components.LocalWideRail
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSquareButton
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
@@ -162,6 +169,7 @@ import com.oinanleo.immichctrl.m3.ui.settings.YouScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.ViewerScreen
 import androidx.compose.ui.res.stringResource
 import com.oinanleo.immichctrl.m3.Strings
+import androidx.work.WorkInfo
 import com.oinanleo.immichctrl.m3.R
 
 @Composable
@@ -285,6 +293,9 @@ private fun RailItems(
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
+    val work by c.backup.work.collectAsStateWithLifecycle(emptyList())
+    val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
     val dest = entry?.destination
     fun isCurrent(route: Any): Boolean {
         val d = dest ?: return false
@@ -295,6 +306,31 @@ private fun RailItems(
         }
     }
     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
+        // 云同步入口：放在汉堡下方、「照片」之前，保留原同步状态与点击交互。
+        WideNavigationRailItem(
+            railExpanded = railExpanded,
+            selected = isCurrent(BackupRoute),
+            onClick = { onSelect(BackupRoute) },
+            icon = {
+                Icon(
+                    when {
+                        backingUp -> Icons.Outlined.CloudUpload
+                        settings.backupEnabled -> Icons.Outlined.CloudDone
+                        else -> Icons.Outlined.CloudOff
+                    },
+                    null,
+                )
+            },
+            label = {
+                Text(
+                    when {
+                        backingUp -> Strings.str(R.string.backing_up)
+                        settings.backupEnabled -> Strings.str(R.string.backup_is_on)
+                        else -> Strings.str(R.string.backup_is_off)
+                    }
+                )
+            },
+        )
         topDestinations.take(3).forEach { top ->
             WideNavigationRailItem(
                 railExpanded = railExpanded,
@@ -360,26 +396,42 @@ private fun ModalRail(
 
 /** 平板：常驻可折叠宽导航轨道（WideNavigationRail），展开图标+文字、收起仅图标，不遮罩、不挤压。 */
 @Composable
-private fun PermanentRail(
-    state: WideNavigationRailState,
+private fun PermanentRailLayout(
     entry: androidx.navigation.NavBackStackEntry?,
     onNavigate: (Any) -> Unit,
+    appNav: @Composable () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    val expanded = state.targetValue == WideNavigationRailValue.Expanded
-    WideNavigationRail(
-        state = state,
-        modifier = Modifier.fillMaxHeight(),
-        header = {
-            CtrlSquareButton(
-                if (expanded) Icons.AutoMirrored.Outlined.MenuOpen else Icons.Outlined.Menu,
-                stringResource(R.string.menu),
-                onClick = { scope.launch { if (expanded) state.collapse() else state.expand() } },
-                modifier = Modifier.padding(start = 24.dp, top = 4.dp),
-            )
-        },
-    ) {
-        RailItems(entry, railExpanded = expanded, onSelect = onNavigate)
+    // 平板横屏导航栏只保留两种状态：Expanded（默认完整展开）/ Hidden（完全滑出隐藏），无紧凑窄轨道。
+    var railVisible by rememberSaveable { mutableStateOf(true) }
+    // 收起后内容区左上角显示汉堡（点击重新展开）；展开时汉堡在导航栏顶部。
+    val openRail: (() -> Unit)? = if (railVisible) null else ({ railVisible = true })
+    Row(Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = railVisible,
+            enter = slideInHorizontally { -it } + expandHorizontally(expandFrom = Alignment.Start),
+            exit = slideOutHorizontally { -it } + shrinkHorizontally(shrinkTowards = Alignment.Start),
+        ) {
+            WideNavigationRail(
+                state = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded),
+                modifier = Modifier.fillMaxHeight(),
+                header = {
+                    CtrlSquareButton(
+                        Icons.AutoMirrored.Outlined.MenuOpen,
+                        stringResource(R.string.menu),
+                        onClick = { railVisible = false },
+                        modifier = Modifier.padding(start = 24.dp, top = 4.dp),
+                    )
+                },
+            ) {
+                RailItems(entry, railExpanded = true, onSelect = onNavigate)
+            }
+        }
+        CompositionLocalProvider(
+            LocalWideRail provides true,
+            LocalOpenRail provides openRail,
+        ) {
+            Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
+        }
     }
 }
 
@@ -507,11 +559,8 @@ private fun MainScaffold() {
             }
             if (sideNav) {
                 if (maxWidth >= 840.dp) {
-                    // 平板（Expanded 窗口）：常驻可折叠宽导航轨道，不遮罩、不挤压内容。
-                    Row(Modifier.fillMaxSize()) {
-                        PermanentRail(railState, backStack, ::selectRail)
-                        Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
-                    }
+                    // 平板（Expanded 窗口）：常驻可完全隐藏的宽导航轨道，默认展开，收起后内容占满全宽。
+                    PermanentRailLayout(backStack, ::selectRail, appNav)
                 } else {
                     // 手机/窄窗口：模态导航，从左滑入覆盖 + 遮罩。
                     CompositionLocalProvider(LocalOpenRail provides openRail) {

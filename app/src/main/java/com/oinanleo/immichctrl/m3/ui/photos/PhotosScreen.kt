@@ -7,6 +7,7 @@ import com.oinanleo.immichctrl.m3.ui.components.CtrlAvatarButton
 import com.oinanleo.immichctrl.m3.ui.components.CtrlLabel
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSquareButton
 import com.oinanleo.immichctrl.m3.ui.components.CtrlTopBar
+import com.oinanleo.immichctrl.m3.ui.components.LocalWideRail
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import androidx.compose.material.icons.outlined.Lock
@@ -248,6 +249,7 @@ fun PhotosScreen() {
                         else -> stringResource(R.string.backup_is_off)
                     },
                     trailing = {
+                        if (!LocalWideRail.current) {
                         if (settings.readOnly) {
                         Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
                     } else {
@@ -289,6 +291,9 @@ fun PhotosScreen() {
                             },
                             onLongClick = { toggleReadOnly = true },
                         ) { ProfileAvatar(acc.userId, acc.name) }
+                    }
+                        } else if (settings.readOnly) {
+                        Icon(Icons.Outlined.Lock, stringResource(R.string.read_only_mode), tint = CtrlColors.AccentText, modifier = Modifier.padding(end = 4.dp).size(20.dp))
                     }
                 })
                 Spacer(Modifier.height(2.dp))
