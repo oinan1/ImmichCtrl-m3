@@ -108,6 +108,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.velocity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.media3.common.Player
 import com.oinanleo.immichctrl.m3.Strings
