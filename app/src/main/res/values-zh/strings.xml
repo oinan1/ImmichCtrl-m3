@@ -398,6 +398,9 @@
     <string name="library">资料库</string>
     <string name="people">人物</string>
     <string name="places">地点</string>
+    <string name="side_nav">侧边栏导航</string>
+    <string name="side_nav_subtitle">用侧滑抽屉代替底部标签栏</string>
+    <string name="menu">菜单</string>
     <string name="map">地图</string>
     <string name="on_this_device">在这台设备上</string>
     <string name="available_offline">离线可用</string>

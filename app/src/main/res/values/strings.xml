@@ -413,6 +413,9 @@
     <string name="library">Library</string>
     <string name="people">People</string>
     <string name="places">Places</string>
+    <string name="side_nav">Sidebar navigation</string>
+    <string name="side_nav_subtitle">Drawer navigation instead of bottom tabs</string>
+    <string name="menu">Menu</string>
     <string name="map">Map</string>
     <string name="my_location">My location</string>
     <string name="on_this_device">On this device</string>

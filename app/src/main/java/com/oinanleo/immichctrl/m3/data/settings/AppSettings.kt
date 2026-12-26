@@ -108,6 +108,8 @@ data class AppSettings(
     val hideRecents: Boolean = false,
     /** Show maps (the photo's mini map and the Map screen); tiles come from the server's map style. */
     val showMaps: Boolean = true,
+    /** 侧边栏（抽屉）导航，还是底部 tab。 */
+    val sideNav: Boolean = true,
 
     // Admin alerts
     val adminAlerts: Boolean = true,
@@ -174,6 +176,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val hideScreenshots = booleanPreferencesKey("hide_screenshots")
         val hideRecents = booleanPreferencesKey("hide_recents")
         val showMaps = booleanPreferencesKey("show_maps")
+        val sideNav = booleanPreferencesKey("side_nav")
         val adminAlerts = booleanPreferencesKey("admin_alerts")
         val adminDisk = intPreferencesKey("admin_disk_percent")
         val backup = booleanPreferencesKey("backup_enabled")
@@ -241,6 +244,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         hideRecents = this[K.hideRecents] ?: this[K.hideContent] ?: false,
         lockedFolderBiometric = this[K.lockedBio] ?: false,
         showMaps = this[K.showMaps] ?: true,
+        sideNav = this[K.sideNav] ?: true,
         adminAlerts = this[K.adminAlerts] ?: true,
         adminDiskPercent = this[K.adminDisk] ?: 90,
         backupEnabled = this[K.backup] ?: false,
@@ -299,6 +303,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.hideRecents] = s.hideRecents
             p[K.lockedBio] = s.lockedFolderBiometric
             p[K.showMaps] = s.showMaps
+            p[K.sideNav] = s.sideNav
             p[K.adminAlerts] = s.adminAlerts
             p[K.adminDisk] = s.adminDiskPercent
             p[K.backup] = s.backupEnabled

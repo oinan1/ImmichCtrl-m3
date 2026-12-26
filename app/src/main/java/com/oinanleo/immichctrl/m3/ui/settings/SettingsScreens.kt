@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Share
@@ -122,6 +123,13 @@ fun SettingsScreen() {
                     androidx.compose.ui.res.stringResource(R.string.pulse_wallpaper_subtitle),
                     checked = s.dynamicColor,
                     onChange = { v -> update { it.copy(dynamicColor = v) } },
+                )
+                GroupSwitch(
+                    stringResource(R.string.side_nav),
+                    stringResource(R.string.side_nav_subtitle),
+                    checked = s.sideNav,
+                    icon = Icons.Outlined.Menu,
+                    onChange = { v -> update { it.copy(sideNav = v) } },
                 )
             }
             Group(

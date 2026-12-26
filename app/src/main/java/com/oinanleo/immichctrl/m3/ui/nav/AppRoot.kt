@@ -44,6 +44,32 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -83,6 +109,7 @@ import com.oinanleo.immichctrl.m3.ui.auth.SignInScreen
 import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
+import com.oinanleo.immichctrl.m3.ui.components.LocalOpenDrawer
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
 import com.oinanleo.immichctrl.m3.ui.library.CollectionScreen
@@ -213,6 +240,27 @@ val LocalAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 /** SharedTransitionLayout 的共享作用域：sharedElement / rememberSharedContentState 是它的成员，必须在这个接收者里调用。 */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
+/** 侧边栏抽屉的「资料库」入口（图标 + 路由）。 */
+private data class LibraryDest(val route: Any, val label: String, val icon: ImageVector, val conditional: Boolean = false)
+
+private fun libraryDestinations(): List<LibraryDest> = listOf(
+    LibraryDest(CollectionRoute("favorites"), Strings.str(R.string.favourites), Icons.Outlined.FavoriteBorder),
+    LibraryDest(PeopleRoute, Strings.str(R.string.people), Icons.Outlined.People),
+    LibraryDest(PlacesRoute, Strings.str(R.string.places), Icons.Outlined.Place),
+    LibraryDest(MapRoute, Strings.str(R.string.map), Icons.Outlined.Map),
+    LibraryDest(CollectionRoute("videos"), Strings.str(R.string.videos), Icons.Outlined.VideoLibrary),
+    LibraryDest(CollectionRoute("recent"), Strings.str(R.string.recently_added), Icons.Outlined.NewReleases),
+    LibraryDest(CollectionRoute("archive"), Strings.str(R.string.archive), Icons.Outlined.Archive),
+    LibraryDest(LockedRoute, Strings.str(R.string.locked_folder), Icons.Outlined.Lock),
+    LibraryDest(SharedLinksRoute, Strings.str(R.string.shared_links), Icons.Outlined.Link),
+    LibraryDest(PartnersRoute, Strings.str(R.string.partners), Icons.Outlined.Group),
+    LibraryDest(TagsRoute, Strings.str(R.string.tags), Icons.Outlined.Sell),
+    LibraryDest(FoldersRoute(), Strings.str(R.string.folders), Icons.Outlined.Folder),
+    LibraryDest(LocalAlbumsRoute, Strings.str(R.string.on_this_device), Icons.Outlined.PhoneAndroid),
+    LibraryDest(CollectionRoute("trash"), Strings.str(R.string.trash), Icons.Outlined.Delete, conditional = true),
+    LibraryDest(DuplicatesRoute, Strings.str(R.string.duplicates), Icons.Outlined.ContentCopy),
+)
+
 private data class TopDest(val route: Any, val item: TabItem)
 
 // Built when asked for, so the tab names follow the phone's language.
@@ -224,20 +272,76 @@ private val topDestinations: List<TopDest> get() = listOf(
 )
 
 @Composable
+/** 侧边栏抽屉：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组入口。 */
+@Composable
+private fun AppDrawer(
+    selectedIndex: Int,
+    onNavigate: (Any) -> Unit,
+) {
+    val c = LocalContext.current.container
+    val features by c.features.collectAsStateWithLifecycle()
+    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            Modifier
+                .fillMaxHeight()
+                .width(300.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 12.dp),
+        ) {
+            topDestinations.take(3).forEachIndexed { i, top ->
+                NavigationDrawerItem(
+                    label = { Text(top.item.label) },
+                    selected = i == selectedIndex,
+                    onClick = { onNavigate(top.route) },
+                    icon = { Icon(top.item.icon, null) },
+                )
+            }
+            NavigationDrawerItem(
+                label = { Text(Strings.str(R.string.settings)) },
+                selected = false,
+                onClick = { onNavigate(SettingsRoute) },
+                icon = { Icon(Icons.Outlined.Settings, null) },
+            )
+            NavigationDrawerItem(
+                label = { Text(Strings.str(R.string.you)) },
+                selected = false,
+                onClick = { onNavigate(YouRoute) },
+                icon = { Icon(Icons.Outlined.AccountCircle, null) },
+            )
+            Text(
+                Strings.str(R.string.library),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 4.dp),
+            )
+            libraryDestinations().forEach { dest ->
+                if (dest.conditional && !features.trash) return@forEach
+                NavigationDrawerItem(
+                    label = { Text(dest.label) },
+                    selected = false,
+                    onClick = { onNavigate(dest.route) },
+                    icon = { Icon(dest.icon, null) },
+                )
+            }
+        }
+    }
+}
+
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navigator = remember(navController) { Navigator(navController) }
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
-    val selectedIndex = topDestinations.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+    val c = LocalContext.current.container
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
+    val readOnly = settings.readOnly
+    val sideNav = settings.sideNav && !readOnly
+    val mainTabs = if (sideNav) topDestinations.take(3) else topDestinations
+    val selectedIndex = mainTabs.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
     val inViewer = dest?.hasRoute(ViewerRoute::class) == true
     // Full-screen photos and videos keep a black status bar: no tinted strip over the picture.
     val fullScreenMedia = inViewer || dest?.let { d -> d.hasRoute(ExternalViewRoute::class) || d.hasRoute(TrimRoute::class) || d.hasRoute(MemoryRoute::class) || d.hasRoute(SlideshowRoute::class) } == true
     val hideTabs = remember { mutableStateOf(false) }
-
-    val c = LocalContext.current.container
-    val settings by c.settings.settings.collectAsStateWithLifecycle()
-    val readOnly = settings.readOnly
 
     // Android 13's notification permission: asked once, by itself, when the main screens show and something
     // that notifies is on (automatic backup, or server alerts for admins, which are on from the start), or
@@ -273,7 +377,7 @@ private fun MainScaffold() {
 
 
     fun selectTab(i: Int) {
-        navController.navigate(topDestinations[i].route) {
+        navController.navigate(mainTabs[i].route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
@@ -284,7 +388,11 @@ private fun MainScaffold() {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            val drawerScope = rememberCoroutineScope()
+            val openDrawer = { drawerScope.launch { drawerState.open() } }
             val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
+            val body: @Composable () -> Unit = {
             if (maxWidth >= 600.dp && !readOnly) {
                 // Tablets and unfolded foldables: a side rail. The viewer opens in the pane on the
                 // right instead of taking over the whole screen (Google Photos-style), so the layout
@@ -298,7 +406,7 @@ private fun MainScaffold() {
                             modifier = Modifier.fillMaxHeight().statusBarsPadding(),
                         ) {
                             Spacer(Modifier.weight(1f))
-                            topDestinations.forEachIndexed { i, top ->
+                            mainTabs.forEachIndexed { i, top ->
                                 val selected = i == selectedIndex
                                 NavigationRailItem(
                                     selected = selected,
@@ -325,8 +433,26 @@ private fun MainScaffold() {
                     showTabs = selectedIndex >= 0 && !hideTabs.value && !readOnly,
                     selectedIndex = selectedIndex,
                     onSelect = ::selectTab,
+                    tabs = mainTabs,
                     host = { appNav() },
                 )
+            }
+            }
+            if (sideNav) {
+                CompositionLocalProvider(LocalOpenDrawer provides openDrawer) {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            AppDrawer(selectedIndex) { route ->
+                                val idx = mainTabs.indexOfFirst { it.route == route }
+                                if (idx >= 0) selectTab(idx) else navigator.navigate(route)
+                                drawerScope.launch { drawerState.close() }
+                            }
+                        },
+                    ) { body() }
+                }
+            } else {
+                body()
             }
         }
     }

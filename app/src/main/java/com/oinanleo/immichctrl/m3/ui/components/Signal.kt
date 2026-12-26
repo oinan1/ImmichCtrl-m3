@@ -101,6 +101,7 @@ fun CtrlTopBar(
     modifier: Modifier = Modifier,
     titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall,
     titleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    leading: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -108,6 +109,7 @@ fun CtrlTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        leading()
         if (title != null) {
             Text(
                 title,

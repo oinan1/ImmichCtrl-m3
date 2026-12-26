@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +98,11 @@ fun ScreenTopBar(
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showBack) {
+        val openDrawer = LocalOpenDrawer.current
+        if (openDrawer != null) {
+            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openDrawer)
+            Spacer(Modifier.width(14.dp))
+        } else if (showBack) {
             CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
             Spacer(Modifier.width(14.dp))
         }
@@ -112,6 +117,9 @@ fun ScreenTopBar(
     }
 }
 
+/** 打开侧边栏抽屉的回调；非 null 表示当前用侧边栏导航（标题栏左侧显示汉堡按钮）。 */
+val LocalOpenDrawer = compositionLocalOf<(() -> Unit)?> { null }
+
 /** A main tab's header: the IMMICH/CTRL wordmark with your profile picture, then the tab's big title. */
 @Composable
 fun TabTitle(
@@ -121,14 +129,21 @@ fun TabTitle(
     showProfile: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    val openDrawer = LocalOpenDrawer.current
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = if (padded) Gutter else 0.dp, end = if (padded) Gutter else 0.dp, top = 12.dp, bottom = 8.dp)) {
         CtrlTopBar(
             title = title,
             titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
             titleColor = MaterialTheme.colorScheme.onSurface,
+            leading = {
+                if (openDrawer != null) {
+                    CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openDrawer)
+                    Spacer(Modifier.width(12.dp))
+                }
+            },
             trailing = {
                 trailing()
-                if (showProfile) ProfileButton()
+                if (openDrawer == null && showProfile) ProfileButton()
             },
         )
     }
