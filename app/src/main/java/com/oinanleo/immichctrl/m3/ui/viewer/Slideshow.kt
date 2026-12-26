@@ -117,7 +117,7 @@ import kotlin.math.abs
 
 /** One photo or video filling the screen, without zoom (slideshow and memories). */
 @Composable
-private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onVideoEnd: () -> Unit, onPlayer: ((Player, Boolean) -> Unit)? = null) {
+private fun Slide(asset: Asset, playing: Boolean, muted: Boolean = false, onPlayer: ((Player, Boolean) -> Unit)? = null, onVideoEnd: () -> Unit) {
     val c = LocalContext.current.container
     val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
     if (asset.isVideo) {
