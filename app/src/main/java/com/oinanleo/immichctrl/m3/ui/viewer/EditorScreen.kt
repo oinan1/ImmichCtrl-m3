@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.RotateLeft
 import androidx.compose.material.icons.outlined.RotateRight
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +61,7 @@ import com.oinanleo.immichctrl.m3.data.api.obj
 import com.oinanleo.immichctrl.m3.data.api.revertEdits
 import com.oinanleo.immichctrl.m3.data.api.setEdits
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
 import com.oinanleo.immichctrl.m3.ui.components.Load
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
@@ -193,12 +193,12 @@ private fun Editor(asset: AssetDto, existing: EditsDto?) {
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf<Pair<Float?, String>>(null to Strings.str(R.string.free), (origW / origH) to Strings.str(R.string.original), 1f to Strings.str(R.string.square), (4f / 3f) to "4:3", (3f / 4f) to "3:4", (16f / 9f) to "16:9", (9f / 16f) to "9:16")
-                .forEach { (a, label) -> FilterChip(aspect == a, onClick = { applyAspect(a) }, label = { Text(label) }) }
+        val aspectOptions = listOf<Pair<Float?, String>>(null to Strings.str(R.string.free), (origW / origH) to Strings.str(R.string.original), 1f to Strings.str(R.string.square), (4f / 3f) to "4:3", (3f / 4f) to "3:4", (16f / 9f) to "16:9", (9f / 16f) to "9:16")
+        ConnectedButtonGroup(
+            aspectOptions.map { it.second to (aspect == it.first) },
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { index ->
+            applyAspect(aspectOptions[index].first)
         }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),

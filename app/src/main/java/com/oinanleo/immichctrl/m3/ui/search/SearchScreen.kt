@@ -41,7 +41,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -74,6 +73,7 @@ import com.oinanleo.immichctrl.m3.data.api.metadataSearch
 import com.oinanleo.immichctrl.m3.data.api.people
 import com.oinanleo.immichctrl.m3.data.api.smartSearch
 import com.oinanleo.immichctrl.m3.data.settings.GroupBy
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
@@ -170,13 +170,17 @@ fun SearchScreen() {
                     inputField = inputField,
                 )
             }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Gutter, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                modes.forEach { m -> FilterChip(mode == m, onClick = { mode = m }, label = { Text(m.label) }) }
-                filters.summary().forEach { label ->
-                    InputChip(selected = true, onClick = { editing = true }, label = { Text(label) })
+            Column(Modifier.padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ConnectedButtonGroup(modes.map { it.label to (mode == it) }) { index ->
+                    mode = modes[index]
+                }
+                val summaries = filters.summary()
+                if (summaries.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        summaries.forEach { label ->
+                            InputChip(selected = true, onClick = { editing = true }, label = { Text(label) })
+                        }
+                    }
                 }
             }
         }

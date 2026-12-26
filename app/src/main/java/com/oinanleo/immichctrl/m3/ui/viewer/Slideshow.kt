@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -80,6 +79,7 @@ import com.oinanleo.immichctrl.m3.data.api.createAlbum
 import com.oinanleo.immichctrl.m3.data.api.memories
 import com.oinanleo.immichctrl.m3.data.api.memory
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
 import com.oinanleo.immichctrl.m3.ui.components.Load
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
@@ -228,23 +228,22 @@ Column(
         IconButton(onClick = { playing = !playing }) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) stringResource(R.string.pause) else stringResource(R.string.play)) }
         IconButton(onClick = ::next) { Icon(Icons.Filled.SkipNext, stringResource(R.string.lock_next)) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            val seconds = listOf(3, 5, 10, 20)
-            seconds.forEachIndexed { index, s ->
-                ToggleButton(
-                    checked = settings.slideSeconds == s,
-                    onCheckedChange = { scope.launch { c.settings.update { it.copy(slideSeconds = s) } } },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        seconds.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                ) { Text(stringResource(R.string.seconds_short, s)) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val seconds = listOf(3, 5, 10, 20)
+        ConnectedButtonGroup(seconds.map { stringResource(R.string.seconds_short, it) to (settings.slideSeconds == it) }) { index ->
+            scope.launch { c.settings.update { it.copy(slideSeconds = seconds[index]) } }
+        }
+        ConnectedButtonGroup(
+            listOf(
+                stringResource(R.string.shuffle) to settings.slideShuffle,
+                stringResource(R.string.loop) to settings.slideLoop,
+            )
+        ) { index ->
+            when (index) {
+                0 -> scope.launch { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } }
+                1 -> scope.launch { c.settings.update { it.copy(slideLoop = !it.slideLoop) } }
             }
         }
-        FilterChip(settings.slideShuffle, onClick = { scope.launch { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } } }, label = { Text(stringResource(R.string.shuffle)) }, leadingIcon = { Icon(Icons.Outlined.Shuffle, null) })
-        FilterChip(settings.slideLoop, onClick = { scope.launch { c.settings.update { it.copy(slideLoop = !it.slideLoop) } } }, label = { Text(stringResource(R.string.loop)) }, leadingIcon = { Icon(Icons.Outlined.Repeat, null) })
     }
     Text(stringResource(R.string.of, pos + 1, order.size), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
 }
