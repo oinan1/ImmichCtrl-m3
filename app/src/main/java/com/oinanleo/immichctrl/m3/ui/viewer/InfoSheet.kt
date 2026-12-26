@@ -48,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -184,6 +185,8 @@ private fun InfoContent(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { saveDescription(); focus.clearFocus() }),
                 maxLines = 4,
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = ctrlFieldColors(),
             )
             if (description != original) {
                 Text(

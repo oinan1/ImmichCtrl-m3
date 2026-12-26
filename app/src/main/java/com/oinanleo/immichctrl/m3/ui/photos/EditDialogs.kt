@@ -27,6 +27,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -114,7 +115,7 @@ fun LocationDialog(onDismiss: () -> Unit, onPick: (lat: Double, lon: Double, lab
         title = { Text(stringResource(R.string.change_location)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_for_a_place)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = CtrlShapes.Field, colors = ctrlFieldColors())
+                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_for_a_place)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.roundedShape, colors = ctrlFieldColors())
                 LazyColumn(Modifier.heightIn(max = 240.dp)) {
                     items(results, key = { "${it.name}${it.latitude}${it.longitude}" }) { p ->
                         val label = listOfNotNull(p.name, p.admin1name, p.admin2name).joinToString(", ")
@@ -131,6 +132,8 @@ fun LocationDialog(onDismiss: () -> Unit, onPick: (lat: Double, lon: Double, lab
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = ctrlFieldColors(),
                 )
             }
         },
@@ -188,7 +191,7 @@ fun SharedLinkDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.shared_link_is_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(o.description, { o = o.copy(description = it) }, label = { Text(stringResource(R.string.description_optional)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = CtrlShapes.Field, colors = ctrlFieldColors())
+                OutlinedTextField(o.description, { o = o.copy(description = it) }, label = { Text(stringResource(R.string.description_optional)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = OutlinedTextFieldDefaults.roundedShape, colors = ctrlFieldColors())
                 Text(stringResource(R.string.stops_working), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val dayOptions = listOf(null to Strings.str(R.string.never), 1 to Strings.str(R.string.n_1_day), 7 to Strings.str(R.string.n_7_days), 30 to Strings.str(R.string.n_30_days), 90 to Strings.str(R.string.n_90_days), 365 to Strings.str(R.string.n_1_year))
                 val keepChoice = if (currentExpiry != null) {
@@ -220,6 +223,8 @@ fun SharedLinkDialog(
                     },
                     // A shared link's password, not a login: other apps' autofill services shouldn't offer to save it.
                     modifier = Modifier.fillMaxWidth().semantics { contentDataType = ContentDataType.None },
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = ctrlFieldColors(),
                 )
                 ToggleRow(stringResource(R.string.allow_downloads), o.allowDownload) { o = o.copy(allowDownload = it) }
                 if (allowUploadOption) ToggleRow(stringResource(R.string.let_people_add_photos), o.allowUpload) { o = o.copy(allowUpload = it) }

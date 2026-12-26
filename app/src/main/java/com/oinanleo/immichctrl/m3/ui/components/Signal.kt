@@ -289,7 +289,7 @@ fun CtrlProgress(modifier: Modifier = Modifier, accent: Boolean = true) {
     )
 }
 
-/** Text field colours: surface fill, hairline border, accent border and cursor when focused. Use with [CtrlShapes.Field]. */
+/** Text field colours: surface fill, hairline border, accent border and cursor when focused. Use with [OutlinedTextFieldDefaults.roundedShape]. */
 @Composable
 fun ctrlFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = CtrlColors.Surface,

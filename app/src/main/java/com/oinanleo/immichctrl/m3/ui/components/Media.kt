@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -366,6 +368,8 @@ fun TextInputDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.NumberPassword else if (secret) KeyboardType.Password else KeyboardType.Text),
                 // PINs are never logins: other apps' autofill services shouldn't offer to save them.
                 modifier = Modifier.fillMaxWidth().then(if (numeric) Modifier.semantics { contentDataType = ContentDataType.None } else Modifier),
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = ctrlFieldColors(),
             )
         },
         confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = allowEmpty || text.isNotBlank()) { Text(confirm) } },

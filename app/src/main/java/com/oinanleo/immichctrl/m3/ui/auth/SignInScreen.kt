@@ -46,6 +46,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
+import com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -257,6 +259,8 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
                         minLines = 2,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
+                        shape = OutlinedTextFieldDefaults.roundedShape,
+                        colors = ctrlFieldColors(),
                     )
                     Text(
                         stringResource(R.string.sent_with_every_request_for_servers),
@@ -443,5 +447,7 @@ private fun Field(
         visualTransformation = visual,
         trailingIcon = trailing,
         modifier = modifier.fillMaxWidth(),
+        shape = OutlinedTextFieldDefaults.roundedShape,
+        colors = ctrlFieldColors(),
     )
 }
