@@ -136,12 +136,6 @@ fun TabTitle(
             title = title,
             titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
             titleColor = MaterialTheme.colorScheme.onSurface,
-            leading = {
-                if (openRail != null) {
-                    CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
-                    Spacer(Modifier.width(12.dp))
-                }
-            },
             trailing = {
                 trailing()
                 if (openRail == null && showProfile) ProfileButton()

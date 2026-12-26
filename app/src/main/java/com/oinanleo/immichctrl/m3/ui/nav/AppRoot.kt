@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PhotoAlbum
 import androidx.compose.material.icons.outlined.Photo
@@ -45,8 +46,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.ModalWideNavigationRail
+import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailState
+import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -69,6 +72,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.automirrored.outlined.MenuOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -109,6 +113,7 @@ import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
 import com.oinanleo.immichctrl.m3.ui.components.LocalOpenRail
+import com.oinanleo.immichctrl.m3.ui.components.CtrlSquareButton
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
 import com.oinanleo.immichctrl.m3.ui.library.CollectionScreen
@@ -271,16 +276,15 @@ private val topDestinations: List<TopDest> get() = listOf(
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
 
-/** 侧边栏轨道（Dismissible Modal Wide Navigation Rail）：上半区主导航 +「资料库」分组，从左滑入覆盖在页面之上。 */
+/** 轨道导航项（模态/常驻共用）：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组。 */
 @Composable
-private fun AppRail(
-    state: WideNavigationRailState,
+private fun RailItems(
     entry: androidx.navigation.NavBackStackEntry?,
-    onNavigate: (Any) -> Unit,
+    railExpanded: Boolean,
+    onSelect: (Any) -> Unit,
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     val dest = entry?.destination
     fun isCurrent(route: Any): Boolean {
         val d = dest ?: return false
@@ -290,56 +294,92 @@ private fun AppRail(
             d.hierarchy.any { it.hasRoute(route::class) }
         }
     }
-    // 点击导航项：切换顶级页面后收起轨道（模态轨道始终以「展开」形态显示，图标在左、文字在右）。
-    fun navigate(route: Any) {
-        onNavigate(route)
-        scope.launch { state.collapse() }
-    }
-    ModalWideNavigationRail(
-        state = state,
-        hideOnCollapse = true,
-    ) {
-        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
-            topDestinations.take(3).forEach { top ->
-                WideNavigationRailItem(
-                    railExpanded = true,
-                    selected = isCurrent(top.route),
-                    onClick = { navigate(top.route) },
-                    icon = { Icon(top.item.icon, contentDescription = top.item.label) },
-                    label = { Text(top.item.label) },
-                )
-            }
+    Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
+        topDestinations.take(3).forEach { top ->
             WideNavigationRailItem(
-                railExpanded = true,
-                selected = isCurrent(SettingsRoute),
-                onClick = { navigate(SettingsRoute) },
-                icon = { Icon(Icons.Outlined.Settings, null) },
-                label = { Text(Strings.str(R.string.settings)) },
+                railExpanded = railExpanded,
+                selected = isCurrent(top.route),
+                onClick = { onSelect(top.route) },
+                icon = { Icon(top.item.icon, contentDescription = top.item.label) },
+                label = { Text(top.item.label) },
             )
-            WideNavigationRailItem(
-                railExpanded = true,
-                selected = isCurrent(YouRoute),
-                onClick = { navigate(YouRoute) },
-                icon = { Icon(Icons.Outlined.AccountCircle, null) },
-                label = { Text(Strings.str(R.string.you)) },
-            )
+        }
+        WideNavigationRailItem(
+            railExpanded = railExpanded,
+            selected = isCurrent(SettingsRoute),
+            onClick = { onSelect(SettingsRoute) },
+            icon = { Icon(Icons.Outlined.Settings, null) },
+            label = { Text(Strings.str(R.string.settings)) },
+        )
+        WideNavigationRailItem(
+            railExpanded = railExpanded,
+            selected = isCurrent(YouRoute),
+            onClick = { onSelect(YouRoute) },
+            icon = { Icon(Icons.Outlined.AccountCircle, null) },
+            label = { Text(Strings.str(R.string.you)) },
+        )
+        if (railExpanded) {
             Text(
                 Strings.str(R.string.library),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
-            libraryDestinations().forEach { lib ->
-                if (lib.conditional && !features.trash) return@forEach
-                WideNavigationRailItem(
-                    railExpanded = true,
-                    selected = isCurrent(lib.route),
-                    onClick = { navigate(lib.route) },
-                    icon = { Icon(lib.icon, null) },
-                    label = { Text(lib.label) },
-                )
-            }
         }
+        libraryDestinations().forEach { lib ->
+            if (lib.conditional && !features.trash) return@forEach
+            WideNavigationRailItem(
+                railExpanded = railExpanded,
+                selected = isCurrent(lib.route),
+                onClick = { onSelect(lib.route) },
+                icon = { Icon(lib.icon, null) },
+                label = { Text(lib.label) },
+            )
+        }
+    }
+}
+
+/** 手机：模态导航（Dismissible Modal Wide Navigation Rail），从左滑入覆盖 + 遮罩。 */
+@Composable
+private fun ModalRail(
+    state: WideNavigationRailState,
+    entry: androidx.navigation.NavBackStackEntry?,
+    onNavigate: (Any) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    ModalWideNavigationRail(
+        state = state,
+        hideOnCollapse = true,
+    ) {
+        RailItems(entry, railExpanded = true) { route ->
+            onNavigate(route)
+            scope.launch { state.collapse() }
+        }
+    }
+}
+
+/** 平板：常驻可折叠宽导航轨道（WideNavigationRail），展开图标+文字、收起仅图标，不遮罩、不挤压。 */
+@Composable
+private fun PermanentRail(
+    state: WideNavigationRailState,
+    entry: androidx.navigation.NavBackStackEntry?,
+    onNavigate: (Any) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val expanded = state.targetValue == WideNavigationRailValue.Expanded
+    WideNavigationRail(
+        state = state,
+        modifier = Modifier.fillMaxHeight(),
+        header = {
+            CtrlSquareButton(
+                if (expanded) Icons.AutoMirrored.Outlined.MenuOpen else Icons.Outlined.Menu,
+                stringResource(R.string.menu),
+                onClick = { scope.launch { if (expanded) state.collapse() else state.expand() } },
+                modifier = Modifier.padding(start = 24.dp, top = 4.dp),
+            )
+        },
+    ) {
+        RailItems(entry, railExpanded = expanded, onSelect = onNavigate)
     }
 }
 
@@ -466,11 +506,19 @@ private fun MainScaffold() {
             }
             }
             if (sideNav) {
-                CompositionLocalProvider(LocalOpenRail provides openRail) {
-                    Box(Modifier.fillMaxSize()) {
-                        // 主页面始终占满屏幕；模态轨道从左侧滑入覆盖其上，不挤压内容。
-                        Box(Modifier.fillMaxSize()) { appNav() }
-                        AppRail(railState, backStack, ::selectRail)
+                if (maxWidth >= 840.dp) {
+                    // 平板（Expanded 窗口）：常驻可折叠宽导航轨道，不遮罩、不挤压内容。
+                    Row(Modifier.fillMaxSize()) {
+                        PermanentRail(railState, backStack, ::selectRail)
+                        Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
+                    }
+                } else {
+                    // 手机/窄窗口：模态导航，从左滑入覆盖 + 遮罩。
+                    CompositionLocalProvider(LocalOpenRail provides openRail) {
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize()) { appNav() }
+                            ModalRail(railState, backStack, ::selectRail)
+                        }
                     }
                 }
             } else {

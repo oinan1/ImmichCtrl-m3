@@ -1,11 +1,13 @@
 package com.oinanleo.immichctrl.m3.ui.components
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.sp
+import com.oinanleo.immichctrl.m3.R
 import com.oinanleo.immichctrl.m3.ui.components.glass
 
 import androidx.compose.ui.draw.shadow
@@ -38,6 +40,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
@@ -104,11 +107,17 @@ fun CtrlTopBar(
     leading: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    val openRail = LocalOpenRail.current
     Row(
         modifier.fillMaxWidth().heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // 统一汉堡按钮：所有一级主页面（照片/搜索/相册/收藏…）共用同一个菜单按钮，
+        // 位置、尺寸、间距完全一致；由根布局的 LocalOpenRail 决定是否显示。
+        if (openRail != null) {
+            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
+        }
         leading()
         if (title != null) {
             Text(
