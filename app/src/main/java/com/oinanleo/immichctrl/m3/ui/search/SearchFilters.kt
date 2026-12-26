@@ -25,6 +25,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButton
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Icon
@@ -171,65 +172,46 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
             if (f.make != null) ChipList(models.value.orEmpty(), f.model) { f = f.copy(model = it) }
 
             Section(stringResource(R.string.date_taken))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                val anyTime = stringResource(R.string.any_time)
-                val fmt = DateTimeFormatter.ofPattern("d MMM yyyy")
-                val datesLabel = if (f.takenAfter != null || f.takenBefore != null) listOfNotNull(f.takenAfter, f.takenBefore).joinToString(" – ") { it.format(fmt) } else stringResource(R.string.choose_dates)
-                val options = listOf(
+            val anyTime = stringResource(R.string.any_time)
+            val fmt = DateTimeFormatter.ofPattern("d MMM yyyy")
+            val datesLabel = if (f.takenAfter != null || f.takenBefore != null) listOfNotNull(f.takenAfter, f.takenBefore).joinToString(" – ") { it.format(fmt) } else stringResource(R.string.choose_dates)
+            ConnectedButtonGroup(
+                listOf(
                     anyTime to (f.takenAfter == null && f.takenBefore == null),
                     datesLabel to (f.takenAfter != null || f.takenBefore != null),
-                )
-                options.forEachIndexed { index, (label, checked) ->
-                    ToggleButton(
-                        checked = checked,
-                        onCheckedChange = { if (index == 0) f = f.copy(takenAfter = null, takenBefore = null) else dates = true },
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                    ) { Text(label) }
-                }
+                ),
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) { index ->
+                if (index == 0) f = f.copy(takenAfter = null, takenBefore = null) else dates = true
             }
 
             Section(stringResource(R.string.type))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                val types = listOf(
-                    Triple(null as String?, stringResource(R.string.all), f.type == null),
-                    Triple("IMAGE", stringResource(R.string.photos), f.type == "IMAGE"),
-                    Triple("VIDEO", stringResource(R.string.videos), f.type == "VIDEO"),
-                )
-                types.forEachIndexed { index, (value, label, checked) ->
-                    ToggleButton(
-                        checked = checked,
-                        onCheckedChange = { f = f.copy(type = value) },
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            types.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                    ) { Text(label) }
-                }
+            ConnectedButtonGroup(
+                listOf(
+                    stringResource(R.string.all) to (f.type == null),
+                    stringResource(R.string.photos) to (f.type == "IMAGE"),
+                    stringResource(R.string.videos) to (f.type == "VIDEO"),
+                ),
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) { index ->
+                f = f.copy(type = when (index) { 0 -> null; 1 -> "IMAGE"; else -> "VIDEO" })
             }
 
             Section(stringResource(R.string.show))
-            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val toggles = listOf(
-                    Triple(stringResource(R.string.only_favourites), { v: Boolean -> f = f.copy(favorites = v) }, f.favorites),
-                    Triple(stringResource(R.string.include_archived), { v: Boolean -> f = f.copy(includeArchived = v) }, f.includeArchived),
-                    Triple(stringResource(R.string.only_photos_not_in_any_album), { v: Boolean -> f = f.copy(notInAlbum = v) }, f.notInAlbum),
-                    Triple(stringResource(R.string.oldest_first_not_for_smart_search), { v: Boolean -> f = f.copy(oldestFirst = v) }, f.oldestFirst),
-                )
-                toggles.forEachIndexed { index, (label, onToggle, checked) ->
-                    ToggleButton(
-                        checked = checked,
-                        onCheckedChange = onToggle,
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            toggles.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                    ) { Text(label) }
+            ConnectedButtonGroup(
+                listOf(
+                    stringResource(R.string.only_favourites) to f.favorites,
+                    stringResource(R.string.include_archived) to f.includeArchived,
+                    stringResource(R.string.only_photos_not_in_any_album) to f.notInAlbum,
+                    stringResource(R.string.oldest_first_not_for_smart_search) to f.oldestFirst,
+                ),
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) { index ->
+                f = when (index) {
+                    0 -> f.copy(favorites = !f.favorites)
+                    1 -> f.copy(includeArchived = !f.includeArchived)
+                    2 -> f.copy(notInAlbum = !f.notInAlbum)
+                    else -> f.copy(oldestFirst = !f.oldestFirst)
                 }
             }
 

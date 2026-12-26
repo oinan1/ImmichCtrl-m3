@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -310,6 +313,38 @@ fun GroupSwitch(
 
 /** A row showing the current value; tapping opens a sheet to pick another. */
 @Composable
+/** 连成一排、铺满整行的按钮组（多选一/多选多通用）；未选中灰底、选中主色，与背景区分。 */
+@Composable
+fun ConnectedButtonGroup(
+    options: List<Pair<String, Boolean>>,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        options.forEachIndexed { index, (label, checked) ->
+            ToggleButton(
+                checked = checked,
+                onCheckedChange = { onPick(index) },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = ToggleButtonDefaults.toggleButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier.weight(1f),
+            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
 fun <T> GroupChoice(
     title: String,
     options: List<Pair<T, String>>,
@@ -318,11 +353,18 @@ fun <T> GroupChoice(
     fallbackLabel: String = "",
     onPick: (T) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    val current = options.firstOrNull { it.first == selected }?.second ?: fallbackLabel
-    GroupRow(title, current, icon, showChevron = true, onClick = { open = true })
-    if (open) {
-        ChoiceSheet(title, options, selected, onDismiss = { open = false }) { onPick(it); open = false }
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, title, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Spacer(Modifier.height(10.dp))
+        ConnectedButtonGroup(options.map { it.second to (it.first == selected) }) { index ->
+            onPick(options[index].first)
+        }
     }
 }
 
