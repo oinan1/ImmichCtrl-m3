@@ -23,6 +23,8 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Icon
@@ -169,55 +171,66 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
             if (f.make != null) ChipList(models.value.orEmpty(), f.model) { f = f.copy(model = it) }
 
             Section(stringResource(R.string.date_taken))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(f.takenAfter == null && f.takenBefore == null, onClick = { f = f.copy(takenAfter = null, takenBefore = null) }, label = { Text(stringResource(R.string.any_time)) })
-                FilterChip(f.takenAfter != null || f.takenBefore != null, onClick = { dates = true }, label = {
-                    val fmt = DateTimeFormatter.ofPattern("d MMM yyyy")
-                    Text(
-                        if (f.takenAfter != null || f.takenBefore != null) listOfNotNull(f.takenAfter, f.takenBefore).joinToString(" – ") { it.format(fmt) }
-                        else stringResource(R.string.choose_dates),
-                    )
-                })
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                val anyTime = stringResource(R.string.any_time)
+                val fmt = DateTimeFormatter.ofPattern("d MMM yyyy")
+                val datesLabel = if (f.takenAfter != null || f.takenBefore != null) listOfNotNull(f.takenAfter, f.takenBefore).joinToString(" – ") { it.format(fmt) } else stringResource(R.string.choose_dates)
+                val options = listOf(
+                    anyTime to (f.takenAfter == null && f.takenBefore == null),
+                    datesLabel to (f.takenAfter != null || f.takenBefore != null),
+                )
+                options.forEachIndexed { index, (label, checked) ->
+                    ToggleButton(
+                        checked = checked,
+                        onCheckedChange = { if (index == 0) f = f.copy(takenAfter = null, takenBefore = null) else dates = true },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    ) { Text(label) }
+                }
             }
 
             Section(stringResource(R.string.type))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(f.type == null, onClick = { f = f.copy(type = null) }, label = { Text(stringResource(R.string.all)) })
-                FilterChip(f.type == "IMAGE", onClick = { f = f.copy(type = "IMAGE") }, label = { Text(stringResource(R.string.photos)) })
-                FilterChip(f.type == "VIDEO", onClick = { f = f.copy(type = "VIDEO") }, label = { Text(stringResource(R.string.videos)) })
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                val types = listOf(
+                    Triple(null as String?, stringResource(R.string.all), f.type == null),
+                    Triple("IMAGE", stringResource(R.string.photos), f.type == "IMAGE"),
+                    Triple("VIDEO", stringResource(R.string.videos), f.type == "VIDEO"),
+                )
+                types.forEachIndexed { index, (value, label, checked) ->
+                    ToggleButton(
+                        checked = checked,
+                        onCheckedChange = { f = f.copy(type = value) },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            types.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    ) { Text(label) }
+                }
             }
 
             Section(stringResource(R.string.show))
-            // 照官方 FilterChip 样例：选中时前导图标打勾、角形变换
-            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = f.favorites,
-                    onClick = { f = f.copy(favorites = !f.favorites) },
-                    label = { Text(stringResource(R.string.only_favourites)) },
-                    shapes = FilterChipDefaults.shapes(),
-                    leadingIcon = if (f.favorites) CheckIcon else null,
+            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val toggles = listOf(
+                    Triple(stringResource(R.string.only_favourites), { v: Boolean -> f = f.copy(favorites = v) }, f.favorites),
+                    Triple(stringResource(R.string.include_archived), { v: Boolean -> f = f.copy(includeArchived = v) }, f.includeArchived),
+                    Triple(stringResource(R.string.only_photos_not_in_any_album), { v: Boolean -> f = f.copy(notInAlbum = v) }, f.notInAlbum),
+                    Triple(stringResource(R.string.oldest_first_not_for_smart_search), { v: Boolean -> f = f.copy(oldestFirst = v) }, f.oldestFirst),
                 )
-                FilterChip(
-                    selected = f.includeArchived,
-                    onClick = { f = f.copy(includeArchived = !f.includeArchived) },
-                    label = { Text(stringResource(R.string.include_archived)) },
-                    shapes = FilterChipDefaults.shapes(),
-                    leadingIcon = if (f.includeArchived) CheckIcon else null,
-                )
-                FilterChip(
-                    selected = f.notInAlbum,
-                    onClick = { f = f.copy(notInAlbum = !f.notInAlbum) },
-                    label = { Text(stringResource(R.string.only_photos_not_in_any_album)) },
-                    shapes = FilterChipDefaults.shapes(),
-                    leadingIcon = if (f.notInAlbum) CheckIcon else null,
-                )
-                FilterChip(
-                    selected = f.oldestFirst,
-                    onClick = { f = f.copy(oldestFirst = !f.oldestFirst) },
-                    label = { Text(stringResource(R.string.oldest_first_not_for_smart_search)) },
-                    shapes = FilterChipDefaults.shapes(),
-                    leadingIcon = if (f.oldestFirst) CheckIcon else null,
-                )
+                toggles.forEachIndexed { index, (label, onToggle, checked) ->
+                    ToggleButton(
+                        checked = checked,
+                        onCheckedChange = onToggle,
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            toggles.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    ) { Text(label) }
+                }
             }
 
             Spacer(Modifier.height(12.dp))
