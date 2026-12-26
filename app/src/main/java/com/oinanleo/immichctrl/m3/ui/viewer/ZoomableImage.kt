@@ -116,7 +116,7 @@ fun ZoomableImage(
                             anim.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) {
                                 val t = value
                                 scale = androidx.compose.ui.util.lerp(startScale, targetScale, t)
-                                offset = androidx.compose.ui.util.lerp(startOffset, targetOffset, t)
+                                offset = androidx.compose.ui.geometry.lerp(startOffset, targetOffset, t)
                             }
                         }
                     },

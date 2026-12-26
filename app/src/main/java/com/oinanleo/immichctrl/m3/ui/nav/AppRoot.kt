@@ -301,8 +301,8 @@ private val topDestinations: List<TopDest> get() = listOf(
 private fun RailItems(
     entry: androidx.navigation.NavBackStackEntry?,
     railExpanded: Boolean,
-    onSelect: (Any) -> Unit,
     showLibrary: Boolean = true,
+    onSelect: (Any) -> Unit,
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
