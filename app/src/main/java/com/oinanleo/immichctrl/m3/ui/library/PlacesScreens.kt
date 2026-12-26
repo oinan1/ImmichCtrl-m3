@@ -77,6 +77,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.rememberAnchoredDraggableState
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -495,7 +496,7 @@ private fun MapGridPlaceholder() {
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -526,7 +527,7 @@ private fun MapPhotoGrid(assets: List<Asset>, onOpen: (Asset) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
