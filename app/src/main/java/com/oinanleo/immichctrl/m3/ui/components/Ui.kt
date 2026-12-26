@@ -103,12 +103,12 @@ fun ScreenTopBar(
         if (LocalIsTopLevel.current) {
             // 顶级页面（滑轨目的地）：只显示汉堡，不显示返回键；导航栏展开时汉堡在导航栏顶部，此处留空。
             if (openRail != null) {
-                CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
+                CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail, accent = true)
                 Spacer(Modifier.width(14.dp))
             }
         } else if (showBack) {
             // 二级详情页：返回键，正常返回所属顶级页面。
-            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
+            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back, accent = true)
             Spacer(Modifier.width(14.dp))
         }
         Text(
@@ -331,34 +331,29 @@ fun GroupSwitch(
     }
 }
 
-/** 连成一排、铺满整行的按钮组（多选一/多选多通用）；未选中灰底、选中主色，与背景区分。 */
+/** 按钮组（多选一/多选多通用）：FlowRow 自动换行，选项多/文字长时换到下一行，避免按钮过窄文字截断。 */
 @Composable
 fun ConnectedButtonGroup(
     options: List<Pair<String, Boolean>>,
     modifier: Modifier = Modifier,
     onPick: (Int) -> Unit,
 ) {
-    Row(
-        modifier.fillMaxWidth(),
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         options.forEachIndexed { index, (label, checked) ->
             ToggleButton(
                 checked = checked,
                 onCheckedChange = { onPick(index) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
                 colors = ToggleButtonDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     checkedContainerColor = MaterialTheme.colorScheme.primary,
                     checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
-                modifier = Modifier.weight(1f),
-            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(label, maxLines = 1) }
         }
     }
 }

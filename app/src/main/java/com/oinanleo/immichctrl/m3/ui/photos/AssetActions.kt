@@ -430,29 +430,11 @@ fun SelectionBar(
                             icon = { Icon(Icons.Outlined.Share, null) },
                             label = lblShare,
                         )
-                        if (anyRemote) clickableItem(
-                            onClick = { pickAlbum = true },
-                            icon = { Icon(Icons.Outlined.LibraryAdd, null) },
-                            label = lblAddAlbum,
-                        )
                         clickableItem(
                             onClick = ::askDelete,
                             icon = { Icon(Icons.Outlined.Delete, null) },
                             label = lblDelete,
                         )
-                        if (anyRemote) {
-                            val allFav = assets.all { it.isFavorite }
-                            clickableItem(
-                                onClick = { c.setFavorite(assets, !allFav); done() },
-                                icon = { Icon(if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
-                                label = if (allFav) lblUnfav else lblFav,
-                            )
-                            clickableItem(
-                                onClick = { c.download(assets); done() },
-                                icon = { Icon(Icons.Outlined.Download, null) },
-                                label = lblSaveToPhone,
-                            )
-                        }
                     }
                 }
             }
@@ -460,6 +442,12 @@ fun SelectionBar(
             if (context != SelectionContext.TRASH && context != SelectionContext.LOCKED) {
                 DragToOpenMenu(
                     entries = buildList {
+                        if (anyRemote) add(MenuEntry.Item(lblAddAlbum, onClick = { pickAlbum = true }, icon = Icons.Outlined.LibraryAdd))
+                        if (anyRemote) {
+                            val allFav = assets.all { it.isFavorite }
+                            add(MenuEntry.Item(if (allFav) lblUnfav else lblFav, onClick = { c.setFavorite(assets, !allFav); done() }, icon = if (allFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder))
+                        }
+                        if (anyRemote) add(MenuEntry.Item(lblSaveToPhone, onClick = { c.download(assets); done() }, icon = Icons.Outlined.Download))
                         if (anyLocal) add(MenuEntry.Item(lblUpload, onClick = { c.upload(assets); done() }))
                         if (anyRemote) {
                             if (context == SelectionContext.ARCHIVE) {

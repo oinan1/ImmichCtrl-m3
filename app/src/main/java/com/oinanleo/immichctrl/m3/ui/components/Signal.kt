@@ -116,7 +116,7 @@ fun CtrlTopBar(
         // 统一汉堡按钮：所有一级主页面（照片/搜索/相册/收藏…）共用同一个菜单按钮，
         // 位置、尺寸、间距完全一致；由根布局的 LocalOpenRail 决定是否显示。
         if (openRail != null) {
-            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
+            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail, accent = true)
         }
         leading()
         if (title != null) {
@@ -144,14 +144,30 @@ fun CtrlSquareButton(
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
+    accent: Boolean = false,
 ) {
-    // 官方 FilledTonalIconButton 默认配色（去掉自定 tint/container）
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier.size(44.dp),
-        enabled = enabled,
-    ) {
-        if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp))
+    if (accent) {
+        // 导航按钮（汉堡/返回/退出）：用主题色 primary 填充，图标 onPrimary。
+        FilledTonalIconButton(
+            onClick = onClick,
+            modifier = modifier.size(44.dp),
+            enabled = enabled,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp))
+        }
+    } else {
+        // 官方 FilledTonalIconButton 默认配色（去掉自定 tint/container）
+        FilledTonalIconButton(
+            onClick = onClick,
+            modifier = modifier.size(44.dp),
+            enabled = enabled,
+        ) {
+            if (content != null) content() else Icon(icon, contentDescription, Modifier.size(24.dp))
+        }
     }
 }
 
