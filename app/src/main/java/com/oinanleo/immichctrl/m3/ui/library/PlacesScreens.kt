@@ -353,17 +353,10 @@ private fun MapLibreView(
             onMapReady(m)
             m.uiSettings.isRotateGesturesEnabled = false
             m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                val features = markers.map { mk ->
-                    Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)).apply { addStringProperty("id", mk.id) }
-                }
                 style.removeLayer("heat")
                 style.removeSource("photos")
-                style.addSource(
-                    GeoJsonSource(
-                        "photos",
-                        FeatureCollection.fromFeatures(features),
-                    ),
-                )
+                val source = GeoJsonSource("photos", FeatureCollection.fromFeatures(emptyList()))
+                style.addSource(source)
                 // 热力图：紫 → 蓝 → 绿 → 黄 → 红粉，密度越高越靠红。半径随缩放变化：
                 // 缩小时半径大 → 合并成大块；放大时半径小 → 散开成小点。
                 style.addLayer(
@@ -384,17 +377,33 @@ private fun MapLibreView(
                                 Expression.interpolate(
                                     Expression.exponential(1f),
                                     Expression.zoom(),
-                                    Expression.stop(0f, 32f),
-                                    Expression.stop(6f, 24f),
-                                    Expression.stop(12f, 12f),
-                                    Expression.stop(18f, 5f),
+                                    Expression.stop(0f, 10f),
+                                    Expression.stop(6f, 8f),
+                                    Expression.stop(12f, 5f),
+                                    Expression.stop(18f, 3f),
                                 ),
                             ),
                             PropertyFactory.heatmapWeight(1f),
-                            PropertyFactory.heatmapIntensity(1f),
-                            PropertyFactory.heatmapOpacity(0.9f),
+                            PropertyFactory.heatmapIntensity(0.4f),
+                            PropertyFactory.heatmapOpacity(0.85f),
                         ),
                 )
+                // 只渲染可视范围内的点，点太多时均匀抽稀，避免上万点热力图卡顿。
+                fun updateVisible() {
+                    val bounds = m.projection.visibleRegion.latLngBounds
+                    var visibleMarkers = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
+                    if (visibleMarkers.size > 3000) {
+                        val step = visibleMarkers.size / 3000
+                        visibleMarkers = visibleMarkers.filterIndexed { i, _ -> i % step == 0 }
+                    }
+                    source.setGeoJson(
+                        FeatureCollection.fromFeatures(
+                            visibleMarkers.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
+                        ),
+                    )
+                    visible(visibleMarkers.map { it.id })
+                }
+                m.addOnCameraIdleListener { updateVisible() }
                 runCatching {
                     if (markers.size == 1) {
                         m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(markers[0].lat, markers[0].lon), 12.0))
@@ -403,11 +412,7 @@ private fun MapLibreView(
                         m.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
                     }
                 }
-            }
-            // How many photos are in the visible part of the map.
-            m.addOnCameraIdleListener {
-                val bounds = m.projection.visibleRegion.latLngBounds
-                visible(markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }.map { it.id })
+                updateVisible()
             }
         }
     }
