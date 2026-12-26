@@ -431,7 +431,6 @@ private fun PermanentRailLayout(
                         stringResource(R.string.menu),
                         onClick = { railVisible = false },
                         modifier = Modifier.padding(start = 24.dp, top = 4.dp),
-                        accent = true,
                     )
                 },
             ) {
@@ -505,11 +504,11 @@ private fun MainScaffold() {
         }
     }
 
-    // 轨道导航项 = 顶级目的地：切换即替换当前顶级页面，不向返回栈累积（launchSingleTop 防重复实例、
-    // popUpTo 防累积、saveState/restoreState 保留各页面滚动位置与状态）。
+    // 轨道导航项 = 顶级目的地（平级，无默认主页）：切换即清空返回栈再进入，一级页面间不累积历史记录，
+    // 因此在任意一级页面执行系统返回都是「栈底返回」→ 原生 finish 回桌面；saveState/restoreState 保留各页面状态。
     fun selectRail(route: Any) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            popUpTo(0) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }

@@ -103,12 +103,12 @@ fun ScreenTopBar(
         if (LocalIsTopLevel.current) {
             // 顶级页面（滑轨目的地）：只显示汉堡，不显示返回键；导航栏展开时汉堡在导航栏顶部，此处留空。
             if (openRail != null) {
-                CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail, accent = true)
+                CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
                 Spacer(Modifier.width(14.dp))
             }
         } else if (showBack) {
             // 二级详情页：返回键，正常返回所属顶级页面。
-            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back, accent = true)
+            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
             Spacer(Modifier.width(14.dp))
         }
         Text(
