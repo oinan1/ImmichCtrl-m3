@@ -497,9 +497,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     shareFlow.Dialog()
 }
 
-    shareFlow.Dialog()
-}
-
 /** 回忆顶部：分段进度条 + 返回 + 标题 + 日期。 */
 @Composable
 private fun MemoryTopBar(memory: MemoryDto, asset: Asset?, segmentCount: Int, currentIndex: Int, progress: Float, onBack: () -> Unit) {
