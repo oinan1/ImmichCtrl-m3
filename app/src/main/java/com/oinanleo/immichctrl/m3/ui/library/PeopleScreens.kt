@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
@@ -86,6 +85,7 @@ import com.oinanleo.immichctrl.m3.data.api.person
 import com.oinanleo.immichctrl.m3.data.api.personStats
 import com.oinanleo.immichctrl.m3.data.api.updatePerson
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.ActionItem
 import com.oinanleo.immichctrl.m3.ui.components.DragToOpenMenu
 import com.oinanleo.immichctrl.m3.ui.components.MenuEntry
@@ -206,10 +206,15 @@ fun PeopleScreen() {
                     ) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    // A selection belongs to the list it was made in.
-                                    FilterChip(!showHidden, onClick = { showHidden = false; picked.clear() }, label = { Text(stringResource(R.string.shown)) })
-                                    FilterChip(showHidden, onClick = { showHidden = true; picked.clear() }, label = { Text(stringResource(R.string.hidden, s.value.hidden)) })
+                                // A selection belongs to the list it was made in.
+                                ConnectedButtonGroup(
+                                    listOf(
+                                        stringResource(R.string.shown) to !showHidden,
+                                        stringResource(R.string.hidden, s.value.hidden) to showHidden,
+                                    )
+                                ) { index ->
+                                    showHidden = index == 1
+                                    picked.clear()
                                 }
                                 if (selecting) {
                                     Text(

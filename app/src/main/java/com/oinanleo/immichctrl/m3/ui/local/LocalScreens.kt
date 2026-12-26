@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import com.oinanleo.immichctrl.m3.data.backup.LocalMedia
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
 import com.oinanleo.immichctrl.m3.ui.components.ConfirmDialog
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.Group
 import com.oinanleo.immichctrl.m3.ui.components.GroupSwitch
 import com.oinanleo.immichctrl.m3.ui.components.Load
@@ -221,10 +221,13 @@ fun FreeUpSpaceScreen() {
                 modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp),
             )
             Group(stringResource(R.string.only_items_taken)) {
-                FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(30 to Strings.str(R.string.over_a_month_ago), 90 to Strings.str(R.string.over_3_months_ago), 365 to Strings.str(R.string.over_a_year_ago), null to Strings.str(R.string.any_time)).forEach { (d, label) ->
-                        FilterChip(olderThan == d, onClick = { olderThan = d; plan = null }, label = { Text(label) })
-                    }
+                val olderOptions = listOf(30 to Strings.str(R.string.over_a_month_ago), 90 to Strings.str(R.string.over_3_months_ago), 365 to Strings.str(R.string.over_a_year_ago), null to Strings.str(R.string.any_time))
+                ConnectedButtonGroup(
+                    olderOptions.map { it.second to (olderThan == it.first) },
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { index ->
+                    olderThan = olderOptions[index].first
+                    plan = null
                 }
             }
             Group(stringResource(R.string.keep_on_this_phone)) {

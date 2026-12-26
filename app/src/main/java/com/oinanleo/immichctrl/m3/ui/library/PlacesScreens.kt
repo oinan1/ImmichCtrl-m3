@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,6 +66,7 @@ import com.oinanleo.immichctrl.m3.data.api.mapMarkersBetween
 import com.oinanleo.immichctrl.m3.data.api.metadataSearch
 import com.oinanleo.immichctrl.m3.data.timeline.ListSource
 import com.oinanleo.immichctrl.m3.data.timeline.Sources
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import com.oinanleo.immichctrl.m3.ui.components.ErrorView
 import com.oinanleo.immichctrl.m3.ui.components.Load
@@ -218,14 +218,24 @@ fun MapScreen() {
 
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(stringResource(R.string.map))
-        Row(
-            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Gutter, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            Modifier.padding(horizontal = Gutter, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(stringResource(R.string.favourites)) })
-            FilterChip(archived, onClick = { archived = !archived }, label = { Text(stringResource(R.string.include_archived)) })
-            listOf<Pair<Int?, String>>(null to Strings.str(R.string.any_time), 1 to Strings.str(R.string.past_year), 5 to Strings.str(R.string.past_5_years)).forEach { (y, label) ->
-                FilterChip(years == y, onClick = { years = y }, label = { Text(label) })
+            ConnectedButtonGroup(
+                listOf(
+                    stringResource(R.string.favourites) to favoritesOnly,
+                    stringResource(R.string.include_archived) to archived,
+                )
+            ) { index ->
+                when (index) {
+                    0 -> favoritesOnly = !favoritesOnly
+                    1 -> archived = !archived
+                }
+            }
+            val yearOptions = listOf<Pair<Int?, String>>(null to Strings.str(R.string.any_time), 1 to Strings.str(R.string.past_year), 5 to Strings.str(R.string.past_5_years))
+            ConnectedButtonGroup(yearOptions.map { it.second to (years == it.first) }) { index ->
+                years = yearOptions[index].first
             }
         }
         markers.value?.let { all ->

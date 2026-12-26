@@ -3,6 +3,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
 
+import com.oinanleo.immichctrl.m3.ui.components.ConnectedButtonGroup
 import com.oinanleo.immichctrl.m3.ui.components.CtrlAlertDialog
 import com.oinanleo.immichctrl.m3.ui.components.CtrlSwitch
 import com.oinanleo.immichctrl.m3.ui.components.ctrlFieldColors
@@ -24,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -190,13 +190,17 @@ fun SharedLinkDialog(
                 Text(stringResource(R.string.shared_link_is_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(o.description, { o = o.copy(description = it) }, label = { Text(stringResource(R.string.description_optional)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = CtrlShapes.Field, colors = ctrlFieldColors())
                 Text(stringResource(R.string.stops_working), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    if (currentExpiry != null) {
-                        val keepLabel = shortDate(currentExpiry)?.let { stringResource(R.string.link_keep_expiry, it) } ?: stringResource(R.string.link_keep_expiry_plain)
-                        FilterChip(o.keepExpiry, onClick = { o = o.copy(keepExpiry = true) }, label = { Text(keepLabel) })
-                    }
-                    listOf(null to Strings.str(R.string.never), 1 to Strings.str(R.string.n_1_day), 7 to Strings.str(R.string.n_7_days), 30 to Strings.str(R.string.n_30_days), 90 to Strings.str(R.string.n_90_days), 365 to Strings.str(R.string.n_1_year)).forEach { (d, label) ->
-                        FilterChip(!o.keepExpiry && o.expiresInDays == d, onClick = { o = o.copy(expiresInDays = d, keepExpiry = false) }, label = { Text(label) })
+                val dayOptions = listOf(null to Strings.str(R.string.never), 1 to Strings.str(R.string.n_1_day), 7 to Strings.str(R.string.n_7_days), 30 to Strings.str(R.string.n_30_days), 90 to Strings.str(R.string.n_90_days), 365 to Strings.str(R.string.n_1_year))
+                val keepChoice = if (currentExpiry != null) {
+                    val keepLabel = shortDate(currentExpiry)?.let { stringResource(R.string.link_keep_expiry, it) } ?: stringResource(R.string.link_keep_expiry_plain)
+                    listOf(keepLabel to o.keepExpiry)
+                } else emptyList()
+                val expiryChoices = keepChoice + dayOptions.map { (d, label) -> label to (!o.keepExpiry && o.expiresInDays == d) }
+                ConnectedButtonGroup(expiryChoices, Modifier.fillMaxWidth()) { index ->
+                    if (currentExpiry != null && index == 0) {
+                        o = o.copy(keepExpiry = true)
+                    } else {
+                        o = o.copy(expiresInDays = dayOptions[index - keepChoice.size].first, keepExpiry = false)
                     }
                 }
                 OutlinedTextField(
