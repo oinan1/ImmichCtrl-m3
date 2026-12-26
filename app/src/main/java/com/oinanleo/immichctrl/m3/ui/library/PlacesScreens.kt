@@ -453,7 +453,10 @@ private fun MapBottomPanel(
         modifier
             .fillMaxWidth()
             .height(screenH)
-            .offset { IntOffset(0, state.requireOffset().roundToInt()) }
+            .offset {
+                val o = state.offset
+                IntOffset(0, (if (o.isNaN()) collapsedOffset else o).roundToInt())
+            }
             .anchoredDraggable(state, Orientation.Vertical)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow),
