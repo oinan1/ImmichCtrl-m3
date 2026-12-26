@@ -276,16 +276,17 @@ private val topDestinations: List<TopDest> get() = listOf(
 @Composable
 private fun AppRail(
     state: WideNavigationRailState,
-    dest: androidx.navigation.NavDestination?,
+    entry: androidx.navigation.NavBackStackEntry?,
     onNavigate: (Any) -> Unit,
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
     val railExpanded = state.targetValue == WideNavigationRailValue.Expanded
+    val dest = entry?.destination
     fun isCurrent(route: Any): Boolean {
         val d = dest ?: return false
         return if (route is CollectionRoute) {
-            d.hasRoute(CollectionRoute::class) && d.toRoute<CollectionRoute>().kind == route.kind
+            d.hasRoute(CollectionRoute::class) && entry.toRoute<CollectionRoute>().kind == route.kind
         } else {
             d.hierarchy.any { it.hasRoute(route::class) }
         }
@@ -455,7 +456,7 @@ private fun MainScaffold() {
             if (sideNav) {
                 CompositionLocalProvider(LocalToggleRail provides toggleRail) {
                     Row(Modifier.fillMaxSize()) {
-                        AppRail(railState, dest) { route ->
+                        AppRail(railState, backStack) { route ->
                             val idx = mainTabs.indexOfFirst { it.route == route }
                             if (idx >= 0) selectTab(idx) else navigator.navigate(route)
                         }
