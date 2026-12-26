@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -39,7 +40,7 @@ import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledIconButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.foundation.layout.offset
@@ -587,7 +588,7 @@ private fun MemoryBottomBar(
             FilledIconButton(
                 onClick = onTogglePause,
                 shape = if (paused) RoundedCornerShape(14.dp) else CircleShape,
-                colors = FilledIconButtonDefaults.filledIconButtonColors(
+                colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (paused) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                     contentColor = if (paused) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary,
                 ),
