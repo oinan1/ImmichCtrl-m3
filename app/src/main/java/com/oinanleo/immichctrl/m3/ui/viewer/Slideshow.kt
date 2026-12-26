@@ -99,9 +99,10 @@ import com.oinanleo.immichctrl.m3.ui.photos.SharedLinkDialog
 import com.oinanleo.immichctrl.m3.ui.photos.download
 import com.oinanleo.immichctrl.m3.ui.photos.setFavorite
 import com.oinanleo.immichctrl.m3.ui.photos.shareLink
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -257,8 +258,9 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var m by remember { mutableIntStateOf(start) }
     var i by remember { mutableIntStateOf(0) }
-    val dragX = remember { Animatable(0f) }
-    val dragY = remember { Animatable(0f) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
     var paused by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var muted by remember { mutableStateOf(false) }
@@ -272,7 +274,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     KeepScreenOn()
 
     val memory = memories.getOrNull(m) ?: return
-    // 每个回忆的媒体都预转成 Asset，供当前页与纵向拖动时的相邻页共用。
     val assetsByMemory = remember(memories) { memories.associate { mem -> mem.id to mem.assets.map { it.toAsset() } } }
     val assets = assetsByMemory[memory.id] ?: emptyList()
     val asset = assets.getOrNull(i)
@@ -291,7 +292,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     }
     fun stepMedia(target: Int) { if (target in assets.indices) { i = target; progress = 0f } }
 
-    // 照片自动播放：5 秒一张；拖动/暂停时停止推进。
     LaunchedEffect(m, i, paused, dragging) {
         progress = 0f
         val a = assets.getOrNull(i) ?: return@LaunchedEffect
@@ -304,7 +304,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         autoAdvance()
     }
 
-    // 视频：按真实播放进度更新顶部进度条。
     LaunchedEffect(videoPlayer, i, m, paused, dragging) {
         val p = videoPlayer ?: return@LaunchedEffect
         val a = assets.getOrNull(i)
@@ -316,7 +315,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         }
     }
 
-    // 提前加载下一张，切图时少一次白闪
     LaunchedEffect(m, i) {
         val nextA = assets.getOrNull(i + 1)
         if (nextA != null && nextA.isImage && !nextA.isLocalOnly) {
@@ -338,46 +336,51 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
         val minFling = 800f
 
         fun settleX(velocityX: Float) {
-            val d = dragX.value
+            val d = dragX
             val threshold = widthPx * 0.25f
             val goNext = d < -threshold || velocityX < -minFling
             val goPrev = d > threshold || velocityX > minFling
-            scope.launch {
-                if (goNext && i + 1 < assets.size) {
-                    dragX.animateTo(-widthPx, tween(250))
-                    i++; progress = 0f
-                    dragX.snapTo(0f)
-                } else if (goPrev && i > 0) {
-                    dragX.animateTo(widthPx, tween(250))
-                    i--; progress = 0f
-                    dragX.snapTo(0f)
-                } else {
-                    dragX.animateTo(0f, spring())
+            settleJob?.cancel()
+            settleJob = scope.launch {
+                when {
+                    goNext && i + 1 < assets.size -> {
+                        animate(d, -widthPx, animationSpec = tween(250)) { value, _ -> dragX = value }
+                        i++; progress = 0f
+                        dragX = 0f
+                    }
+                    goPrev && i > 0 -> {
+                        animate(d, widthPx, animationSpec = tween(250)) { value, _ -> dragX = value }
+                        i--; progress = 0f
+                        dragX = 0f
+                    }
+                    else -> animate(d, 0f, animationSpec = spring()) { value, _ -> dragX = value }
                 }
             }
         }
         fun settleY(velocityY: Float) {
-            val d = dragY.value
+            val d = dragY
             val threshold = heightPx * 0.25f
             val goNext = d < -threshold || velocityY < -minFling
             val goPrev = d > threshold || velocityY > minFling
-            scope.launch {
-                if (goNext && m + 1 < memories.size) {
-                    dragY.animateTo(-heightPx, tween(250))
-                    m++; i = 0; progress = 0f
-                    dragY.snapTo(0f)
-                } else if (goPrev && m > 0) {
-                    dragY.animateTo(heightPx, tween(250))
-                    m--; i = 0; progress = 0f
-                    dragY.snapTo(0f)
-                } else {
-                    dragY.animateTo(0f, spring())
+            settleJob?.cancel()
+            settleJob = scope.launch {
+                when {
+                    goNext && m + 1 < memories.size -> {
+                        animate(d, -heightPx, animationSpec = tween(250)) { value, _ -> dragY = value }
+                        m++; i = 0; progress = 0f
+                        dragY = 0f
+                    }
+                    goPrev && m > 0 -> {
+                        animate(d, heightPx, animationSpec = tween(250)) { value, _ -> dragY = value }
+                        m--; i = 0; progress = 0f
+                        dragY = 0f
+                    }
+                    else -> animate(d, 0f, animationSpec = spring()) { value, _ -> dragY = value }
                 }
             }
         }
 
-        // 纵向拖动时，提前渲染相邻回忆（第一张 + 标题 + 初始进度），不等到松手。
-        val dy = dragY.value
+        val dy = dragY
         val adjacent = when {
             dy < 0f && m + 1 < memories.size -> memories[m + 1]
             dy > 0f && m > 0 -> memories[m - 1]
@@ -395,7 +398,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     var total = Offset.Zero
                     val velocityTracker = VelocityTracker()
 
-                    val longPressJob = launch {
+                    val longPressJob = scope.launch {
                         delay(viewConfig.longPressTimeoutMillis.toLong())
                         if (!moved) { longPressFired = true; paused = true }
                     }
@@ -412,18 +415,19 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                             orientation = if (abs(total.x) > abs(total.y)) Orientation.Horizontal else Orientation.Vertical
                             longPressJob.cancel()
                             dragging = true
+                            settleJob?.cancel()
                         }
                         if (moved) {
                             if (orientation == Orientation.Horizontal) {
                                 val atStart = i == 0
                                 val atEnd = i == assets.size - 1
-                                val d = if ((delta.x > 0 && atStart) || (delta.x < 0 && atEnd)) delta.x * 0.35f else delta.x
-                                dragX.snapTo(dragX.value + d)
+                                val damp = if ((delta.x > 0 && atStart) || (delta.x < 0 && atEnd)) delta.x * 0.35f else delta.x
+                                dragX += damp
                             } else {
                                 val atStart = m == 0
                                 val atEnd = m == memories.size - 1
-                                val d = if ((delta.y > 0 && atStart) || (delta.y < 0 && atEnd)) delta.y * 0.35f else delta.y
-                                dragY.snapTo(dragY.value + d)
+                                val damp = if ((delta.y > 0 && atStart) || (delta.y < 0 && atEnd)) delta.y * 0.35f else delta.y
+                                dragY += damp
                             }
                         }
                         change.consume()
@@ -437,20 +441,17 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     } else if (longPressFired) {
                         paused = false
                     } else {
-                        // 点击：右 1/3 下一张、左 2/3 上一张（仅媒体级别）
                         if (down.position.x > size.width / 3f) stepMedia(i + 1) else stepMedia(i - 1)
                     }
                 }
             }
         ) {
-            // 当前回忆页面：整体纵向位移（含顶部与底部组件）
-            Box(Modifier.fillMaxSize().graphicsLayer { translationY = dragY.value }) {
-                // 媒体层：横向位移
+            Box(Modifier.fillMaxSize().graphicsLayer { translationY = dragY }) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = dragX.value }) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = dragX }) {
                         if (asset != null) Slide(asset, !paused && !dragging, muted, onVideoEnd = { if (!dragging) autoAdvance() }, onPlayer = { pl, active -> videoPlayer = if (active) pl else null })
                     }
-                    val dx = dragX.value
+                    val dx = dragX
                     if (dx < 0f && i + 1 < assets.size) {
                         Box(Modifier.fillMaxSize().graphicsLayer { translationX = dx + widthPx }) {
                             Slide(assets[i + 1], false, muted, onVideoEnd = {}, onPlayer = null)
@@ -475,7 +476,6 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     )
                 }
             }
-            // 相邻回忆页面（纵向拖动时进入）
             adjacent?.let { mem ->
                 Box(Modifier.fillMaxSize().graphicsLayer { translationY = dy + if (dy < 0f) heightPx else -heightPx }) {
                     val first = adjacentAssets?.firstOrNull()
@@ -494,6 +494,9 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
             c.shareLink(listOf(asset), o)
         }
     }
+    shareFlow.Dialog()
+}
+
     shareFlow.Dialog()
 }
 
