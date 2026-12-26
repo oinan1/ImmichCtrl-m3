@@ -44,9 +44,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.ModalWideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.WideNavigationRailState
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.foundation.rememberScrollState
@@ -109,7 +108,7 @@ import com.oinanleo.immichctrl.m3.ui.auth.SignInScreen
 import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
-import com.oinanleo.immichctrl.m3.ui.components.LocalToggleRail
+import com.oinanleo.immichctrl.m3.ui.components.LocalOpenRail
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
 import com.oinanleo.immichctrl.m3.ui.library.CollectionScreen
@@ -272,7 +271,7 @@ private val topDestinations: List<TopDest> get() = listOf(
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
 
-/** 侧边栏轨道：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组入口。 */
+/** 侧边栏轨道（Dismissible Modal Wide Navigation Rail）：上半区主导航 +「资料库」分组，从左滑入覆盖在页面之上。 */
 @Composable
 private fun AppRail(
     state: WideNavigationRailState,
@@ -281,7 +280,7 @@ private fun AppRail(
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
-    val railExpanded = state.targetValue == WideNavigationRailValue.Expanded
+    val scope = rememberCoroutineScope()
     val dest = entry?.destination
     fun isCurrent(route: Any): Boolean {
         val d = dest ?: return false
@@ -291,48 +290,51 @@ private fun AppRail(
             d.hierarchy.any { it.hasRoute(route::class) }
         }
     }
-    WideNavigationRail(
+    // 点击导航项：切换顶级页面后收起轨道（模态轨道始终以「展开」形态显示，图标在左、文字在右）。
+    fun navigate(route: Any) {
+        onNavigate(route)
+        scope.launch { state.collapse() }
+    }
+    ModalWideNavigationRail(
         state = state,
-        modifier = Modifier.fillMaxHeight(),
+        hideOnCollapse = true,
     ) {
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
             topDestinations.take(3).forEach { top ->
                 WideNavigationRailItem(
-                    railExpanded = railExpanded,
+                    railExpanded = true,
                     selected = isCurrent(top.route),
-                    onClick = { onNavigate(top.route) },
+                    onClick = { navigate(top.route) },
                     icon = { Icon(top.item.icon, contentDescription = top.item.label) },
                     label = { Text(top.item.label) },
                 )
             }
             WideNavigationRailItem(
-                railExpanded = railExpanded,
+                railExpanded = true,
                 selected = isCurrent(SettingsRoute),
-                onClick = { onNavigate(SettingsRoute) },
+                onClick = { navigate(SettingsRoute) },
                 icon = { Icon(Icons.Outlined.Settings, null) },
                 label = { Text(Strings.str(R.string.settings)) },
             )
             WideNavigationRailItem(
-                railExpanded = railExpanded,
+                railExpanded = true,
                 selected = isCurrent(YouRoute),
-                onClick = { onNavigate(YouRoute) },
+                onClick = { navigate(YouRoute) },
                 icon = { Icon(Icons.Outlined.AccountCircle, null) },
                 label = { Text(Strings.str(R.string.you)) },
             )
-            if (railExpanded) {
-                Text(
-                    Strings.str(R.string.library),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
-                )
-            }
+            Text(
+                Strings.str(R.string.library),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+            )
             libraryDestinations().forEach { lib ->
                 if (lib.conditional && !features.trash) return@forEach
                 WideNavigationRailItem(
-                    railExpanded = railExpanded,
+                    railExpanded = true,
                     selected = isCurrent(lib.route),
-                    onClick = { onNavigate(lib.route) },
+                    onClick = { navigate(lib.route) },
                     icon = { Icon(lib.icon, null) },
                     label = { Text(lib.label) },
                 )
@@ -399,13 +401,23 @@ private fun MainScaffold() {
         }
     }
 
+    // 轨道导航项 = 顶级目的地：切换即替换当前顶级页面，不向返回栈累积（launchSingleTop 防重复实例、
+    // popUpTo 防累积、saveState/restoreState 保留各页面滚动位置与状态）。
+    fun selectRail(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
             val railState = rememberWideNavigationRailState()
             val railScope = rememberCoroutineScope()
-            val toggleRail: () -> Unit = { railScope.launch { railState.toggle() } }
+            val openRail: () -> Unit = { railScope.launch { railState.expand() } }
             val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
             val body: @Composable () -> Unit = {
             if (maxWidth >= 600.dp && !readOnly) {
@@ -454,13 +466,11 @@ private fun MainScaffold() {
             }
             }
             if (sideNav) {
-                CompositionLocalProvider(LocalToggleRail provides toggleRail) {
-                    Row(Modifier.fillMaxSize()) {
-                        AppRail(railState, backStack) { route ->
-                            val idx = mainTabs.indexOfFirst { it.route == route }
-                            if (idx >= 0) selectTab(idx) else navigator.navigate(route)
-                        }
-                        Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
+                CompositionLocalProvider(LocalOpenRail provides openRail) {
+                    Box(Modifier.fillMaxSize()) {
+                        // 主页面始终占满屏幕；模态轨道从左侧滑入覆盖其上，不挤压内容。
+                        Box(Modifier.fillMaxSize()) { appNav() }
+                        AppRail(railState, backStack, ::selectRail)
                     }
                 }
             } else {

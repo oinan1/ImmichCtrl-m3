@@ -99,9 +99,9 @@ fun ScreenTopBar(
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val toggleRail = LocalToggleRail.current
-        if (toggleRail != null) {
-            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = toggleRail)
+        val openRail = LocalOpenRail.current
+        if (openRail != null) {
+            CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
             Spacer(Modifier.width(14.dp))
         } else if (showBack) {
             CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), onClick = nav::back)
@@ -118,8 +118,8 @@ fun ScreenTopBar(
     }
 }
 
-/** 切换侧边栏轨道（展开/折叠）的回调；非 null 表示当前用侧边栏导航（标题栏左侧显示汉堡按钮）。 */
-val LocalToggleRail = compositionLocalOf<(() -> Unit)?> { null }
+/** 打开侧边栏轨道的回调；非 null 表示当前用侧边栏导航（标题栏左侧显示菜单按钮）。 */
+val LocalOpenRail = compositionLocalOf<(() -> Unit)?> { null }
 
 /** A main tab's header: the IMMICH/CTRL wordmark with your profile picture, then the tab's big title. */
 @Composable
@@ -130,21 +130,21 @@ fun TabTitle(
     showProfile: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val toggleRail = LocalToggleRail.current
+    val openRail = LocalOpenRail.current
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = if (padded) Gutter else 0.dp, end = if (padded) Gutter else 0.dp, top = 12.dp, bottom = 8.dp)) {
         CtrlTopBar(
             title = title,
             titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
             titleColor = MaterialTheme.colorScheme.onSurface,
             leading = {
-                if (toggleRail != null) {
-                    CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = toggleRail)
+                if (openRail != null) {
+                    CtrlSquareButton(Icons.Outlined.Menu, stringResource(R.string.menu), onClick = openRail)
                     Spacer(Modifier.width(12.dp))
                 }
             },
             trailing = {
                 trailing()
-                if (toggleRail == null && showProfile) ProfileButton()
+                if (openRail == null && showProfile) ProfileButton()
             },
         )
     }
