@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -196,12 +197,16 @@ fun PhotosScreen() {
                     val carouselState = rememberCarouselState { list.size }
                     HorizontalMultiBrowseCarousel(
                         state = carouselState,
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
-                        preferredItemWidth = 112.dp,
-                        itemSpacing = 10.dp,
-                        contentPadding = PaddingValues(horizontal = Gutter),
+                        modifier = Modifier.fillMaxWidth().height(205.dp),
+                        preferredItemWidth = 186.dp,
+                        itemSpacing = 8.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp),
                     ) { index ->
-                        MemoryCard(list[index]) { nav.navigate(MemoryRoute(list[index].id)) }
+                        MemoryCard(
+                            list[index],
+                            modifier = Modifier.maskClip(MaterialTheme.shapes.extraLarge),
+                            itemDrawInfo = carouselItemDrawInfo,
+                        ) { nav.navigate(MemoryRoute(list[index].id)) }
                     }
                 }
             }
@@ -336,14 +341,14 @@ private fun ReadOnlyDialog(on: Boolean, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
+private fun MemoryCard(
+    m: MemoryDto,
+    modifier: Modifier = Modifier,
+    itemDrawInfo: CarouselItemDrawInfo? = null,
+    onClick: () -> Unit,
+) {
     val cover = m.assets.first()
-    Box(
-        Modifier
-            .fillMaxSize()
-            .clip(CtrlShapes.Card)
-            .clickable(onClick = onClick),
-    ) {
+    Box(modifier.fillMaxSize().clickable(onClick = onClick)) {
         AssetThumb(cover.id, cover.thumbhash, Modifier.fillMaxSize(), size = "preview")
         Box(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)))),
@@ -352,9 +357,20 @@ private fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
             if (m.type == "on_this_day") yearsAgo(m.data.year) else m.data.personName ?: stringResource(R.string.memory),
             style = MaterialTheme.typography.titleSmall,
             color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Visible,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .graphicsLayer {
+                    val info = itemDrawInfo
+                    if (info != null) {
+                        // 文字钉在 mask 左边界；窄卡时按宽度渐隐，避免显示残缺文字
+                        translationX = info.maskRect.left
+                        val range = info.maxSize - info.minSize
+                        alpha = if (range > 0f) ((info.size - info.minSize) / range).coerceIn(0f, 1f) else 1f
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }
 }
