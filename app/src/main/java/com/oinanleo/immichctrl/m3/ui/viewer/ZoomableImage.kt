@@ -1,6 +1,8 @@
 package com.oinanleo.immichctrl.m3.ui.viewer
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -94,7 +96,30 @@ fun ZoomableImage(
             .pointerInput(asset.id) {
                 detectTapGestures(
                     onTap = { onTap() },
-                    onDoubleTap = { p -> if (scale > 1.01f) { scale = 1f; offset = Offset.Zero } else zoomTo(2.5f, p) },
+                    onDoubleTap = { p ->
+                        scope.launch {
+                            val startScale = scale
+                            val startOffset = offset
+                            val targetScale: Float
+                            val targetOffset: Offset
+                            if (scale > 1.01f) {
+                                targetScale = 1f
+                                targetOffset = Offset.Zero
+                            } else {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val t = 2.5f
+                                val newOffset = clamp((p - center) - (p - center - offset) * (t / scale), t)
+                                targetScale = t
+                                targetOffset = newOffset
+                            }
+                            val anim = Animatable(0f)
+                            anim.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) {
+                                val t = value
+                                scale = androidx.compose.ui.util.lerp(startScale, targetScale, t)
+                                offset = androidx.compose.ui.util.lerp(startOffset, targetOffset, t)
+                            }
+                        }
+                    },
                 )
             }
             .pointerInput(asset.id) {

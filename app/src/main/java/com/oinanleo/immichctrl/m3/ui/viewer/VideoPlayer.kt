@@ -11,6 +11,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.Icons
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -78,10 +80,12 @@ fun VideoPlayer(
             }
     }
     val ended by rememberUpdatedState(onEnded)
+    var buffering by remember { mutableStateOf(false) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) ended?.invoke()
+                buffering = state == Player.STATE_BUFFERING
             }
         }
         player.addListener(listener)
@@ -105,25 +109,30 @@ fun VideoPlayer(
         }
     }
 
-    AndroidView(
-        factory = { ctx ->
+    Box(modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { ctx ->
             PlayerView(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 this.player = player
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 if (onTap != null) setOnClickListener { onTap() }
             }
         },
-        update = { view ->
-            view.player = player
-            val builtIn = showControls && onPlayer == null
-            view.useController = builtIn
-            if (builtIn) view.showController() else view.hideController()
-        },
-        modifier = modifier.fillMaxSize(),
-    )
+            update = { view ->
+                view.player = player
+                val builtIn = showControls && onPlayer == null
+                view.useController = builtIn
+                if (builtIn) view.showController() else view.hideController()
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (buffering) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        }
+    }
 }
 
 /**

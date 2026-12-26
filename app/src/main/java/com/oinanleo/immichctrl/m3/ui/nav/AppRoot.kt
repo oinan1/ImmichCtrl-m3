@@ -77,6 +77,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.automirrored.outlined.MenuOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -301,6 +302,7 @@ private fun RailItems(
     entry: androidx.navigation.NavBackStackEntry?,
     railExpanded: Boolean,
     onSelect: (Any) -> Unit,
+    showLibrary: Boolean = true,
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
@@ -365,23 +367,25 @@ private fun RailItems(
             icon = { Icon(Icons.Outlined.AccountCircle, null) },
             label = { Text(Strings.str(R.string.you)) },
         )
-        if (railExpanded) {
-            Text(
-                Strings.str(R.string.library),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
-            )
-        }
-        libraryDestinations().forEach { lib ->
-            if (lib.conditional && !features.trash) return@forEach
-            WideNavigationRailItem(
-                railExpanded = railExpanded,
-                selected = isCurrent(lib.route),
-                onClick = { onSelect(lib.route) },
-                icon = { Icon(lib.icon, null) },
-                label = { Text(lib.label) },
-            )
+        if (showLibrary) {
+            if (railExpanded) {
+                Text(
+                    Strings.str(R.string.library),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                )
+            }
+            libraryDestinations().forEach { lib ->
+                if (lib.conditional && !features.trash) return@forEach
+                WideNavigationRailItem(
+                    railExpanded = railExpanded,
+                    selected = isCurrent(lib.route),
+                    onClick = { onSelect(lib.route) },
+                    icon = { Icon(lib.icon, null) },
+                    label = { Text(lib.label) },
+                )
+            }
         }
     }
 }
@@ -405,42 +409,33 @@ private fun ModalRail(
     }
 }
 
-/** 平板：常驻可折叠宽导航轨道（WideNavigationRail），展开图标+文字、收起仅图标，不遮罩、不挤压。 */
+/** 平板：常驻可折叠宽导航轨道（WideNavigationRail，WikiReader 式），默认展开，收起为窄栏仅图标+核心操作。 */
 @Composable
 private fun PermanentRailLayout(
     entry: androidx.navigation.NavBackStackEntry?,
     onNavigate: (Any) -> Unit,
     appNav: @Composable () -> Unit,
 ) {
-    // 平板横屏导航栏只保留两种状态：Expanded（默认完整展开）/ Hidden（完全滑出隐藏），无紧凑窄轨道。
-    var railVisible by rememberSaveable { mutableStateOf(true) }
-    // 收起后内容区左上角显示汉堡（点击重新展开）；展开时汉堡在导航栏顶部。
-    val openRail: (() -> Unit)? = if (railVisible) null else ({ railVisible = true })
+    val railState = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded)
+    val scope = rememberCoroutineScope()
+    val expanded = railState.targetValue == WideNavigationRailValue.Expanded
     Row(Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = railVisible,
-            enter = slideInHorizontally { -it } + expandHorizontally(expandFrom = Alignment.Start),
-            exit = slideOutHorizontally { -it } + shrinkHorizontally(shrinkTowards = Alignment.Start),
+        WideNavigationRail(
+            state = railState,
+            modifier = Modifier.fillMaxHeight(),
+            header = {
+                CtrlSquareButton(
+                    if (expanded) Icons.AutoMirrored.Outlined.MenuOpen else Icons.Outlined.Menu,
+                    stringResource(R.string.menu),
+                    onClick = { scope.launch { if (expanded) railState.collapse() else railState.expand() } },
+                    modifier = Modifier.padding(start = 24.dp, top = 4.dp),
+                )
+            },
         ) {
-            WideNavigationRail(
-                state = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded),
-                modifier = Modifier.fillMaxHeight(),
-                header = {
-                    CtrlSquareButton(
-                        Icons.AutoMirrored.Outlined.MenuOpen,
-                        stringResource(R.string.menu),
-                        onClick = { railVisible = false },
-                        modifier = Modifier.padding(start = 24.dp, top = 4.dp),
-                    )
-                },
-            ) {
-                RailItems(entry, railExpanded = true, onSelect = onNavigate)
-            }
+            // 收起时仅保留核心操作（云同步/照片/搜索/相册/设置/账号），隐藏「资料库」分组。
+            RailItems(entry, railExpanded = expanded, onSelect = onNavigate, showLibrary = expanded)
         }
-        CompositionLocalProvider(
-            LocalWideRail provides true,
-            LocalOpenRail provides openRail,
-        ) {
+        CompositionLocalProvider(LocalWideRail provides true) {
             Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
         }
     }
