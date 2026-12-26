@@ -311,14 +311,12 @@ fun GroupSwitch(
     }
 }
 
-/** A row showing the current value; tapping opens a sheet to pick another. */
-@Composable
 /** 连成一排、铺满整行的按钮组（多选一/多选多通用）；未选中灰底、选中主色，与背景区分。 */
 @Composable
 fun ConnectedButtonGroup(
     options: List<Pair<String, Boolean>>,
-    onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onPick: (Int) -> Unit,
 ) {
     Row(
         modifier.fillMaxWidth(),
@@ -345,6 +343,7 @@ fun ConnectedButtonGroup(
     }
 }
 
+@Composable
 fun <T> GroupChoice(
     title: String,
     options: List<Pair<T, String>>,
