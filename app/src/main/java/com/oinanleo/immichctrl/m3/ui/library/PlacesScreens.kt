@@ -91,10 +91,8 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.HeatmapLayer
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -284,7 +282,6 @@ private fun MapLibreView(
         MapView(context).apply { onCreate(null) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    val clickListener = remember { arrayOfNulls<MapLibreMap.OnMapClickListener>(1) }
 
     DisposableEffect(lifecycle, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -315,51 +312,43 @@ private fun MapLibreView(
                 val features = markers.map { mk ->
                     Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)).apply { addStringProperty("id", mk.id) }
                 }
-                style.removeLayer("cluster-count")
-                style.removeLayer("clusters")
-                style.removeLayer("points")
+                style.removeLayer("heat")
                 style.removeSource("photos")
                 style.addSource(
                     GeoJsonSource(
                         "photos",
                         FeatureCollection.fromFeatures(features),
-                        GeoJsonOptions().withCluster(true).withClusterRadius(48).withClusterMaxZoom(15),
                     ),
                 )
+                // 热力图：紫 → 蓝 → 绿 → 黄 → 红粉，密度越高越靠红。半径随缩放变化：
+                // 缩小时半径大 → 合并成大块；放大时半径小 → 散开成小点。
                 style.addLayer(
-                    CircleLayer("clusters", "photos")
-                        .withFilter(Expression.has("point_count"))
+                    HeatmapLayer("heat", "photos")
                         .withProperties(
-                            PropertyFactory.circleColor(accent),
-                            PropertyFactory.circleOpacity(0.9f),
-                            PropertyFactory.circleStrokeColor(AndroidColor.WHITE),
-                            PropertyFactory.circleStrokeWidth(2f),
-                            PropertyFactory.circleRadius(
-                                Expression.step(
-                                    Expression.get("point_count"), Expression.literal(16f),
-                                    Expression.stop(10, 20f), Expression.stop(100, 26f), Expression.stop(1000, 32f),
+                            PropertyFactory.heatmapColor(
+                                Expression.interpolate(
+                                    Expression.linear(),
+                                    Expression.heatmapDensity(),
+                                    Expression.stop(0f, AndroidColor.rgb(156, 39, 176)),
+                                    Expression.stop(0.25f, AndroidColor.rgb(33, 150, 243)),
+                                    Expression.stop(0.5f, AndroidColor.rgb(76, 175, 80)),
+                                    Expression.stop(0.75f, AndroidColor.rgb(255, 193, 7)),
+                                    Expression.stop(1f, AndroidColor.rgb(255, 64, 129)),
                                 ),
                             ),
-                        ),
-                )
-                style.addLayer(
-                    SymbolLayer("cluster-count", "photos")
-                        .withFilter(Expression.has("point_count"))
-                        .withProperties(
-                            PropertyFactory.textField(Expression.toString(Expression.get("point_count_abbreviated"))),
-                            PropertyFactory.textSize(12f),
-                            PropertyFactory.textColor(onAccent),
-                            PropertyFactory.textAllowOverlap(true),
-                        ),
-                )
-                style.addLayer(
-                    CircleLayer("points", "photos")
-                        .withFilter(Expression.not(Expression.has("point_count")))
-                        .withProperties(
-                            PropertyFactory.circleColor(accent),
-                            PropertyFactory.circleRadius(7f),
-                            PropertyFactory.circleStrokeColor(AndroidColor.WHITE),
-                            PropertyFactory.circleStrokeWidth(2f),
+                            PropertyFactory.heatmapRadius(
+                                Expression.interpolate(
+                                    Expression.exponential(1f),
+                                    Expression.zoom(),
+                                    Expression.stop(0f, 32f),
+                                    Expression.stop(6f, 24f),
+                                    Expression.stop(12f, 12f),
+                                    Expression.stop(18f, 5f),
+                                ),
+                            ),
+                            PropertyFactory.heatmapWeight(1f),
+                            PropertyFactory.heatmapIntensity(1f),
+                            PropertyFactory.heatmapOpacity(0.9f),
                         ),
                 )
                 runCatching {
@@ -371,25 +360,6 @@ private fun MapLibreView(
                     }
                 }
             }
-            clickListener[0]?.let { m.removeOnMapClickListener(it) }
-            val listener = MapLibreMap.OnMapClickListener { point ->
-                val screen = m.projection.toScreenLocation(point)
-                val cluster = m.queryRenderedFeatures(screen, "clusters").firstOrNull()
-                if (cluster != null) {
-                    m.animateCamera(CameraUpdateFactory.newLatLngZoom(point, m.cameraPosition.zoom + 2))
-                    return@OnMapClickListener true
-                }
-                val hit = m.queryRenderedFeatures(screen, "points").firstOrNull()
-                val id = hit?.getStringProperty("id")
-                if (id != null) {
-                    onOpen(id)
-                    true
-                } else {
-                    false
-                }
-            }
-            clickListener[0] = listener
-            m.addOnMapClickListener(listener)
             // How many photos are in the visible part of the map.
             m.addOnCameraIdleListener {
                 val bounds = m.projection.visibleRegion.latLngBounds
