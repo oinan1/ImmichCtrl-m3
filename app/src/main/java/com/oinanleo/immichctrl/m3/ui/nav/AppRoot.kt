@@ -44,11 +44,11 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.WideNavigationRailState
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,7 +109,7 @@ import com.oinanleo.immichctrl.m3.ui.auth.SignInScreen
 import com.oinanleo.immichctrl.m3.ui.backup.BackupScreen
 import com.oinanleo.immichctrl.m3.ui.components.LoadingView
 import com.oinanleo.immichctrl.m3.ui.components.LocalBottomClearance
-import com.oinanleo.immichctrl.m3.ui.components.LocalOpenDrawer
+import com.oinanleo.immichctrl.m3.ui.components.LocalToggleRail
 import com.oinanleo.immichctrl.m3.ui.library.AlbumScreen
 import com.oinanleo.immichctrl.m3.ui.library.AlbumsScreen
 import com.oinanleo.immichctrl.m3.ui.library.CollectionScreen
@@ -272,55 +272,68 @@ private val topDestinations: List<TopDest> get() = listOf(
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
 
-/** 侧边栏抽屉：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组入口。 */
+/** 侧边栏轨道：上半区主导航（照片/搜索/相册/设置/账号）+「资料库」分组入口。 */
 @Composable
-private fun AppDrawer(
-    selectedIndex: Int,
+private fun AppRail(
+    state: WideNavigationRailState,
+    dest: androidx.navigation.NavDestination?,
     onNavigate: (Any) -> Unit,
 ) {
     val c = LocalContext.current.container
     val features by c.features.collectAsStateWithLifecycle()
-    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(
-            Modifier
-                .fillMaxHeight()
-                .width(300.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 12.dp),
-        ) {
-            topDestinations.take(3).forEachIndexed { i, top ->
-                NavigationDrawerItem(
-                    label = { Text(top.item.label) },
-                    selected = i == selectedIndex,
+    val railExpanded = state.targetValue == WideNavigationRailValue.Expanded
+    fun isCurrent(route: Any): Boolean {
+        val d = dest ?: return false
+        return if (route is CollectionRoute) {
+            d.hasRoute(CollectionRoute::class) && d.toRoute<CollectionRoute>().kind == route.kind
+        } else {
+            d.hierarchy.any { it.hasRoute(route::class) }
+        }
+    }
+    WideNavigationRail(
+        state = state,
+        modifier = Modifier.fillMaxHeight(),
+    ) {
+        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
+            topDestinations.take(3).forEach { top ->
+                WideNavigationRailItem(
+                    railExpanded = railExpanded,
+                    selected = isCurrent(top.route),
                     onClick = { onNavigate(top.route) },
-                    icon = { Icon(top.item.icon, null) },
+                    icon = { Icon(top.item.icon, contentDescription = top.item.label) },
+                    label = { Text(top.item.label) },
                 )
             }
-            NavigationDrawerItem(
-                label = { Text(Strings.str(R.string.settings)) },
-                selected = false,
+            WideNavigationRailItem(
+                railExpanded = railExpanded,
+                selected = isCurrent(SettingsRoute),
                 onClick = { onNavigate(SettingsRoute) },
                 icon = { Icon(Icons.Outlined.Settings, null) },
+                label = { Text(Strings.str(R.string.settings)) },
             )
-            NavigationDrawerItem(
-                label = { Text(Strings.str(R.string.you)) },
-                selected = false,
+            WideNavigationRailItem(
+                railExpanded = railExpanded,
+                selected = isCurrent(YouRoute),
                 onClick = { onNavigate(YouRoute) },
                 icon = { Icon(Icons.Outlined.AccountCircle, null) },
+                label = { Text(Strings.str(R.string.you)) },
             )
-            Text(
-                Strings.str(R.string.library),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 4.dp),
-            )
-            libraryDestinations().forEach { dest ->
-                if (dest.conditional && !features.trash) return@forEach
-                NavigationDrawerItem(
-                    label = { Text(dest.label) },
-                    selected = false,
-                    onClick = { onNavigate(dest.route) },
-                    icon = { Icon(dest.icon, null) },
+            if (railExpanded) {
+                Text(
+                    Strings.str(R.string.library),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                )
+            }
+            libraryDestinations().forEach { lib ->
+                if (lib.conditional && !features.trash) return@forEach
+                WideNavigationRailItem(
+                    railExpanded = railExpanded,
+                    selected = isCurrent(lib.route),
+                    onClick = { onNavigate(lib.route) },
+                    icon = { Icon(lib.icon, null) },
+                    label = { Text(lib.label) },
                 )
             }
         }
@@ -389,9 +402,9 @@ private fun MainScaffold() {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
-            val drawerState = rememberDrawerState(DrawerValue.Closed)
-            val drawerScope = rememberCoroutineScope()
-            val openDrawer: () -> Unit = { drawerScope.launch { drawerState.open() } }
+            val railState = rememberWideNavigationRailState()
+            val railScope = rememberCoroutineScope()
+            val toggleRail: () -> Unit = { railScope.launch { railState.toggle() } }
             val appNav = remember(navController) { movableContentOf { AppNavHost(navController) } }
             val body: @Composable () -> Unit = {
             if (maxWidth >= 600.dp && !readOnly) {
@@ -440,17 +453,14 @@ private fun MainScaffold() {
             }
             }
             if (sideNav) {
-                CompositionLocalProvider(LocalOpenDrawer provides openDrawer) {
-                    ModalNavigationDrawer(
-                        drawerState = drawerState,
-                        drawerContent = {
-                            AppDrawer(selectedIndex) { route ->
-                                val idx = mainTabs.indexOfFirst { it.route == route }
-                                if (idx >= 0) selectTab(idx) else navigator.navigate(route)
-                                drawerScope.launch { drawerState.close() }
-                            }
-                        },
-                    ) { body() }
+                CompositionLocalProvider(LocalToggleRail provides toggleRail) {
+                    Row(Modifier.fillMaxSize()) {
+                        AppRail(railState, dest) { route ->
+                            val idx = mainTabs.indexOfFirst { it.route == route }
+                            if (idx >= 0) selectTab(idx) else navigator.navigate(route)
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight()) { appNav() }
+                    }
                 }
             } else {
                 body()
