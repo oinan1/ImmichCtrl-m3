@@ -151,6 +151,7 @@ import com.oinanleo.immichctrl.m3.ui.viewer.ExternalViewScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.MemoryScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.SlideshowScreen
 import com.oinanleo.immichctrl.m3.ui.components.findActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -456,6 +457,10 @@ private fun MainScaffold() {
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val readOnly = settings.readOnly
     val sideNav = settings.sideNav && !readOnly
+    // 顶级页面（滑轨目的地）执行系统返回：直接退出应用，不回退照片/上一个导航页；二级详情页仍正常返回。
+    BackHandler(enabled = isTopLevelDestination(dest)) {
+        (LocalContext.current.findActivity())?.finish()
+    }
     val mainTabs = if (sideNav) topDestinations.take(3) else topDestinations
     val selectedIndex = mainTabs.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
     val inViewer = dest?.hasRoute(ViewerRoute::class) == true
