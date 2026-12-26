@@ -85,6 +85,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.PlayArrow
 import com.oinanleo.immichctrl.m3.data.api.Asset
+import com.oinanleo.immichctrl.m3.data.api.batchAssets
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
