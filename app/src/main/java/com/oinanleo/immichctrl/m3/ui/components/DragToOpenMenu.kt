@@ -16,15 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.VectorPainter
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.AndroidCanvas
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
-import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
@@ -48,24 +40,6 @@ sealed interface MenuEntry {
  *
  * [content] 里的按钮只负责视觉（触摸被上方透明锚点拦截，onClick 不会触发）。
  */
-private fun ImageVector.asDrawable(context: android.content.Context): BitmapDrawable {
-    val density = Density(context)
-    val w = with(density) { defaultWidth.toPx() }.coerceAtLeast(1f).toInt()
-    val h = with(density) { defaultHeight.toPx() }.coerceAtLeast(1f).toInt()
-    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val painter = VectorPainter(this)
-    val drawScope = CanvasDrawScope()
-    drawScope.draw(
-        density = density,
-        layoutDirection = LayoutDirection.Ltr,
-        canvas = AndroidCanvas(bitmap),
-        size = Size(w.toFloat(), h.toFloat()),
-    ) {
-        painter.draw(painter.intrinsicSize)
-    }
-    return BitmapDrawable(context.resources, bitmap)
-}
-
 @Composable
 fun DragToOpenMenu(
     entries: List<MenuEntry>,
@@ -82,19 +56,12 @@ fun DragToOpenMenu(
     val anchor = remember { View(context) }
     val popup = remember(themed, anchor) { PopupMenu(themed, anchor) }
     val errorColor = MaterialTheme.colorScheme.error.toArgb()
-    val iconDrawables = remember(entries, context) {
-        entries.mapIndexed { i, e ->
-            i to ((e as? MenuEntry.Item)?.icon?.let { it.asDrawable(context) })
-        }.toMap()
-    }
-
     LaunchedEffect(entries, errorColor) {
         popup.menu.clear()
         entries.forEachIndexed { i, e ->
             when (e) {
                 is MenuEntry.Item -> {
                     val mi = popup.menu.add(android.view.Menu.NONE, i, i, e.label)
-                    iconDrawables[i]?.let { mi.icon = it }
                     if (e.error) {
                         val sp = SpannableString(e.label)
                         sp.setSpan(ForegroundColorSpan(errorColor), 0, e.label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
