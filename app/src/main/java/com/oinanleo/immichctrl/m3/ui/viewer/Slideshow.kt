@@ -37,6 +37,12 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconButtonDefaults
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.Icon
@@ -518,13 +524,20 @@ private fun MemoryTopBar(memory: MemoryDto, asset: Asset?, segmentCount: Int, cu
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(segmentCount) { k ->
-                // 普通矩形段（不用波浪线，避免末尾亮条）；固定白色系，不随动态取色
-                LinearProgressIndicator(
-                    progress = { if (k < currentIndex) 1f else if (k == currentIndex) progress else 0f },
-                    modifier = Modifier.weight(1f).height(3.dp),
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.3f),
-                )
+                // 自绘矩形段：彻底消除 LinearProgressIndicator 末尾的 gap/端点小白点
+                val frac = if (k < currentIndex) 1f else if (k == currentIndex) progress else 0f
+                Box(
+                    Modifier.weight(1f).height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color.White.copy(alpha = 0.3f)),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(frac.coerceIn(0f, 1f))
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White),
+                    )
+                }
             }
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -542,6 +555,7 @@ private fun MemoryTopBar(memory: MemoryDto, asset: Asset?, segmentCount: Int, cu
 }
 
 /** 回忆底部：收藏/声音/暂停/分享/更多。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MemoryBottomBar(
     modifier: Modifier,
@@ -549,26 +563,39 @@ private fun MemoryBottomBar(
     onToggleFav: () -> Unit, onToggleMute: () -> Unit, onTogglePause: () -> Unit,
     onShare: () -> Unit, onSave: () -> Unit, onShareLink: () -> Unit,
 ) {
-    Row(
-        modifier.navigationBarsPadding().padding(16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        IconButton(onClick = onToggleFav) {
-            Icon(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(if (fav) R.string.unfavourite else R.string.favourite), tint = Color.White)
-        }
-        IconButton(onClick = onToggleMute) {
-            Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp, stringResource(if (muted) R.string.unmute else R.string.mute), tint = Color.White)
-        }
-        IconButton(onClick = onTogglePause) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.play else R.string.pause), tint = Color.White) }
-        IconButton(onClick = onShare) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
-        DragToOpenMenu(
-            entries = listOf(
-                MenuEntry.Item(stringResource(R.string.save_to_phone), onClick = onSave),
-                MenuEntry.Item(stringResource(R.string.share_a_link), onClick = onShareLink),
-            ),
-        ) {
-            IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
-        }
-    }
+    HorizontalFloatingToolbar(
+        modifier = modifier.offset(y = -FloatingToolbarDefaults.ScreenOffset),
+        expanded = true,
+        leadingContent = {
+            IconButton(onClick = onToggleFav) {
+                Icon(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, stringResource(if (fav) R.string.unfavourite else R.string.favourite), tint = Color.White)
+            }
+            IconButton(onClick = onToggleMute) {
+                Icon(if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp, stringResource(if (muted) R.string.unmute else R.string.mute), tint = Color.White)
+            }
+            IconButton(onClick = onShare) { Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = Color.White) }
+            DragToOpenMenu(
+                entries = listOf(
+                    MenuEntry.Item(stringResource(R.string.save_to_phone), onClick = onSave),
+                    MenuEntry.Item(stringResource(R.string.share_a_link), onClick = onShareLink),
+                ),
+            ) {
+                IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more), tint = Color.White) }
+            }
+        },
+        content = {
+            FilledIconButton(
+                onClick = onTogglePause,
+                shape = if (paused) RoundedCornerShape(14.dp) else CircleShape,
+                colors = FilledIconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (paused) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                    contentColor = if (paused) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.play else R.string.pause))
+            }
+        },
+    )
 }
 
 /** A photo or video another app opened with ImmichCtrl: look, then upload or share. */

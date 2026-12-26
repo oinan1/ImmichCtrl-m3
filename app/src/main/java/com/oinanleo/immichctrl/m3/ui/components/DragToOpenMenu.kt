@@ -129,7 +129,19 @@ fun DragToOpenMenu(
         ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight)
     }
     val anchor = remember { View(context) }
-    val popup = remember(themed, anchor) { PopupMenu(themed, anchor) }
+    val popup = remember(themed, anchor) {
+        PopupMenu(themed, anchor).apply {
+            // 原生 PopupMenu 默认不显示 MenuItem 图标，反射强制显示（否则 icon 看不到）
+            try {
+                val field = PopupMenu::class.java.getDeclaredField("mPopup")
+                field.isAccessible = true
+                val helper = field.get(this)
+                val method = helper.javaClass.getDeclaredMethod("setForceShowIcon", Boolean::class.javaPrimitiveType)
+                method.isAccessible = true
+                method.invoke(helper, true)
+            } catch (_: Throwable) {}
+        }
+    }
     val errorColor = MaterialTheme.colorScheme.error.toArgb()
     val iconDrawables = remember(entries, context) {
         entries.mapIndexed { i, e ->
