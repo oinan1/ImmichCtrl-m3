@@ -620,14 +620,18 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
     }
 }
 
-private const val SHARED_DISABLED = false // 共享元素 morph 接管进出动画（对齐 ReFra）
+private const val SHARED_DISABLED = true  // 共享元素 morph 接管进出动画（对齐 ReFra）
 
 /** 缩略图在窗口中的位置（assetId -> Rect），供打开 viewer 的缩放动画使用。 */
 val LocalThumbBounds = compositionLocalOf<MutableMap<String, Rect>?> { null }
 
+/** 当前打开（正飞行）的照片 id：网格里对应缩略图据此隐藏，避免与查看页飞入图重叠。 */
+val LocalViewerAssetId = compositionLocalOf<MutableState<String?>> { error("LocalViewerAssetId not provided") }
+
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
     val thumbBounds = LocalThumbBounds.current
+    val viewerAssetId = LocalViewerAssetId.current
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
     // 选中时照片变圆形（带过渡动画）
     val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
@@ -656,7 +660,8 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 .scale(scale)
                 .clip(RoundedCornerShape(corner))
                 .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier)
-                .then(sharedModifier),
+                .then(sharedModifier)
+                .graphicsLayer { alpha = if (viewerAssetId.value == a.id) 0f else 1f },
             size = if (cols <= 2) "preview" else "thumbnail",
         )
         if (selecting) {

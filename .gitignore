@@ -19,3 +19,7 @@ local.properties
 
 # 调试截图
 *.png
+
+# 构建产物（本机下载的 APK/zip，不上传）
+art/
+*.zip

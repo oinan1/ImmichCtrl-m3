@@ -135,6 +135,10 @@ import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
+import com.oinanleo.immichctrl.m3.ui.photos.LocalViewerAssetId
+import coil3.imageLoader
+import coil3.memory.MemoryCache
+import coil3.compose.asPainter
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -258,13 +262,17 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val current: Asset? = stackShown ?: pageAsset
     // 单 Canvas 飞入飞出：同一张图只改矩形（对齐参考实现）
     val thumbBounds = LocalThumbBounds.current
+    val viewerAssetId = LocalViewerAssetId.current
     val flyScope = rememberCoroutineScope()
     val open = remember { Animatable(0f) }
     val peel = remember { Animatable(0f) }
     var closing by remember { mutableStateOf(false) }
 
     val flight = spring(dampingRatio = 1f, stiffness = 700f, visibilityThreshold = 0.001f)
-    LaunchedEffect(Unit) { open.animateTo(1f, flight) }
+    LaunchedEffect(Unit) {
+        viewerAssetId.value = startId
+        open.animateTo(1f, flight)
+    }
 
     val flyNavState = rememberNavigationEventState(NavigationEventInfo.None, listOf(NavigationEventInfo.None))
     LaunchedEffect(flyNavState) {
@@ -280,6 +288,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         onBackCancelled = { flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f)) } },
         onBackCompleted = {
             closing = true
+            viewerAssetId.value = current?.id
             flyScope.launch {
                 open.animateTo(0f, flight)
                 dismiss()
@@ -427,7 +436,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         val ctl = window?.let { WindowCompat.getInsetsController(it, view) }
         ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (chrome) ctl?.show(WindowInsetsCompat.Type.systemBars()) else ctl?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()); viewerAssetId.value = null }
     }
 
     val screenSize = LocalWindowInfo.current.containerSize
@@ -805,7 +814,7 @@ VideoControls(
 }
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
-private const val SHARED_DISABLED = false // 共享元素 morph 接管进出动画（对齐 ReFra）
+private const val SHARED_DISABLED = true  // 共享元素 morph 接管进出动画（对齐 ReFra）
 
 private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem
@@ -826,14 +835,11 @@ private fun FlyCanvas(
     if (asset == null || cell == null || !visible) return
     val context = LocalContext.current
     val c = context.container
-    val thumb = rememberAsyncImagePainter(
-        remember(asset.id) {
-            ImageRequest.Builder(context)
-                .data(c.api.thumbnailUrl(asset.id, "thumbnail", asset.thumbhash?.take(12)))
-                .memoryCacheKey("thumb-${asset.id}")
-                .build()
-        }
-    )
+    val thumb = remember(asset.id) {
+        context.imageLoader.memoryCache
+            ?.get(MemoryCache.Key("thumb-${asset.id}"))
+            ?.image?.asPainter(context)
+    }
     val full = rememberAsyncImagePainter(
         remember(asset.id, screen) {
             ImageRequest.Builder(context)
@@ -844,10 +850,10 @@ private fun FlyCanvas(
     )
 
     Canvas(Modifier.fillMaxSize().zIndex(10f)) {
-        val painter = if (full.state.value is AsyncImagePainter.State.Success) full else thumb
+        val painter = if (full.state.value is AsyncImagePainter.State.Success) full else thumb ?: full
         val image = painter.intrinsicSize.takeIf {
             it != Size.Unspecified && it.width > 0 && it.height > 0
-        } ?: return@Canvas
+        } ?: cell.size
 
         val fitSize = image * min(size.width / image.width, size.height / image.height)
 

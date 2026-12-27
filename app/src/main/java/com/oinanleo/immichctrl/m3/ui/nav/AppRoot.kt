@@ -170,6 +170,7 @@ import com.oinanleo.immichctrl.m3.ui.settings.SettingsScreen
 import com.oinanleo.immichctrl.m3.ui.settings.YouScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.ViewerScreen
 import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
+import com.oinanleo.immichctrl.m3.ui.photos.LocalViewerAssetId
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Rect
 import androidx.activity.compose.BackHandler
@@ -514,6 +515,7 @@ private fun MainScaffold() {
     }
 
     val thumbBounds = remember { mutableStateMapOf<String, Rect>() }
+    val viewerAssetId = remember { mutableStateOf<String?>(null) }
 
     // 非照片的一级页面按系统返回键回到照片（而不是退出应用）。
     val isPhotos = dest?.hierarchy?.any { it.hasRoute(PhotosRoute::class) } == true
@@ -530,6 +532,7 @@ private fun MainScaffold() {
         LocalHideTabs provides hideTabs,
         LocalIsTopLevel provides isTopLevelDestination(dest),
         LocalThumbBounds provides thumbBounds,
+        LocalViewerAssetId provides viewerAssetId,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
