@@ -70,6 +70,21 @@ class AppContainer(val context: Context) {
         .retryOnConnectionFailure(true)
         .sslSocketFactory(router.sslContext.socketFactory, router.trustManager)
         .addInterceptor(router.interceptor)
+        // 排查日志：记录请求方法、路径、状态码；非 2xx 再记录错误返回体。
+        // 只记 path 和 status，不记 header（API key / token 在 header 里，绝不打进日志）。
+        .addInterceptor { chain ->
+            val req = chain.request()
+            val t0 = System.currentTimeMillis()
+            val resp = chain.proceed(req)
+            val dt = System.currentTimeMillis() - t0
+            if (resp.isSuccessful) {
+                android.util.Log.d("ImmichApi", "${req.method} ${req.url.encodedPath} ${resp.code} (${dt}ms)")
+            } else {
+                val body = runCatching { resp.peekBody(4096L).string() }.getOrNull().orEmpty()
+                android.util.Log.w("ImmichApi", "${req.method} ${req.url.encodedPath} -> ${resp.code} $body")
+            }
+            resp
+        }
         .addInterceptor { chain ->
             chain.proceed(
                 chain.request().newBuilder()
