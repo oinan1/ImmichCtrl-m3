@@ -343,6 +343,7 @@ private fun MapLibreView(
         mv
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    val disposed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
     DisposableEffect(lifecycle, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -355,11 +356,9 @@ private fun MapLibreView(
             }
         }
         lifecycle.addObserver(observer)
-        android.util.Log.d("PhotoMap", "[T] MapView onStart(manual)")
-        mapView.onStart()
-        android.util.Log.d("PhotoMap", "[T] MapView onResume(manual)")
-        mapView.onResume()
+        // 不手动调 onStart/onResume：addObserver 会立即同步回调当前生命周期状态，再手动调就是 double call。
         onDispose {
+            disposed.set(true)
             lifecycle.removeObserver(observer)
             android.util.Log.d("PhotoMap", "[T] MapView onPause/onStop/onDestroy")
             mapView.onPause()
@@ -370,11 +369,13 @@ private fun MapLibreView(
 
     LaunchedEffect(mapView, styleUrl, markers) {
         mapView.getMapAsync { m ->
+            if (disposed.get()) return@getMapAsync
             android.util.Log.d("PhotoMap", "[T] getMapAsync callback")
             map = m
             onMapReady(m)
             m.uiSettings.isRotateGesturesEnabled = false
             m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+                if (disposed.get()) return@setStyle
                 android.util.Log.d("PhotoMap", "[T] setStyle callback")
                 style.removeLayer("heat")
                 style.removeSource("photos")
@@ -419,12 +420,13 @@ private fun MapLibreView(
                                     Expression.stop(15f, 0.8f),
                                 ),
                             ),
-                            PropertyFactory.heatmapOpacity(0.7f),
+                            PropertyFactory.heatmapOpacity(0.9f),
                         ),
                 )
                 // 只渲染可视范围内的点，点太多时均匀抽稀，避免上万点热力图卡顿。
                 android.util.Log.d("PhotoMap", "markers total=" + markers.size)
                 fun updateVisible() {
+                    if (disposed.get()) return
                     val bounds = m.projection.visibleRegion.latLngBounds
                     android.util.Log.d("PhotoMap", "[BOUNDS] SW=" + bounds.latitudeSouth + "," + bounds.longitudeWest + " NE=" + bounds.latitudeNorth + "," + bounds.longitudeEast)
                     val allVisible = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
