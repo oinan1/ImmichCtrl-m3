@@ -36,7 +36,6 @@ import com.oinanleo.immichctrl.m3.ui.components.LoaderStore
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.nav.LocalHideTabs
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
-import com.oinanleo.immichctrl.m3.ui.viewer.LocalViewerOverlay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -97,7 +96,6 @@ fun SourceGrid(
 ) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
-    val viewerOverlay = LocalViewerOverlay.current
     val thumbBounds = LocalThumbBounds.current
     val hideTabs = LocalHideTabs.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()

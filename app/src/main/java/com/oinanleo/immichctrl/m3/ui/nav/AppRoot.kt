@@ -169,9 +169,6 @@ import com.oinanleo.immichctrl.m3.ui.settings.AdminScreen
 import com.oinanleo.immichctrl.m3.ui.settings.SettingsScreen
 import com.oinanleo.immichctrl.m3.ui.settings.YouScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.ViewerScreen
-import com.oinanleo.immichctrl.m3.ui.viewer.ViewerOverlay
-import com.oinanleo.immichctrl.m3.ui.viewer.LocalViewerOverlay
-import com.oinanleo.immichctrl.m3.ui.viewer.rememberViewerOverlayState
 import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Rect
@@ -516,13 +513,11 @@ private fun MainScaffold() {
         }
     }
 
-    // 全局 viewer 覆盖层：所有页面（照片/搜索/相册/资料库等）打开照片都走同一个覆盖层动画。
-    val viewerState = rememberViewerOverlayState()
     val thumbBounds = remember { mutableStateMapOf<String, Rect>() }
 
     // 非照片的一级页面按系统返回键回到照片（而不是退出应用）。
     val isPhotos = dest?.hierarchy?.any { it.hasRoute(PhotosRoute::class) } == true
-    BackHandler(enabled = isTopLevelDestination(dest) && !isPhotos && !viewerState.open) {
+    BackHandler(enabled = isTopLevelDestination(dest) && !isPhotos) {
         navController.navigate(PhotosRoute) {
             popUpTo(0) { saveState = true }
             launchSingleTop = true
@@ -534,7 +529,6 @@ private fun MainScaffold() {
         LocalNavigator provides navigator,
         LocalHideTabs provides hideTabs,
         LocalIsTopLevel provides isTopLevelDestination(dest),
-        LocalViewerOverlay provides viewerState,
         LocalThumbBounds provides thumbBounds,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
@@ -606,7 +600,6 @@ private fun MainScaffold() {
             } else {
                 body()
             }
-            ViewerOverlay(viewerState)
         }
     }
 }
