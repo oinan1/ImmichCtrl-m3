@@ -515,10 +515,11 @@ private fun MainScaffold() {
     fun selectRail(route: Any) {
         android.util.Log.d("NavBug", "selectRail route=$route current=${navController.currentDestination?.route} stack=${navController.currentBackStack.value.map { it.destination.route }}")
         navController.navigate(route) {
-            // 去掉 launchSingleTop：视频/归档/最近/回收站共用 CollectionRoute 类型，
-            // launchSingleTop 会误判「同一节点已在栈顶」而静默拦截第二次导航。
-            popUpTo(0) { saveState = true }
-            restoreState = true
+            // 视频/归档/最近/回收站共用 CollectionRoute/{kind} 这一个目的地，
+            // restoreState 按目的地匹配存档，会把第一次保存的页面又恢复出来（看起来点了没反应、列表不变）。
+            // 因此去掉 launchSingleTop（之前已删）+ saveState/restoreState。
+            popUpTo(0) { saveState = false }
+            restoreState = false
         }
     }
 
