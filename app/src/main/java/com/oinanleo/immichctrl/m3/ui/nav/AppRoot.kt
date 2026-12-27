@@ -515,8 +515,9 @@ private fun MainScaffold() {
     fun selectRail(route: Any) {
         android.util.Log.d("NavBug", "selectRail route=$route current=${navController.currentDestination?.route} stack=${navController.currentBackStack.value.map { it.destination.route }}")
         navController.navigate(route) {
+            // 去掉 launchSingleTop：视频/归档/最近/回收站共用 CollectionRoute 类型，
+            // launchSingleTop 会误判「同一节点已在栈顶」而静默拦截第二次导航。
             popUpTo(0) { saveState = true }
-            launchSingleTop = true
             restoreState = true
         }
     }
