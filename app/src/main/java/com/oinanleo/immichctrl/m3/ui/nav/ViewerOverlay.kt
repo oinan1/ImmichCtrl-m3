@@ -225,6 +225,12 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
         }
 
         Box(Modifier.fillMaxSize()) {
+            // 黑底层：始终画，黑底 alpha 随飞行进度连续渐变（停稳=1、手势→0.55、飞回→0），无切换
+            Canvas(Modifier.fillMaxSize()) {
+                val t = open()
+                val p = 1f - (1f - peel()) * (1f - peel())
+                drawRect(Color.Black, alpha = (t * (1f - 0.45f * p)).coerceIn(0f, 1f))
+            }
             FlightCanvas(
                 assetId = state.assetId,
                 cell = cellBounds.rect(state.assetId),
@@ -237,7 +243,7 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
                 visible = flying,
             )
             Box(
-                Modifier.fillMaxSize().background(Color.Black).graphicsLayer { alpha = if (flying) 0f else 1f },
+                Modifier.fillMaxSize().graphicsLayer { alpha = if (flying) 0f else 1f },
             ) {
                 ViewerScreen(
                     sourceKey = state.source,
@@ -304,8 +310,6 @@ private fun FlightCanvas(
 
         val t = open()
         val rect = lerp(target, peeled, t)
-
-        drawRect(Color.Black, alpha = (t * (1f - 0.45f * p)).coerceIn(0f, 1f))
 
         val crop = max(rect.width / image.width, rect.height / image.height)
         val drawSize = image * crop
