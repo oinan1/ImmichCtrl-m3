@@ -105,7 +105,9 @@ fun ViewerOverlay(state: ViewerOverlayState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val winW = constraints.maxWidth.toFloat()
         val winH = constraints.maxHeight.toFloat()
-        val start = state.thumbBounds ?: Rect(0f, 0f, winW, winH)
+        // 缩框保护：缩略图 bounds 无效(宽高<8px，如首帧未布局)时降级为全屏，避免 scale 塌缩成中央小块
+        val tb = state.thumbBounds
+        val start = if (tb != null && tb.width >= 8f && tb.height >= 8f) tb else Rect(0f, 0f, winW, winH)
         val startW = (start.right - start.left).coerceAtLeast(1f)
         val startH = (start.bottom - start.top).coerceAtLeast(1f)
         val centerX = (start.left + start.right) / 2f

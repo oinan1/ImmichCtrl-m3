@@ -202,7 +202,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val ownerNames = rememberLoader("user-names") {
         runCatching { c.api.users().associate { it.id to it.name.ifBlank { it.email } } }.getOrDefault(emptyMap())
     }.value.orEmpty()
-    var chrome by remember { mutableStateOf(true) }
+    // 初始 false，进入后 LaunchedEffect 置 true 触发 fadeIn：打开大图时控件淡入，而非「突然出现」导致错位感
+    var chrome by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { chrome = true }
     // 长按视频进入 2 倍速播放（所有控件隐藏，只剩视频 + 2x 胶囊）
     var speedBoost by remember { mutableStateOf(false) }
     var speed by remember { mutableStateOf(1f) }
