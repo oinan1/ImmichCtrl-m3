@@ -71,17 +71,22 @@ data class ViewerState(
 )
 
 private val ViewerStateSaver = listSaver<MutableState<ViewerState?>, Any>(
-    save = { s -> s.value?.let { v -> listOf(v.source, v.index, v.assetId, v.hostEntryId ?: "", v.token, v.entered) } ?: listOf(false) },
+    save = { s ->
+        val v = s.value
+        if (v == null) listOf("", 0, "", "", 0L, false)
+        else listOf(v.source, v.index, v.assetId, v.hostEntryId ?: "", v.token, v.entered)
+    },
     restore = { l ->
+        val source = l.getOrNull(0) as? String ?: ""
         mutableStateOf(
-            if (l.firstOrNull() == false) null
+            if (source.isEmpty()) null
             else ViewerState(
-                source = l[0] as String,
-                index = l[1] as Int,
-                assetId = l[2] as String,
-                hostEntryId = (l[3] as String).ifBlank { null },
-                token = l[4] as Long,
-                entered = l[5] as Boolean,
+                source = source,
+                index = (l.getOrNull(1) as? Int) ?: 0,
+                assetId = l.getOrNull(2) as? String ?: "",
+                hostEntryId = (l.getOrNull(3) as? String)?.ifBlank { null },
+                token = (l.getOrNull(4) as? Long) ?: 0L,
+                entered = l.getOrNull(5) as? Boolean ?: false,
             ),
         )
     },
