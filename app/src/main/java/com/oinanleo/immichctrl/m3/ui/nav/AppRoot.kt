@@ -741,6 +741,7 @@ private fun PhoneNavHost(navController: NavHostController) {
             },
         ) {
             val r = it.toRoute<ViewerRoute>()
+            android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
                 Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }
@@ -837,6 +838,7 @@ private fun AppNavHost(navController: NavHostController) {
             },
         ) {
             val r = it.toRoute<ViewerRoute>()
+            android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
                 Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }

@@ -34,6 +34,7 @@ import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
 import kotlinx.coroutines.launch
 
 private const val TAG = "ViewerOverlay"
+private const val BUILD_MARKER = "animfix-20261227-2"
 
 /** 打开 viewer 覆盖层的状态（网格页面内，覆盖在网格之上）。 */
 @Stable
@@ -55,12 +56,12 @@ class ViewerOverlayState {
         this.assetId = assetId
         this.thumbBounds = thumbBounds
         this.open = true
-        Log.d(TAG, "show assetId=$assetId bounds=$thumbBounds")
+        Log.w(TAG, "BUILD=$BUILD_MARKER show assetId=$assetId bounds=$thumbBounds")
     }
 
     fun hide() {
         open = false
-        Log.d(TAG, "hide")
+        Log.w(TAG, "hide")
     }
 }
 
@@ -99,13 +100,13 @@ fun ViewerOverlay(state: ViewerOverlayState) {
         blackFade.snapTo(0f)
         openProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
         phase = Phase.Shown
-        Log.d(TAG, "opened")
+        Log.w(TAG, "opened")
     }
 
     // 关闭：从当前位置连续缩回缩略图（250ms）→ 黑底淡出（250ms）→ 移除
     fun close() {
         if (phase == Phase.Closing || phase == Phase.Fading) return
-        Log.d(TAG, "close backAnim=${backAnim.value} currentAssetId=$currentAssetId state.assetId=${state.assetId}")
+        Log.w(TAG, "close backAnim=${backAnim.value} currentAssetId=$currentAssetId state.assetId=${state.assetId}")
         scope.launch {
             phase = Phase.Closing
             backAnim.animateTo(1f, tween(250, easing = FastOutSlowInEasing))
@@ -130,11 +131,11 @@ fun ViewerOverlay(state: ViewerOverlayState) {
         state = navState,
         isBackEnabled = phase == Phase.Shown,
         onBackCancelled = {
-            Log.d(TAG, "onBackCancelled backAnim=${backAnim.value}")
+            Log.w(TAG, "onBackCancelled backAnim=${backAnim.value}")
             scope.launch { backAnim.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) }
         },
         onBackCompleted = {
-            Log.d(TAG, "onBackCompleted backAnim=${backAnim.value}")
+            Log.w(TAG, "onBackCompleted backAnim=${backAnim.value}")
             close()
         },
     )
@@ -171,7 +172,7 @@ fun ViewerOverlay(state: ViewerOverlayState) {
         val endCy = (end.top + end.bottom) / 2f
 
         LaunchedEffect(phase, currentAssetId) {
-            Log.d(
+            Log.w(
                 TAG,
                 "phase=$phase currentAssetId=$currentAssetId state.assetId=${state.assetId} " +
                     "winW=$winW winH=$winH windowOffset=$windowOffset start=$start end=$end",

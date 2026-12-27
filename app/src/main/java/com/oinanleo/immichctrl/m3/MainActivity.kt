@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        android.util.Log.w("BuildMarker", "animfix-20261227-2")
         val c = container
         setContent {
             val settings by c.settings.settings.collectAsStateWithLifecycle()
