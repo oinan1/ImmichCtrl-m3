@@ -234,9 +234,11 @@ fun MapScreen() {
         if (visibleIds.isEmpty()) { visibleAssets = emptyList(); return@LaunchedEffect }
         loadingVisible = true
         val t0 = System.currentTimeMillis()
-        android.util.Log.d("PhotoMap", "[BATCH] start ids=" + visibleIds.size)
+        // 过渡期分页：只请求前 200 条详情(避免全国视野逐张请求几万张)；数量仍用 visibleIds.size 全量。
+        val page = visibleIds.take(200)
+        android.util.Log.d("PhotoMap", "[BATCH] start total=" + visibleIds.size + " page=" + page.size)
         try {
-            val got = c.api.batchAssets(visibleIds).sortedByDescending { it.takenAtMs }
+            val got = c.api.batchAssets(page).sortedByDescending { it.takenAtMs }
             android.util.Log.d("PhotoMap", "[BATCH] done count=" + got.size + " cost=" + (System.currentTimeMillis() - t0) + "ms")
             visibleAssets = got
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -303,6 +305,7 @@ fun MapScreen() {
         // 底部面板
         MapBottomPanel(
             assets = visibleAssets,
+            total = visibleIds.size,
             loading = loadingVisible,
             onOpen = ::openAsset,
             onPanelChange = { panel = it },
@@ -468,6 +471,7 @@ private enum class MapPanel { Collapsed, Half, Full }
 @Composable
 private fun MapBottomPanel(
     assets: List<Asset>,
+    total: Int,
     loading: Boolean,
     onOpen: (Asset) -> Unit,
     onPanelChange: (MapPanel) -> Unit,
@@ -515,7 +519,7 @@ private fun MapBottomPanel(
             )
         }
         // 头部：X 张照片 + 日期范围
-        val count = assets.size
+        val count = total
         val range = if (assets.isNotEmpty()) {
             val oldest = assets.last().localDateTime.toLocalDate()
             val newest = assets.first().localDateTime.toLocalDate()
