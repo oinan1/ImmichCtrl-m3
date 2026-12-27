@@ -227,8 +227,8 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
         Box(Modifier.fillMaxSize()) {
             // 黑底层：始终画，黑底 alpha 随飞行进度连续渐变（停稳=1、手势→0.55、飞回→0），无切换
             Canvas(Modifier.fillMaxSize()) {
-                val t = open()
-                val p = 1f - (1f - peel()) * (1f - peel())
+                val t = open.value
+                val p = 1f - (1f - peel.value) * (1f - peel.value)
                 drawRect(Color.Black, alpha = (t * (1f - 0.45f * p)).coerceIn(0f, 1f))
             }
             FlightCanvas(
