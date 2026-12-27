@@ -417,7 +417,7 @@ private fun MapLibreView(
                 android.util.Log.d("PhotoMap", "markers total=" + markers.size)
                 fun updateVisible() {
                     val bounds = m.projection.visibleRegion.latLngBounds
-                    android.util.Log.d("PhotoMap", "[BOUNDS] SW=" + bounds.southwest.latitude + "," + bounds.southwest.longitude + " NE=" + bounds.northeast.latitude + "," + bounds.northeast.longitude)
+                    android.util.Log.d("PhotoMap", "[BOUNDS] SW=" + bounds.latitudeSouth + "," + bounds.longitudeWest + " NE=" + bounds.latitudeNorth + "," + bounds.longitudeEast)
                     var visibleMarkers = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
                     android.util.Log.d("PhotoMap", "[FILTER] filtered=" + visibleMarkers.size)
                     if (visibleMarkers.size > 1000) {
