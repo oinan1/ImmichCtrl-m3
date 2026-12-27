@@ -100,6 +100,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -107,6 +108,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.mutableFloatStateOf
@@ -295,7 +297,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         isBackEnabled = !closing,
         onBackCancelled = {
             startY = Float.NaN
-            flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f)) }
+            flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f, visibilityThreshold = 0.001f)) }
         },
         onBackCompleted = {
             closing = true
@@ -306,6 +308,11 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
             }
         },
     )
+    // 飞行中：进场 open<1、手势 peel>0（含取消回弹）、退场 closing。
+    // 内容层据此「立即」隐藏（不是渐隐），FlyCanvas 全权接管；变淡的只有 FlyCanvas 里的黑底。
+    val flying by remember {
+        derivedStateOf { closing || open.value < 0.999f || peel.value > 0f }
+    }
     val isTrash = sourceKey == "trash"
     val isLocked = sourceKey == "locked"
     val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
@@ -455,9 +462,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         // 内容层：黑背景 + pager + 控件；飞行（进场/退场/手势）时隐藏或随手势渐隐，露出网格
         BoxWithConstraints(
             Modifier.fillMaxSize().graphicsLayer {
-                alpha = if (closing || open.value < 0.999f) 0f
-                        else if (peel.value > 0f) 1f - peel.value
-                        else 1f
+                alpha = if (flying) 0f else 1f
             }.background(androidx.compose.ui.graphics.Color.Black),
         ) {
         // 长按视频时的 2 倍速胶囊
@@ -830,7 +835,8 @@ VideoControls(
             peel = { peel.value },
             direction = { direction },
             dragY = { dragY },
-            visible = open.value < 0.999f || closing || peel.value > 0f,
+            closing = closing,
+            visible = flying,
         )
     }
 }
@@ -854,6 +860,7 @@ private fun FlyCanvas(
     peel: () -> Float,
     direction: () -> Float,
     dragY: () -> Float,
+    closing: Boolean,
     visible: Boolean,
 ) {
     if (asset == null || cell == null || !visible) return
@@ -873,11 +880,20 @@ private fun FlyCanvas(
         }
     )
 
-    Canvas(Modifier.fillMaxSize().zIndex(10f)) {
-        val painter = if (full.state.value is AsyncImagePainter.State.Success) full else thumb ?: full
+    // 格子坐标是 boundsInWindow（相对整个窗口）；FlyCanvas 若被状态栏/内边距推开，
+    // 要减掉自己的窗口原点，才对得上本地绘制坐标。
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Canvas(
+        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.positionInWindow() }
+    ) {
+        // 退场锁缩略图（飞回途中不因高清图加载完成而换图源）
+        val painter = if (closing) (thumb ?: full)
+                      else if (full.state.value is AsyncImagePainter.State.Success) full
+                      else thumb ?: full
         val image = painter.intrinsicSize.takeIf {
             it != Size.Unspecified && it.width > 0 && it.height > 0
         } ?: cell.size
+        val target = cell.translate(-origin)
 
         val fitSize = image * min(size.width / image.width, size.height / image.height)
 
@@ -890,7 +906,7 @@ private fun FlyCanvas(
         )
 
         val t = open()
-        val rect = lerp(cell, peeled, t)
+        val rect = lerp(target, peeled, t)
 
         drawRect(Color.Black, alpha = (t * (1f - 0.45f * p)).coerceIn(0f, 1f))
 
