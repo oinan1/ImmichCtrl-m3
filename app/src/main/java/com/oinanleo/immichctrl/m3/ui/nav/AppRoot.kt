@@ -459,9 +459,8 @@ private fun MainScaffold() {
     val sideNav = settings.sideNav && !readOnly
     val mainTabs = if (sideNav) topDestinations.take(3) else topDestinations
     val selectedIndex = mainTabs.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
-    val inViewer = dest?.hasRoute(ViewerRoute::class) == true
-    // Full-screen photos and videos keep a black status bar: no tinted strip over the picture.
-    val fullScreenMedia = inViewer || dest?.let { d -> d.hasRoute(ExternalViewRoute::class) || d.hasRoute(TrimRoute::class) || d.hasRoute(MemoryRoute::class) || d.hasRoute(SlideshowRoute::class) } == true
+    val viewerController = rememberViewerController(navController)
+    val cellBounds = remember { CellBounds() }
     val hideTabs = remember { mutableStateOf(false) }
 
     // Android 13's notification permission: asked once, by itself, when the main screens show and something
@@ -482,7 +481,7 @@ private fun MainScaffold() {
         c.openRequests.value = null
         when {
             req.startsWith("memory:") -> navigator.navigate(MemoryRoute(req.removePrefix("memory:")))
-            req.startsWith("asset:") -> req.removePrefix("asset:").let { id -> navigator.navigate(ViewerRoute("open:$id", 0, id)) }
+            req.startsWith("asset:") -> req.removePrefix("asset:").let { id -> viewerController.open("open:$id", 0, id) }
             req == "admin" -> if (c.sessions.active.value?.account?.isAdmin == true && !readOnly) navigator.navigate(AdminRoute)
             req == "backup" -> if (!readOnly) navigator.navigate(BackupRoute)
         }
@@ -515,9 +514,6 @@ private fun MainScaffold() {
         }
     }
 
-    val thumbBounds = remember { mutableStateMapOf<String, Rect>() }
-    val viewerAssetId = remember { mutableStateOf<String?>(null) }
-
     // 非照片的一级页面按系统返回键回到照片（而不是退出应用）。
     val isPhotos = dest?.hierarchy?.any { it.hasRoute(PhotosRoute::class) } == true
     BackHandler(enabled = isTopLevelDestination(dest) && !isPhotos) {
@@ -532,10 +528,11 @@ private fun MainScaffold() {
         LocalNavigator provides navigator,
         LocalHideTabs provides hideTabs,
         LocalIsTopLevel provides isTopLevelDestination(dest),
-        LocalThumbBounds provides thumbBounds,
-        LocalViewerAssetId provides viewerAssetId,
+        LocalViewerController provides viewerController,
+        LocalCellBounds provides cellBounds,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
+        Box(Modifier.fillMaxSize()) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
             // 而不是销毁重建——否则宽屏下打开/关闭照片的转场动画会丢失。
             val railState = rememberWideNavigationRailState()
@@ -605,6 +602,8 @@ private fun MainScaffold() {
                 body()
             }
         }
+            ViewerOverlay(viewerController, cellBounds, navController)
+        }
     }
 }
 
@@ -665,6 +664,8 @@ private fun PhoneScaffold() {
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
     val selectedIndex = phoneDestinations.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+    val viewerController = rememberViewerController(navController)
+    val cellBounds = remember { CellBounds() }
     val hideTabs = remember { mutableStateOf(false) }
 
     // Photos and videos other apps open in ImmichCtrl.
@@ -687,7 +688,12 @@ private fun PhoneScaffold() {
         }
     }
 
-    CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
+    CompositionLocalProvider(
+        LocalNavigator provides navigator,
+        LocalHideTabs provides hideTabs,
+        LocalViewerController provides viewerController,
+        LocalCellBounds provides cellBounds,
+    ) {
         Box(Modifier.fillMaxSize()) {
             PhoneLayout(
                 navController = navController,
@@ -697,6 +703,7 @@ private fun PhoneScaffold() {
                 tabs = phoneDestinations,
                 host = { PhoneNavHost(it) },
             )
+            ViewerOverlay(viewerController, cellBounds, navController)
         }
     }
 }
@@ -719,20 +726,6 @@ private fun PhoneNavHost(navController: NavHostController) {
         composable<LocalAlbumRoute> {
             val r = it.toRoute<LocalAlbumRoute>()
             Page { LocalAlbumScreen(r.bucketId, r.name) }
-        }
-        composable<ViewerRoute>(
-            // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = { EnterTransition.None },
-            exitTransition = { fadeOut(tween(180)) },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
-        ) {
-            val r = it.toRoute<ViewerRoute>()
-            android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
-            val scope = this
-            CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { Box(Modifier.fillMaxSize()) { ViewerScreen(r.source, r.index, r.assetId) } }
-            }
         }
         composable<ExternalViewRoute> { DarkScreen { ExternalViewScreen() } }
         composable<TrimRoute> {
@@ -807,20 +800,6 @@ private fun AppNavHost(navController: NavHostController) {
         exitTransition = { fadeOut(tween(150)) },
 ) { Page { YouScreen() } }
 
-        composable<ViewerRoute>(
-            // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = { EnterTransition.None },
-            exitTransition = { fadeOut(tween(180)) },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
-        ) {
-            val r = it.toRoute<ViewerRoute>()
-            android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
-            val scope = this
-            CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { Box(Modifier.fillMaxSize()) { ViewerScreen(r.source, r.index, r.assetId) } }
-            }
-        }
         composable<AlbumsRoute>(
         enterTransition = { fadeIn(tween(150)) },
         exitTransition = { fadeOut(tween(150)) },

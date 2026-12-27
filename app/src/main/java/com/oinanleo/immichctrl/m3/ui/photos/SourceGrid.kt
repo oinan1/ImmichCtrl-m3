@@ -36,6 +36,7 @@ import com.oinanleo.immichctrl.m3.ui.components.LoaderStore
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.nav.LocalHideTabs
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.nav.LocalViewerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -95,8 +96,7 @@ fun SourceGrid(
     openViewer: ((String, Int, String) -> Unit)? = null,
 ) {
     val c = LocalContext.current.container
-    val nav = LocalNavigator.current
-    val thumbBounds = LocalThumbBounds.current
+    val viewerController = LocalViewerController.current
     val hideTabs = LocalHideTabs.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -120,8 +120,8 @@ fun SourceGrid(
                         openViewer.invoke(source.key, i, a.id)
                     }
                     else { i, a ->
-                        android.util.Log.w("ViewerOpen", "path=navViewer src=${source.key} id=${a.id}")
-                        nav.viewer(source.key, i, a.id)
+                        android.util.Log.w("ViewerOpen", "path=openViewer src=${source.key} id=${a.id}")
+                        viewerController.open(source.key, i, a.id)
                     },
                 groupBy = groupBy ?: settings.groupBy,
                 state = state,

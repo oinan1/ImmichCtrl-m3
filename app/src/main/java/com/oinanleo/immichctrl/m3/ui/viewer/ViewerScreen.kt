@@ -264,56 +264,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val pageAsset: Asset? = source.assetAt(pager.currentPage)
     // A photo picked from the stack strip takes the place of the stack's cover.
     val current: Asset? = stackShown ?: pageAsset
-    // 单 Canvas 飞入飞出：同一张图只改矩形（对齐参考实现）
-    val thumbBounds = LocalThumbBounds.current
-    val viewerAssetId = LocalViewerAssetId.current
-    val flyScope = rememberCoroutineScope()
-    val open = remember { Animatable(0f) }
-    val peel = remember { Animatable(0f) }
-    var closing by remember { mutableStateOf(false) }
-
-    val flight = spring(dampingRatio = 1f, stiffness = 700f, visibilityThreshold = 0.001f)
-    LaunchedEffect(Unit) {
-        viewerAssetId.value = startId
-        open.animateTo(1f, flight)
-    }
-
-    var direction by remember { mutableFloatStateOf(1f) }
-    var startY by remember { mutableFloatStateOf(Float.NaN) }
-    var dragY by remember { mutableFloatStateOf(0f) }
-    val flyNavState = rememberNavigationEventState(NavigationEventInfo.None, listOf(NavigationEventInfo.None))
-    LaunchedEffect(flyNavState) {
-        snapshotFlow { flyNavState.transitionState }.collect { st ->
-            if (st is NavigationEventTransitionState.InProgress) {
-                val event = st.latestEvent
-                if (startY.isNaN()) startY = event.touchY
-                dragY = event.touchY - startY
-                direction = if (event.swipeEdge == NavigationEvent.EDGE_RIGHT) -1f else 1f
-                peel.snapTo(event.progress)
-            }
-        }
-    }
-    NavigationBackHandler(
-        state = flyNavState,
-        isBackEnabled = !closing,
-        onBackCancelled = {
-            startY = Float.NaN
-            flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f, visibilityThreshold = 0.001f)) }
-        },
-        onBackCompleted = {
-            closing = true
-            viewerAssetId.value = current?.id
-            flyScope.launch {
-                open.animateTo(0f, flight)
-                dismiss()
-            }
-        },
-    )
-    // 飞行中：进场 open<1、手势 peel>0（含取消回弹）、退场 closing。
-    // 内容层据此「立即」隐藏（不是渐隐），FlyCanvas 全权接管；变淡的只有 FlyCanvas 里的黑底。
-    val flying by remember {
-        derivedStateOf { closing || open.value < 0.999f || peel.value > 0f }
-    }
     val isTrash = sourceKey == "trash"
     val isLocked = sourceKey == "locked"
     val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
@@ -325,6 +275,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     fun timelinePreview() {
         val t = current ?: return
         c.focusAsset.value = t.id
+        dismiss()
         nav.nav.navigate(PhotosRoute) {
             popUpTo(PhotosRoute) { inclusive = false }
             launchSingleTop = true
@@ -455,17 +406,10 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         val ctl = window?.let { WindowCompat.getInsetsController(it, view) }
         ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (chrome) ctl?.show(WindowInsetsCompat.Type.systemBars()) else ctl?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()); viewerAssetId.value = null }
+        onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    val screenSize = LocalWindowInfo.current.containerSize
-    Box(Modifier.fillMaxSize()) {
-        // 内容层：黑背景 + pager + 控件；飞行（进场/退场/手势）时隐藏或随手势渐隐，露出网格
-        BoxWithConstraints(
-            Modifier.fillMaxSize().graphicsLayer {
-                alpha = if (flying) 0f else 1f
-            }.background(androidx.compose.ui.graphics.Color.Black),
-        ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // 长按视频时的 2 倍速胶囊
         if (speedBoost) {
             Row(
@@ -827,19 +771,6 @@ VideoControls(
         }
         }
     }
-        // 飞入飞出 Canvas：压在内容层之上，只在进场/退场/手势时绘制
-        FlyCanvas(
-            asset = current,
-            cell = current?.id?.let { thumbBounds?.get(it) },
-            screen = screenSize,
-            open = { open.value },
-            peel = { peel.value },
-            direction = { direction },
-            dragY = { dragY },
-            closing = closing,
-            visible = flying,
-        )
-    }
 }
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
@@ -849,74 +780,4 @@ private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem
     data class Toggle(val checked: Boolean, val icon: ImageVector, val label: String, val onToggle: (Boolean) -> Unit) : VItem
     data object Divider : VItem
-}
-
-/** 单 Canvas 飞入飞出：同一张图只改矩形位置，进场缩略图直接画、高清图原地替换。 */
-@Composable
-private fun FlyCanvas(
-    asset: Asset?,
-    cell: Rect?,
-    screen: IntSize,
-    open: () -> Float,
-    peel: () -> Float,
-    direction: () -> Float,
-    dragY: () -> Float,
-    closing: Boolean,
-    visible: Boolean,
-) {
-    if (asset == null || cell == null || !visible) return
-    val context = LocalContext.current
-    val c = context.container
-    val thumb = remember(asset.id) {
-        context.imageLoader.memoryCache
-            ?.get(MemoryCache.Key("thumb-${asset.id}"))
-            ?.image?.asPainter(context)
-    }
-    val full = rememberAsyncImagePainter(
-        remember(asset.id, screen) {
-            ImageRequest.Builder(context)
-                .data(c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12)))
-                .size(screen.width, screen.height)
-                .build()
-        }
-    )
-
-    // 格子坐标是 boundsInWindow（相对整个窗口）；FlyCanvas 若被状态栏/内边距推开，
-    // 要减掉自己的窗口原点，才对得上本地绘制坐标。
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Canvas(
-        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.boundsInWindow().topLeft }
-    ) {
-        // 退场锁缩略图（飞回途中不因高清图加载完成而换图源）
-        val painter = if (closing) (thumb ?: full)
-                      else if (full.state.value is AsyncImagePainter.State.Success) full
-                      else thumb ?: full
-        val image = painter.intrinsicSize.takeIf {
-            it != Size.Unspecified && it.width > 0 && it.height > 0
-        } ?: cell.size
-        val target = cell.translate(-origin)
-
-        val fitSize = image * min(size.width / image.width, size.height / image.height)
-
-        val p = 1f - (1f - peel()) * (1f - peel())
-        val peeledSize = fitSize * (1f - 0.12f * p)
-        val peeledCenter = center + Offset(direction() * 24.dp.toPx() * p, dragY() * 0.15f * p)
-        val peeled = Rect(
-            peeledCenter - Offset(peeledSize.width / 2, peeledSize.height / 2),
-            peeledSize,
-        )
-
-        val t = open()
-        val rect = lerp(target, peeled, t)
-
-        drawRect(Color.Black, alpha = (t * (1f - 0.45f * p)).coerceIn(0f, 1f))
-
-        val crop = max(rect.width / image.width, rect.height / image.height)
-        val drawSize = image * crop
-        clipRect(rect.left, rect.top, rect.right, rect.bottom) {
-            translate(rect.center.x - drawSize.width / 2, rect.center.y - drawSize.height / 2) {
-                with(painter) { draw(drawSize) }
-            }
-        }
-    }
 }

@@ -54,6 +54,8 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import com.oinanleo.immichctrl.m3.ui.nav.LocalAnimatedScope
+import com.oinanleo.immichctrl.m3.ui.nav.LocalCellBounds
+import com.oinanleo.immichctrl.m3.ui.nav.LocalViewerController
 import com.oinanleo.immichctrl.m3.ui.nav.LocalSharedTransitionScope
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
@@ -78,7 +80,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.getValue
@@ -623,16 +626,11 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
 
 private const val SHARED_DISABLED = true  // 共享元素 morph 接管进出动画（对齐 ReFra）
 
-/** 缩略图在窗口中的位置（assetId -> Rect），供打开 viewer 的缩放动画使用。 */
-val LocalThumbBounds = compositionLocalOf<MutableMap<String, Rect>?> { null }
-
-/** 当前打开（正飞行）的照片 id：网格里对应缩略图据此隐藏，避免与查看页飞入图重叠。 */
-val LocalViewerAssetId = compositionLocalOf<MutableState<String?>> { error("LocalViewerAssetId not provided") }
-
 @Composable
 private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int, indicator: Boolean) {
-    val thumbBounds = LocalThumbBounds.current
-    val viewerAssetId = LocalViewerAssetId.current
+    val cellBounds = LocalCellBounds.current
+    val viewerController = LocalViewerController.current
+    DisposableEffect(a.id) { onDispose { cellBounds.unregister(a.id) } }
     val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
     // 选中时照片变圆形（带过渡动画）
     val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
@@ -653,7 +651,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
         targetValue = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "sel-cell-bg",
     )
-    Box(Modifier.fillMaxSize().background(cellBg).onGloballyPositioned { thumbBounds?.set(a.id, it.boundsInWindow()) }) {
+    Box(Modifier.fillMaxSize().background(cellBg).onGloballyPositioned { cellBounds.register(a.id, it, "thumb-${a.id}") }) {
         AssetThumb(
             a,
             Modifier
@@ -662,7 +660,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
                 .clip(RoundedCornerShape(corner))
                 .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier)
                 .then(sharedModifier)
-                .graphicsLayer { alpha = if (viewerAssetId.value == a.id) 0f else 1f },
+                .graphicsLayer { alpha = if (viewerController.current?.assetId == a.id) 0f else 1f },
             size = if (cols <= 2) "preview" else "thumbnail",
         )
         if (selecting) {

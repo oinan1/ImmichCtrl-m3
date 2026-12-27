@@ -25,8 +25,6 @@ class Navigator(val nav: NavHostController) {
         fun shouldPop(hasPrevious: Boolean, currentResumed: Boolean): Boolean = hasPrevious && currentResumed
     }
 
-    fun viewer(source: String, index: Int, assetId: String) = navigate(ViewerRoute(source, index, assetId))
-
     fun album(id: String?) {
         if (!id.isNullOrBlank()) navigate(AlbumRoute(id))
     }
