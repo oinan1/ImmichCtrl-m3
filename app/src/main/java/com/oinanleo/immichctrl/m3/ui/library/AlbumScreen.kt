@@ -141,6 +141,7 @@ fun AlbumScreen(id: String) {
 private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
+    val viewerController = LocalViewerController.current
     val isOwner = a.ownerUserId == c.me
     val canEdit = isOwner || a.albumUsers.any { it.user.id == c.me && it.role == "editor" }
     val source = rememberTimeline("album:${a.id}", TimelineQuery(albumId = a.id, order = a.order))
@@ -202,7 +203,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                         }
                         add(MenuEntry.Divider)
                         add(MenuEntry.Item(stringResource(R.string.play_as_slideshow), onClick = {
-                            if (source.total > 0) source.assetAt(0)?.let { LocalViewerController.current.open(source.key, 0, it.id) }
+                            if (source.total > 0) source.assetAt(0)?.let { viewerController.open(source.key, 0, it.id) }
                         }))
                         if (isOwner && !readOnly) {
                             add(MenuEntry.Divider)

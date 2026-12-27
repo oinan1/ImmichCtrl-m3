@@ -216,6 +216,7 @@ fun MapScreen() {
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
+    val viewerController = LocalViewerController.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val styleUrl = rememberMapStyleUrl()
     val markers = rememberLoader("map") {
@@ -241,7 +242,7 @@ fun MapScreen() {
     fun openAsset(asset: Asset) {
         val key = "map:${asset.id}"
         Sources.register(ListSource(key, c.appScope) { listOf(asset) })
-        LocalViewerController.current.open(key, 0, asset.id)
+        viewerController.open(key, 0, asset.id)
     }
 
     Box(Modifier.fillMaxSize()) {
