@@ -884,7 +884,7 @@ private fun FlyCanvas(
     // 要减掉自己的窗口原点，才对得上本地绘制坐标。
     var origin by remember { mutableStateOf(Offset.Zero) }
     Canvas(
-        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.positionInWindow() }
+        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.boundsInWindow().topLeft }
     ) {
         // 退场锁缩略图（飞回途中不因高清图加载完成而换图源）
         val painter = if (closing) (thumb ?: full)
