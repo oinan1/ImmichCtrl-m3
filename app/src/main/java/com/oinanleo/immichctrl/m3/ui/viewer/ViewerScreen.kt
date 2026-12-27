@@ -138,8 +138,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
-import com.oinanleo.immichctrl.m3.ui.photos.LocalViewerAssetId
 import coil3.imageLoader
 import coil3.memory.MemoryCache
 import coil3.compose.asPainter

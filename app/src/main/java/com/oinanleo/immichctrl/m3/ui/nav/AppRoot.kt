@@ -170,8 +170,6 @@ import com.oinanleo.immichctrl.m3.ui.settings.AdminScreen
 import com.oinanleo.immichctrl.m3.ui.settings.SettingsScreen
 import com.oinanleo.immichctrl.m3.ui.settings.YouScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.ViewerScreen
-import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
-import com.oinanleo.immichctrl.m3.ui.photos.LocalViewerAssetId
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Rect
 import androidx.activity.compose.BackHandler

@@ -100,6 +100,7 @@ import com.oinanleo.immichctrl.m3.ui.components.countLabel
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
 import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.nav.LocalViewerController
 import com.oinanleo.immichctrl.m3.ui.nav.MapRoute
 import com.oinanleo.immichctrl.m3.ui.viewer.rememberMapStyleUrl
 import com.oinanleo.immichctrl.m3.ui.nav.PlaceRoute
@@ -240,7 +241,7 @@ fun MapScreen() {
     fun openAsset(asset: Asset) {
         val key = "map:${asset.id}"
         Sources.register(ListSource(key, c.appScope) { listOf(asset) })
-        nav.viewer(key, 0, asset.id)
+        LocalViewerController.current.open(key, 0, asset.id)
     }
 
     Box(Modifier.fillMaxSize()) {

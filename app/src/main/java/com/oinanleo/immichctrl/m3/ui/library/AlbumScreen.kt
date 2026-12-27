@@ -106,6 +106,7 @@ import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.components.shortDate
 import com.oinanleo.immichctrl.m3.ui.components.toast
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.nav.LocalViewerController
 import com.oinanleo.immichctrl.m3.ui.nav.PickAssetsRoute
 import com.oinanleo.immichctrl.m3.ui.photos.AssetGrid
 import com.oinanleo.immichctrl.m3.ui.photos.SelectionContext
@@ -201,7 +202,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                         }
                         add(MenuEntry.Divider)
                         add(MenuEntry.Item(stringResource(R.string.play_as_slideshow), onClick = {
-                            if (source.total > 0) source.assetAt(0)?.let { nav.viewer(source.key, 0, it.id) }
+                            if (source.total > 0) source.assetAt(0)?.let { LocalViewerController.current.open(source.key, 0, it.id) }
                         }))
                         if (isOwner && !readOnly) {
                             add(MenuEntry.Divider)
