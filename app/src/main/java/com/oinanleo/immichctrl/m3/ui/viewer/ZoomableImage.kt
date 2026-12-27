@@ -189,6 +189,7 @@ fun ZoomableImage(
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
+            crossfade = false,
         )
         if (wantOriginal && localFile == null) {
             AsyncImage(

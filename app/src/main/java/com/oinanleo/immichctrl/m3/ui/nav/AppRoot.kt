@@ -744,15 +744,7 @@ private fun PhoneNavHost(navController: NavHostController) {
 private fun Page(content: @Composable () -> Unit) {
     val dark = com.oinanleo.immichctrl.m3.ui.theme.LocalDark.current
     val bg = if (dark) MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color(0xFFF3F4F7)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                clip = true
-                shape = RoundedCornerShape(28.dp)
-            }
-            .background(bg),
-    ) {
+    Box(Modifier.fillMaxSize().background(bg)) {
         content()
     }
 }

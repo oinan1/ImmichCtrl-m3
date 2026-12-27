@@ -217,7 +217,7 @@ private enum class Overlay { NONE, TEXT, FACES }
  * Tap to show or hide the controls; swipe down to close, up for details.
  */
 @Composable
-fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, backProgress: () -> Float = { 0f }, onCurrentAsset: (String) -> Unit = {}) {
+fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, onCloseImmediate: (() -> Unit)? = null, backProgress: () -> Float = { 0f }, onCurrentAsset: (Int, String) -> Unit = { _, _ -> }) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val dismiss = onDismiss ?: { nav.back() }
@@ -273,7 +273,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     fun timelinePreview() {
         val t = current ?: return
         c.focusAsset.value = t.id
-        dismiss()
+        onCloseImmediate?.invoke()
         nav.nav.navigate(PhotosRoute) {
             popUpTo(PhotosRoute) { inclusive = false }
             launchSingleTop = true
@@ -377,7 +377,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         overlay = Overlay.NONE
         stackShown = null
         stack = null
-        source.assetAt(pager.currentPage)?.id?.let(onCurrentAsset)
+        source.assetAt(pager.currentPage)?.id?.let { onCurrentAsset(pager.currentPage, it) }
     }
     // Load the stack for photos that have one.
     LaunchedEffect(pageAsset?.id) {

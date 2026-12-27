@@ -232,7 +232,8 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
                     startIndex = state.index,
                     startId = state.assetId,
                     onDismiss = { close() },
-                    onCurrentAsset = { id -> controller.setCurrent(state.index, id) },
+                    onCloseImmediate = { controller.dismiss() },
+                    onCurrentAsset = { index, id -> controller.setCurrent(index, id) },
                 )
             }
         }
