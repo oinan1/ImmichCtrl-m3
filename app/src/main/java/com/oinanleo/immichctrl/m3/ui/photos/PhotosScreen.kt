@@ -222,7 +222,7 @@ fun PhotosScreen() {
                 .fillMaxWidth()
                 .then(if (topBarMeasured) Modifier.height(with(density) { visibleHeightPx.toDp() }) else Modifier)
                 .clipToBounds()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(pageBg, pageBg.copy(alpha = 0f))))
+                .background(pageBg)
                 .statusBarsPadding(),
         ) {
             Column(

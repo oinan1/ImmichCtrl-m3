@@ -18,7 +18,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -102,12 +105,16 @@ fun ViewerOverlay(state: ViewerOverlayState) {
         onBackCompleted = { state.hide() },
     )
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    var windowOffset by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { windowOffset = it.positionInWindow() }) {
         val winW = constraints.maxWidth.toFloat()
         val winH = constraints.maxHeight.toFloat()
         // 缩框保护：缩略图 bounds 无效(宽高<8px，如首帧未布局)时降级为全屏，避免 scale 塌缩成中央小块
         val tb = state.thumbBounds
-        val start = if (tb != null && tb.width >= 8f && tb.height >= 8f) tb else Rect(0f, 0f, winW, winH)
+        val start = if (tb != null && tb.width >= 8f && tb.height >= 8f) {
+            // thumbBounds 是窗口坐标，减去本容器在窗口中的偏移得到本地坐标
+            Rect(tb.left - windowOffset.x, tb.top - windowOffset.y, tb.right - windowOffset.x, tb.bottom - windowOffset.y)
+        } else Rect(0f, 0f, winW, winH)
         val startW = (start.right - start.left).coerceAtLeast(1f)
         val startH = (start.bottom - start.top).coerceAtLeast(1f)
         val centerX = (start.left + start.right) / 2f

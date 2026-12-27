@@ -87,8 +87,6 @@ fun ZoomableImage(
         offset = clamp(newOffset, target)
     }
 
-    val blur = remember(asset.thumbhash) { ThumbHash.bitmap(asset.thumbhash)?.asImageBitmap() }
-
     Box(
         modifier
             .fillMaxSize()
@@ -175,7 +173,6 @@ fun ZoomableImage(
                 alpha = 1f - fade
             },
     ) {
-        if (blur != null) Image(blur, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         // Photos on this phone (or saved offline) are shown from the file; the rest from the server.
         val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
         val isPrivate = asset.visibility == "locked"
