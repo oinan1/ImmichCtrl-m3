@@ -291,7 +291,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     if (confirmLeave) {
         ConfirmDialog(stringResource(R.string.leave_2, a.albumName), stringResource(R.string.you_ll_no_longer_see_this_album), stringResource(R.string.leave), onDismiss = { confirmLeave = false }) {
             confirmLeave = false
-            c.runTask(Strings.str(R.string.left_the_album)) { c.api.removeAlbumUser(a.id, "me"); onGone() }
+            c.runTask(Strings.str(R.string.left_the_album)) { c.api.removeAlbumUser(a.id, c.me); onGone() }
         }
     }
     if (linkOptions) {
