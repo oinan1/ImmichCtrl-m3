@@ -91,7 +91,14 @@ fun AssetThumb(
     val c = LocalContext.current.container
     val url = remember(assetId, size, localUri) { localUri ?: c.api.thumbnailUrl(assetId, size, thumbhash?.take(12)) }
     val blur = rememberBlur(thumbhash)
-    val model = privateImageModel(url, isPrivate)
+    val platformContext = coil3.compose.LocalPlatformContext.current
+    val model = remember(url, isPrivate, assetId) {
+        val builder = coil3.request.ImageRequest.Builder(platformContext)
+            .data(url)
+            .memoryCacheKey("thumb-$assetId")
+        if (isPrivate) builder.diskCachePolicy(coil3.request.CachePolicy.DISABLED)
+        builder.build()
+    }
     val gate = remember(url) { BlurGate() }
     val scope = rememberCoroutineScope()
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
@@ -422,9 +429,9 @@ fun Badge(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null
 
 /** The thumbnail for any [com.oinanleo.immichctrl.m3.data.api.Asset], wherever it lives. */
 @Composable
-fun AssetThumb(asset: com.oinanleo.immichctrl.m3.data.api.Asset, modifier: Modifier = Modifier, size: String = "thumbnail") =
+fun AssetThumb(asset: com.oinanleo.immichctrl.m3.data.api.Asset, modifier: Modifier = Modifier, size: String = "thumbnail", contentScale: ContentScale = ContentScale.Crop) =
     AssetThumb(
-        asset.id, asset.thumbhash, modifier, size,
+        asset.id, asset.thumbhash, modifier, size, contentScale,
         localUri = if (asset.isLocalOnly || asset.localUri?.startsWith("file:") == true) asset.localUri else null,
         isPrivate = asset.visibility == "locked",
     )

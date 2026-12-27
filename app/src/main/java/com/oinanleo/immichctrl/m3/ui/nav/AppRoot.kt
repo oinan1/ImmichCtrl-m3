@@ -719,7 +719,7 @@ private fun PhoneNavHost(navController: NavHostController) {
             val r = it.toRoute<ViewerRoute>()
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { ViewerScreen(r.source, r.index, r.assetId) }
+                Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }
             }
         }
         composable<ExternalViewRoute> { DarkScreen { ExternalViewScreen() } }
@@ -815,7 +815,7 @@ private fun AppNavHost(navController: NavHostController) {
             val r = it.toRoute<ViewerRoute>()
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { ViewerScreen(r.source, r.index, r.assetId) }
+                Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }
             }
         }
         composable<AlbumsRoute>(

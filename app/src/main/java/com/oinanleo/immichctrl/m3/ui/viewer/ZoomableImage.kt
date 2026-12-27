@@ -179,8 +179,16 @@ fun ZoomableImage(
         // Photos on this phone (or saved offline) are shown from the file; the rest from the server.
         val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
         val isPrivate = asset.visibility == "locked"
+        val platformContext = coil3.compose.LocalPlatformContext.current
+        val previewModel = remember(asset.id, localFile, isPrivate) {
+            val builder = coil3.request.ImageRequest.Builder(platformContext)
+                .data(localFile ?: c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12)))
+                .placeholderMemoryCacheKey("thumb-${asset.id}")
+            if (isPrivate) builder.diskCachePolicy(coil3.request.CachePolicy.DISABLED)
+            builder.build()
+        }
         AsyncImage(
-            model = localFile ?: com.oinanleo.immichctrl.m3.ui.components.privateImageModel(c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12)), isPrivate),
+            model = previewModel,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,

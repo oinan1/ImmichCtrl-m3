@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.util.lerp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
@@ -111,7 +112,7 @@ fun ViewerOverlay(state: ViewerOverlayState) {
             Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .graphicsLayer { alpha = 1f - backAnim.value },
+                .graphicsLayer { alpha = (1f - backAnim.value * 2.5f).coerceIn(0.15f, 1f) },
         )
 
         if (shown) {
@@ -143,6 +144,7 @@ fun ViewerOverlay(state: ViewerOverlayState) {
                         translationY = lerp(centerY - winH / 2f, 0f, p)
                     },
                 size = "preview",
+                contentScale = ContentScale.Fit,
             )
         }
     }

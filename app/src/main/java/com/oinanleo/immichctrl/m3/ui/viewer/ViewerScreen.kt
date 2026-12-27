@@ -368,7 +368,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // 长按视频时的 2 倍速胶囊
         if (speedBoost) {
             Row(
@@ -478,7 +478,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         }
 
         // ---- Top bar ----
-        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = 1f - backProgress() }) {
+        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = (1f - backProgress() * 3f).coerceIn(0f, 1f) }) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -576,7 +576,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
             chrome && current != null && overlay == Overlay.NONE,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = 1f - backProgress() },
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = (1f - backProgress() * 3f).coerceIn(0f, 1f) },
         ) {
             val a = current ?: return@AnimatedVisibility
             Column(
