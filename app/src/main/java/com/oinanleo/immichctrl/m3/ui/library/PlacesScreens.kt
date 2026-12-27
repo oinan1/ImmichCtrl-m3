@@ -386,7 +386,7 @@ private fun MapLibreView(
                                     Expression.stop(18f, 3f),
                                 ),
                             ),
-                            PropertyFactory.heatmapWeight(0.5f),
+                            PropertyFactory.heatmapWeight(0.15f),
                             PropertyFactory.heatmapIntensity(
                                 Expression.interpolate(
                                     Expression.exponential(1f),
