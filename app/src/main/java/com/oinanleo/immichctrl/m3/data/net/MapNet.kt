@@ -34,11 +34,13 @@ object MapNet {
 
     /** Main thread only, like `MapLibre.getInstance`. */
     fun init(context: Context): MapLibre {
+        android.util.Log.d("PhotoMap", "[T] MapNet.init start installed=" + installed + " thread=" + Thread.currentThread().name)
         val instance = MapLibre.getInstance(context)
         if (!installed) {
             HttpRequestUtil.setOkHttpClient(client())
             installed = true
         }
+        android.util.Log.d("PhotoMap", "[T] MapNet.init done")
         return instance
     }
 }

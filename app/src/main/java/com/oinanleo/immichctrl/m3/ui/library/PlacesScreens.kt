@@ -323,8 +323,11 @@ private fun MapLibreView(
     val visible by androidx.compose.runtime.rememberUpdatedState(onVisible)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember {
+        android.util.Log.d("PhotoMap", "[T] MapView create start thread=" + Thread.currentThread().name)
         com.oinanleo.immichctrl.m3.data.net.MapNet.init(context)
-        MapView(context).apply { onCreate(null) }
+        val mv = MapView(context).apply { onCreate(null) }
+        android.util.Log.d("PhotoMap", "[T] MapView create done")
+        mv
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
 
@@ -339,10 +342,13 @@ private fun MapLibreView(
             }
         }
         lifecycle.addObserver(observer)
+        android.util.Log.d("PhotoMap", "[T] MapView onStart(manual)")
         mapView.onStart()
+        android.util.Log.d("PhotoMap", "[T] MapView onResume(manual)")
         mapView.onResume()
         onDispose {
             lifecycle.removeObserver(observer)
+            android.util.Log.d("PhotoMap", "[T] MapView onPause/onStop/onDestroy")
             mapView.onPause()
             mapView.onStop()
             mapView.onDestroy()
@@ -351,16 +357,20 @@ private fun MapLibreView(
 
     LaunchedEffect(mapView, styleUrl, markers) {
         mapView.getMapAsync { m ->
+            android.util.Log.d("PhotoMap", "[T] getMapAsync callback")
             map = m
             onMapReady(m)
             m.uiSettings.isRotateGesturesEnabled = false
             m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+                android.util.Log.d("PhotoMap", "[T] setStyle callback")
                 style.removeLayer("heat")
                 style.removeSource("photos")
                 val source = GeoJsonSource("photos", FeatureCollection.fromFeatures(emptyList()))
+                android.util.Log.d("PhotoMap", "[T] addSource")
                 style.addSource(source)
                 // 热力图：紫 → 蓝 → 绿 → 黄 → 红粉，密度越高越靠红。半径随缩放变化：
                 // 缩小时半径大 → 合并成大块；放大时半径小 → 散开成小点。
+                android.util.Log.d("PhotoMap", "[T] addLayer(heat)")
                 style.addLayer(
                     HeatmapLayer("heat", "photos")
                         .withProperties(
@@ -410,6 +420,7 @@ private fun MapLibreView(
                         visibleMarkers = visibleMarkers.filterIndexed { i, _ -> i % step == 0 }
                     }
                     android.util.Log.d("PhotoMap", "visible after sample=" + visibleMarkers.size)
+                    android.util.Log.d("PhotoMap", "[T] setGeoJson")
                     source.setGeoJson(
                         FeatureCollection.fromFeatures(
                             visibleMarkers.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
@@ -419,6 +430,7 @@ private fun MapLibreView(
                     android.util.Log.d("PhotoMap", "onVisible ids=" + visibleMarkers.size)
                 }
                 m.addOnCameraIdleListener { updateVisible() }
+                android.util.Log.d("PhotoMap", "[T] moveCamera start")
                 runCatching {
                     if (markers.size == 1) {
                         m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(markers[0].lat, markers[0].lon), 12.0))
