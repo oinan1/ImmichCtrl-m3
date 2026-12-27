@@ -107,6 +107,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.util.lerp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -227,6 +239,28 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val pageAsset: Asset? = source.assetAt(pager.currentPage)
     // A photo picked from the stack strip takes the place of the stack's cover.
     val current: Asset? = stackShown ?: pageAsset
+    // 预测返回：手势跟手缩回「当前照片」的网格缩略图，松手完成后 dismiss
+    val thumbBounds = LocalThumbBounds.current
+    val dismissScope = rememberCoroutineScope()
+    val backAnim = remember { Animatable(0f) }
+    val navState = rememberNavigationEventState(NavigationEventInfo.None, listOf(NavigationEventInfo.None))
+    val navTransition = navState.transitionState
+    LaunchedEffect(navTransition) {
+        if (navTransition is NavigationEventTransitionState.InProgress) {
+            backAnim.snapTo(navTransition.latestEvent.progress)
+        }
+    }
+    NavigationBackHandler(
+        state = navState,
+        isBackEnabled = chrome,
+        onBackCancelled = { dismissScope.launch { backAnim.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) } },
+        onBackCompleted = {
+            dismissScope.launch {
+                backAnim.animateTo(1f, tween(250, easing = FastOutSlowInEasing))
+                dismiss()
+            }
+        },
+    )
     val isTrash = sourceKey == "trash"
     val isLocked = sourceKey == "locked"
     val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
@@ -371,7 +405,25 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         onDispose { ctl?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val winSize = LocalWindowInfo.current.containerSize
+    BoxWithConstraints(
+        Modifier.fillMaxSize().graphicsLayer {
+            val p = backAnim.value
+            val cell = current?.id?.let { thumbBounds?.get(it) }
+            val winW = winSize.width.toFloat()
+            val winH = winSize.height.toFloat()
+            if (p > 0f && cell != null && cell.width >= 8f && cell.height >= 8f && winW > 0f && winH > 0f) {
+                val cw = cell.width
+                val ch = cell.height
+                val cx = (cell.left + cell.right) / 2f
+                val cy = (cell.top + cell.bottom) / 2f
+                scaleX = lerp(1f, cw / winW, p)
+                scaleY = lerp(1f, ch / winH, p)
+                translationX = lerp(0f, cx - winW / 2f, p)
+                translationY = lerp(0f, cy - winH / 2f, p)
+            }
+        },
+    ) {
         // 长按视频时的 2 倍速胶囊
         if (speedBoost) {
             Row(
