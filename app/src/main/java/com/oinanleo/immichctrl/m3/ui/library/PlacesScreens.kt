@@ -233,9 +233,13 @@ fun MapScreen() {
     LaunchedEffect(visibleIds) {
         if (visibleIds.isEmpty()) { visibleAssets = emptyList(); return@LaunchedEffect }
         loadingVisible = true
-        visibleAssets = runCatching {
+        val t0 = System.currentTimeMillis()
+        android.util.Log.d("PhotoMap", "[BATCH] start ids=" + visibleIds.size)
+        val got = runCatching {
             c.api.batchAssets(visibleIds).sortedByDescending { it.takenAtMs }
-        }.getOrDefault(emptyList())
+        }
+        android.util.Log.d("PhotoMap", "[BATCH] done count=" + got.getOrDefault(emptyList()).size + " cost=" + (System.currentTimeMillis() - t0) + "ms err=" + got.exceptionOrNull())
+        visibleAssets = got.getOrDefault(emptyList())
         loadingVisible = false
     }
 
@@ -413,8 +417,9 @@ private fun MapLibreView(
                 android.util.Log.d("PhotoMap", "markers total=" + markers.size)
                 fun updateVisible() {
                     val bounds = m.projection.visibleRegion.latLngBounds
+                    android.util.Log.d("PhotoMap", "[BOUNDS] SW=" + bounds.southwest.latitude + "," + bounds.southwest.longitude + " NE=" + bounds.northeast.latitude + "," + bounds.northeast.longitude)
                     var visibleMarkers = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
-                    android.util.Log.d("PhotoMap", "visible before sample=" + visibleMarkers.size)
+                    android.util.Log.d("PhotoMap", "[FILTER] filtered=" + visibleMarkers.size)
                     if (visibleMarkers.size > 1000) {
                         val step = visibleMarkers.size / 1000
                         visibleMarkers = visibleMarkers.filterIndexed { i, _ -> i % step == 0 }
