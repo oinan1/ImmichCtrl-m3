@@ -285,7 +285,7 @@ private fun FlightCanvas(
     var origin by remember { mutableStateOf(Offset.Zero) }
 
     Canvas(
-        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.boundsInWindow().topLeft },
+        Modifier.fillMaxSize().zIndex(10f).onGloballyPositioned { origin = it.positionInRoot() },
     ) {
         val painter = if (closing) (thumb ?: full)
                       else if (full.state.value is AsyncImagePainter.State.Success) full
