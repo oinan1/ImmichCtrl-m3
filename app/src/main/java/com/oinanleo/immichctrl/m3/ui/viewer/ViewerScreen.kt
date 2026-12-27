@@ -527,8 +527,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f), Color.Transparent)))
                     .statusBarsPadding()
-                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), Color.Transparent)))
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -625,7 +625,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         ) {
             val a = current ?: return@AnimatedVisibility
             Column(
-                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)))).navigationBarsPadding().padding(bottom = 16.dp),
+                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.7f)))).navigationBarsPadding().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 stack?.let { s ->
@@ -637,7 +637,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                 if (a.isVideo && vp != null) {
 VideoControls(
     vp,
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes.Card).padding(horizontal = 4.dp),
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(horizontal = 4.dp),
 )
                     Spacer(Modifier.height(10.dp))
                 }
