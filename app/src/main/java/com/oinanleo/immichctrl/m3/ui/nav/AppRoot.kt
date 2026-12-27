@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.compositionLocalOf
@@ -721,16 +722,16 @@ private fun PhoneNavHost(navController: NavHostController) {
         }
         composable<ViewerRoute>(
             // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = { fadeIn(tween(220)) },
+            enterTransition = { EnterTransition.None },
             exitTransition = { fadeOut(tween(180)) },
             popEnterTransition = { EnterTransition.None },
-            popExitTransition = { fadeOut(tween(220)) },
+            popExitTransition = { ExitTransition.None },
         ) {
             val r = it.toRoute<ViewerRoute>()
             android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }
+                Page { Box(Modifier.fillMaxSize()) { ViewerScreen(r.source, r.index, r.assetId) } }
             }
         }
         composable<ExternalViewRoute> { DarkScreen { ExternalViewScreen() } }
@@ -808,16 +809,16 @@ private fun AppNavHost(navController: NavHostController) {
 
         composable<ViewerRoute>(
             // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = { fadeIn(tween(220)) },
+            enterTransition = { EnterTransition.None },
             exitTransition = { fadeOut(tween(180)) },
             popEnterTransition = { EnterTransition.None },
-            popExitTransition = { fadeOut(tween(220)) },
+            popExitTransition = { ExitTransition.None },
         ) {
             val r = it.toRoute<ViewerRoute>()
             android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
             val scope = this
             CompositionLocalProvider(LocalAnimatedScope provides scope) {
-                Page { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { ViewerScreen(r.source, r.index, r.assetId) } }
+                Page { Box(Modifier.fillMaxSize()) { ViewerScreen(r.source, r.index, r.assetId) } }
             }
         }
         composable<AlbumsRoute>(

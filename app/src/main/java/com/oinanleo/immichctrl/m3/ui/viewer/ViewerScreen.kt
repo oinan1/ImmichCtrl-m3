@@ -130,6 +130,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.util.lerp
+import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -274,18 +275,28 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         open.animateTo(1f, flight)
     }
 
+    var direction by remember { mutableFloatStateOf(1f) }
+    var startY by remember { mutableFloatStateOf(Float.NaN) }
+    var dragY by remember { mutableFloatStateOf(0f) }
     val flyNavState = rememberNavigationEventState(NavigationEventInfo.None, listOf(NavigationEventInfo.None))
     LaunchedEffect(flyNavState) {
         snapshotFlow { flyNavState.transitionState }.collect { st ->
             if (st is NavigationEventTransitionState.InProgress) {
-                peel.snapTo(st.latestEvent.progress)
+                val event = st.latestEvent
+                if (startY.isNaN()) startY = event.touchY
+                dragY = event.touchY - startY
+                direction = if (event.swipeEdge == NavigationEvent.EDGE_RIGHT) -1f else 1f
+                peel.snapTo(event.progress)
             }
         }
     }
     NavigationBackHandler(
         state = flyNavState,
         isBackEnabled = !closing,
-        onBackCancelled = { flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f)) } },
+        onBackCancelled = {
+            startY = Float.NaN
+            flyScope.launch { peel.animateTo(0f, spring(stiffness = 600f)) }
+        },
         onBackCompleted = {
             closing = true
             viewerAssetId.value = current?.id
@@ -441,15 +452,14 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
 
     val screenSize = LocalWindowInfo.current.containerSize
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // 飞入飞出 Canvas：压在 pager 之上，只在进场/退场时绘制
-        FlyCanvas(
-            asset = current,
-            cell = current?.id?.let { thumbBounds?.get(it) },
-            screen = screenSize,
-            open = { open.value },
-            peel = { peel.value },
-            visible = open.value < 0.999f || closing,
-        )
+        // 内容层：黑背景 + pager + 控件；飞行（进场/退场/手势）时隐藏或随手势渐隐，露出网格
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = if (closing || open.value < 0.999f) 0f
+                        else if (peel.value > 0f) 1f - peel.value
+                        else 1f
+            }.background(androidx.compose.ui.graphics.Color.Black),
+        ) {
         // 长按视频时的 2 倍速胶囊
         if (speedBoost) {
             Row(
@@ -809,6 +819,18 @@ VideoControls(
                 onDismiss = { confirmDelete = null },
             ) { c.trash(listOf(a), false); confirmDelete = null }
         }
+        }
+        // 飞入飞出 Canvas：压在内容层之上，只在进场/退场/手势时绘制
+        FlyCanvas(
+            asset = current,
+            cell = current?.id?.let { thumbBounds?.get(it) },
+            screen = screenSize,
+            open = { open.value },
+            peel = { peel.value },
+            direction = { direction },
+            dragY = { dragY },
+            visible = open.value < 0.999f || closing || peel.value > 0f,
+        )
     }
 }
 }
@@ -830,6 +852,8 @@ private fun FlyCanvas(
     screen: IntSize,
     open: () -> Float,
     peel: () -> Float,
+    direction: () -> Float,
+    dragY: () -> Float,
     visible: Boolean,
 ) {
     if (asset == null || cell == null || !visible) return
@@ -859,8 +883,9 @@ private fun FlyCanvas(
 
         val p = 1f - (1f - peel()) * (1f - peel())
         val peeledSize = fitSize * (1f - 0.12f * p)
+        val peeledCenter = center + Offset(direction() * 24.dp.toPx() * p, dragY() * 0.15f * p)
         val peeled = Rect(
-            center - Offset(peeledSize.width / 2, peeledSize.height / 2),
+            peeledCenter - Offset(peeledSize.width / 2, peeledSize.height / 2),
             peeledSize,
         )
 
