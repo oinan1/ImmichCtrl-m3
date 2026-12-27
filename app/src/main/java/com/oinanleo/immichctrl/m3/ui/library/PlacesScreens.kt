@@ -235,12 +235,18 @@ fun MapScreen() {
         loadingVisible = true
         val t0 = System.currentTimeMillis()
         android.util.Log.d("PhotoMap", "[BATCH] start ids=" + visibleIds.size)
-        val got = runCatching {
-            c.api.batchAssets(visibleIds).sortedByDescending { it.takenAtMs }
+        try {
+            val got = c.api.batchAssets(visibleIds).sortedByDescending { it.takenAtMs }
+            android.util.Log.d("PhotoMap", "[BATCH] done count=" + got.size + " cost=" + (System.currentTimeMillis() - t0) + "ms")
+            visibleAssets = got
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("PhotoMap", "[BATCH] 请求失败: " + e.message)
+            // 保留旧内容，不清空白屏
+        } finally {
+            loadingVisible = false
         }
-        android.util.Log.d("PhotoMap", "[BATCH] done count=" + got.getOrDefault(emptyList()).size + " cost=" + (System.currentTimeMillis() - t0) + "ms err=" + got.exceptionOrNull())
-        visibleAssets = got.getOrDefault(emptyList())
-        loadingVisible = false
     }
 
     fun openAsset(asset: Asset) {
@@ -418,21 +424,23 @@ private fun MapLibreView(
                 fun updateVisible() {
                     val bounds = m.projection.visibleRegion.latLngBounds
                     android.util.Log.d("PhotoMap", "[BOUNDS] SW=" + bounds.latitudeSouth + "," + bounds.longitudeWest + " NE=" + bounds.latitudeNorth + "," + bounds.longitudeEast)
-                    var visibleMarkers = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
-                    android.util.Log.d("PhotoMap", "[FILTER] filtered=" + visibleMarkers.size)
-                    if (visibleMarkers.size > 1000) {
-                        val step = visibleMarkers.size / 1000
-                        visibleMarkers = visibleMarkers.filterIndexed { i, _ -> i % step == 0 }
+                    val allVisible = markers.filter { bounds.contains(LatLng(it.lat, it.lon)) }
+                    android.util.Log.d("PhotoMap", "[FILTER] filtered=" + allVisible.size)
+                    // 热力图绘制用抽稀（点太多会卡）；但数量/网格必须用全部过滤点位，不能抽稀。
+                    var sampled = allVisible
+                    if (sampled.size > 1000) {
+                        val step = sampled.size / 1000
+                        sampled = sampled.filterIndexed { i, _ -> i % step == 0 }
                     }
-                    android.util.Log.d("PhotoMap", "visible after sample=" + visibleMarkers.size)
+                    android.util.Log.d("PhotoMap", "after sample(仅绘制)=" + sampled.size)
                     android.util.Log.d("PhotoMap", "[T] setGeoJson")
                     source.setGeoJson(
                         FeatureCollection.fromFeatures(
-                            visibleMarkers.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
+                            sampled.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
                         ),
                     )
-                    visible(visibleMarkers.map { it.id })
-                    android.util.Log.d("PhotoMap", "onVisible ids=" + visibleMarkers.size)
+                    visible(allVisible.map { it.id })
+                    android.util.Log.d("PhotoMap", "onVisible ids=" + allVisible.size)
                 }
                 m.addOnCameraIdleListener { updateVisible() }
                 android.util.Log.d("PhotoMap", "[T] moveCamera start")

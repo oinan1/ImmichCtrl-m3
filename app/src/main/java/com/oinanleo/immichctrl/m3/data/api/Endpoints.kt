@@ -5,6 +5,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
@@ -127,7 +129,21 @@ suspend fun ImmichClient.asset(id: String): AssetDto = get("/assets/$id")
 /** Fetches many assets by id in parallel. The server has no bulk-by-id search on Immich 2.x/3.x, so the photo map fetches the visible ones individually. */
 suspend fun ImmichClient.batchAssets(ids: Collection<String>): List<Asset> =
     kotlinx.coroutines.coroutineScope {
-        ids.map { id -> async { runCatching { asset(id).toAsset() }.getOrNull() } }
+        // 并发限制 6，避免全国视野一次发起上千个请求压垮服务端。
+        // 单张失败记日志返回 null（不整体失败），但 CancellationException 必须继续抛出（不能吞掉取消）。
+        val sem = Semaphore(6)
+        ids.map { id -> async {
+            sem.withPermit {
+                try {
+                    asset(id).toAsset()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("PhotoMap", "[BATCH] 单张失败 " + id + ": " + e.message)
+                    null
+                }
+            }
+        } }
             .awaitAll()
             .filterNotNull()
     }
