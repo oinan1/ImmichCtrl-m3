@@ -725,20 +725,10 @@ private fun PhoneNavHost(navController: NavHostController) {
         }
         composable<ViewerRoute>(
             // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = {
-                scaleIn(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    initialScale = 0.82f,
-                ) + fadeIn(tween(180))
-            },
+            enterTransition = { fadeIn(tween(220)) },
             exitTransition = { fadeOut(tween(180)) },
             popEnterTransition = { EnterTransition.None },
-            popExitTransition = {
-                scaleOut(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    targetScale = 0.9f,
-                ) + fadeOut(tween(180))
-            },
+            popExitTransition = { fadeOut(tween(220)) },
         ) {
             val r = it.toRoute<ViewerRoute>()
             android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")
@@ -822,20 +812,10 @@ private fun AppNavHost(navController: NavHostController) {
 
         composable<ViewerRoute>(
             // 打开照片：从 0.82 缩放进来，带一点紧身的弹簧回弹；关闭：缩回 0.9 淡出
-            enterTransition = {
-                scaleIn(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    initialScale = 0.82f,
-                ) + fadeIn(tween(180))
-            },
+            enterTransition = { fadeIn(tween(220)) },
             exitTransition = { fadeOut(tween(180)) },
             popEnterTransition = { EnterTransition.None },
-            popExitTransition = {
-                scaleOut(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    targetScale = 0.9f,
-                ) + fadeOut(tween(180))
-            },
+            popExitTransition = { fadeOut(tween(220)) },
         ) {
             val r = it.toRoute<ViewerRoute>()
             android.util.Log.w("ViewerOpen", "OLD-ViewerRoute-opened src=${r.source} id=${r.assetId}")

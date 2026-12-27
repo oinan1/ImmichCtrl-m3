@@ -736,7 +736,7 @@ VideoControls(
 }
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
-private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
+private const val SHARED_DISABLED = false // 共享元素 morph 接管进出动画（对齐 ReFra）
 
 private sealed interface VItem {
     data class Click(val icon: ImageVector, val label: String, val onClick: () -> Unit, val error: Boolean = false, val primary: Boolean = false) : VItem

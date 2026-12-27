@@ -119,12 +119,7 @@ fun SourceGrid(
                 columns = settings.columns,
                 onColumnsChange = { n -> scope.launch { c.settings.update { it.copy(columns = n) } } },
                 onOpen = if (openViewer != null) { i, a ->
-                        android.util.Log.w("ViewerOpen", "path=openViewer src=${source.key} id=${a.id}")
                         openViewer.invoke(source.key, i, a.id)
-                    }
-                    else if (viewerOverlay != null) { i, a ->
-                        android.util.Log.w("ViewerOpen", "path=overlay src=${source.key} id=${a.id}")
-                        viewerOverlay.show(source.key, i, a.id, thumbBounds?.get(a.id))
                     }
                     else { i, a ->
                         android.util.Log.w("ViewerOpen", "path=navViewer src=${source.key} id=${a.id}")

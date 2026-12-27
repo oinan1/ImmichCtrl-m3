@@ -620,7 +620,7 @@ private fun PlaceholderRowView(cells: Int, cols: Int) {
     }
 }
 
-private const val SHARED_DISABLED = true // 页面级缩放转场已接管进出动画
+private const val SHARED_DISABLED = false // 共享元素 morph 接管进出动画（对齐 ReFra）
 
 /** 缩略图在窗口中的位置（assetId -> Rect），供打开 viewer 的缩放动画使用。 */
 val LocalThumbBounds = compositionLocalOf<MutableMap<String, Rect>?> { null }
