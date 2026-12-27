@@ -9,7 +9,10 @@ import androidx.navigation.NavHostController
 /** One place that knows where things open. */
 class Navigator(val nav: NavHostController) {
 
-    fun navigate(route: Any) = nav.navigate(route) { launchSingleTop = true }
+    fun navigate(route: Any) {
+        android.util.Log.d("NavBug", "navigate route=$route current=${nav.currentDestination?.route}")
+        nav.navigate(route) { launchSingleTop = true }
+    }
 
     /**
      * Back from a pushed screen. Ignored while a navigation is still running (a second tap, or Space on a still-focused
@@ -17,7 +20,10 @@ class Navigator(val nav: NavHostController) {
      * empty NavHost (a blank tab under the bar).
      */
     fun back() {
-        if (shouldPop(nav.previousBackStackEntry != null, nav.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED)) nav.popBackStack()
+        val hasPrev = nav.previousBackStackEntry != null
+        val state = nav.currentBackStackEntry?.lifecycle?.currentState
+        android.util.Log.d("NavBug", "back hasPrev=$hasPrev state=$state")
+        if (hasPrev) nav.popBackStack()
     }
 
     companion object {
