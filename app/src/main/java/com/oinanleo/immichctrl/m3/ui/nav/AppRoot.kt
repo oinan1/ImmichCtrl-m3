@@ -449,6 +449,13 @@ private fun PermanentRailLayout(
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navigator = remember(navController) { Navigator(navController) }
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val l = androidx.navigation.NavController.OnDestinationChangedListener { _, d, _ ->
+            android.util.Log.d("NavBug", "DEST->" + d.route + " stack=" + navController.currentBackStack.value.map { it.destination.route })
+        }
+        navController.addOnDestinationChangedListener(l)
+        onDispose { navController.removeOnDestinationChangedListener(l) }
+    }
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
     val c = LocalContext.current.container
@@ -495,6 +502,7 @@ private fun MainScaffold() {
 
 
     fun selectTab(i: Int) {
+        android.util.Log.d("NavBug", "selectTab i=$i route=${mainTabs[i].route} current=${navController.currentDestination?.route} stack=${navController.currentBackStack.value.map { it.destination.route }}")
         navController.navigate(mainTabs[i].route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -505,6 +513,7 @@ private fun MainScaffold() {
     // 轨道导航项 = 顶级目的地（平级，无默认主页）：切换即清空返回栈再进入，一级页面间不累积历史记录，
     // 因此在任意一级页面执行系统返回都是「栈底返回」→ 原生 finish 回桌面；saveState/restoreState 保留各页面状态。
     fun selectRail(route: Any) {
+        android.util.Log.d("NavBug", "selectRail route=$route current=${navController.currentDestination?.route} stack=${navController.currentBackStack.value.map { it.destination.route }}")
         navController.navigate(route) {
             popUpTo(0) { saveState = true }
             launchSingleTop = true
@@ -659,6 +668,13 @@ private fun PhoneScaffold() {
     val c = LocalContext.current.container
     val navController = rememberNavController()
     val navigator = remember(navController) { Navigator(navController) }
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val l = androidx.navigation.NavController.OnDestinationChangedListener { _, d, _ ->
+            android.util.Log.d("NavBug", "DEST->" + d.route + " stack=" + navController.currentBackStack.value.map { it.destination.route })
+        }
+        navController.addOnDestinationChangedListener(l)
+        onDispose { navController.removeOnDestinationChangedListener(l) }
+    }
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
     val selectedIndex = phoneDestinations.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
