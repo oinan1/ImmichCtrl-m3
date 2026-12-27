@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -207,6 +208,16 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
             },
             onBackCompleted = { close() },
         )
+
+        // 关闭动画一开始就恢复系统栏（不等覆盖层销毁），网格据此不跳
+        val view = LocalView.current
+        LaunchedEffect(closing) {
+            if (closing) {
+                val w = (view.context as? android.app.Activity)?.window
+                w?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+                    ?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
 
         val flying by remember {
             derivedStateOf { closing || open.value < 0.999f || peel.value > 0f }
