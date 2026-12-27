@@ -3,6 +3,7 @@ package com.oinanleo.immichctrl.m3.ui.nav
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -236,7 +237,7 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
                 visible = flying,
             )
             Box(
-                Modifier.fillMaxSize().graphicsLayer { alpha = if (flying) 0f else 1f },
+                Modifier.fillMaxSize().background(Color.Black).graphicsLayer { alpha = if (flying) 0f else 1f },
             ) {
                 ViewerScreen(
                     sourceKey = state.source,
