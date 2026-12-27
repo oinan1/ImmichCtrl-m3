@@ -11,7 +11,7 @@ class Navigator(val nav: NavHostController) {
 
     fun navigate(route: Any) {
         android.util.Log.d("NavBug", "navigate route=$route current=${nav.currentDestination?.route}")
-        nav.navigate(route) { launchSingleTop = true }
+        nav.navigate(route)
     }
 
     /**
