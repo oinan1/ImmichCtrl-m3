@@ -143,6 +143,8 @@ import coil3.memory.MemoryCache
 import coil3.compose.asPainter
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import com.oinanleo.immichctrl.m3.ui.components.AssetThumb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -217,7 +219,7 @@ private enum class Overlay { NONE, TEXT, FACES }
  * Tap to show or hide the controls; swipe down to close, up for details.
  */
 @Composable
-fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, onCloseImmediate: (() -> Unit)? = null, backProgress: () -> Float = { 0f }, onCurrentAsset: (Int, String) -> Unit = { _, _ -> }) {
+fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, onCloseImmediate: (() -> Unit)? = null, suppressVideo: Boolean = false, backProgress: () -> Float = { 0f }, onCurrentAsset: (Int, String) -> Unit = { _, _ -> }) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val dismiss = onDismiss ?: { nav.back() }
@@ -440,6 +442,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                 if (a == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularWavyProgressIndicator() }
                 } else if (a.isVideo) {
+                    if (suppressVideo) {
+                        AssetThumb(a, Modifier.fillMaxSize(), size = "preview", contentScale = ContentScale.Fit, background = Color.Black)
+                    } else {
                     val localFile = a.localUri?.takeIf { a.isLocalOnly || it.startsWith("file:") }
                     val viewConfiguration = LocalViewConfiguration.current
                     Box(
@@ -477,6 +482,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                             showControls = chrome,
                             onPlayer = { p, on -> if (on) videoPlayer = p else if (videoPlayer === p) videoPlayer = null },
                         )
+                    }
                     }
                 } else {
                     Box(Modifier.fillMaxSize()) {

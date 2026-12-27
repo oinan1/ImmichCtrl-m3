@@ -233,6 +233,7 @@ fun ViewerOverlay(controller: ViewerController, cellBounds: CellBounds, nav: Nav
                     startId = state.assetId,
                     onDismiss = { close() },
                     onCloseImmediate = { controller.dismiss() },
+                    suppressVideo = flying,
                     onCurrentAsset = { index, id -> controller.setCurrent(index, id) },
                 )
             }
