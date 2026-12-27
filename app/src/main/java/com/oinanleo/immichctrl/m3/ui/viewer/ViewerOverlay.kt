@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -57,6 +58,9 @@ class ViewerOverlayState {
 
 @Composable
 fun rememberViewerOverlayState() = remember { ViewerOverlayState() }
+
+/** 全局 viewer 覆盖层状态（MainScaffold 提供，所有页面共享打开照片动画）。 */
+val LocalViewerOverlay = staticCompositionLocalOf<ViewerOverlayState?> { null }
 
 /**
  * 网格页面内的 viewer 覆盖层：黑底 + 照片从缩略图位置展开到全屏的打开动画，
@@ -145,6 +149,7 @@ fun ViewerOverlay(state: ViewerOverlayState) {
                     },
                 size = "preview",
                 contentScale = ContentScale.Fit,
+                background = Color.Transparent,
             )
         }
     }

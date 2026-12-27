@@ -169,6 +169,13 @@ import com.oinanleo.immichctrl.m3.ui.settings.AdminScreen
 import com.oinanleo.immichctrl.m3.ui.settings.SettingsScreen
 import com.oinanleo.immichctrl.m3.ui.settings.YouScreen
 import com.oinanleo.immichctrl.m3.ui.viewer.ViewerScreen
+import com.oinanleo.immichctrl.m3.ui.viewer.ViewerOverlay
+import com.oinanleo.immichctrl.m3.ui.viewer.LocalViewerOverlay
+import com.oinanleo.immichctrl.m3.ui.viewer.rememberViewerOverlayState
+import com.oinanleo.immichctrl.m3.ui.photos.LocalThumbBounds
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.geometry.Rect
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.res.stringResource
 import com.oinanleo.immichctrl.m3.Strings
 import androidx.work.WorkInfo
@@ -509,10 +516,26 @@ private fun MainScaffold() {
         }
     }
 
+    // 全局 viewer 覆盖层：所有页面（照片/搜索/相册/资料库等）打开照片都走同一个覆盖层动画。
+    val viewerState = rememberViewerOverlayState()
+    val thumbBounds = remember { mutableStateMapOf<String, Rect>() }
+
+    // 非照片的一级页面按系统返回键回到照片（而不是退出应用）。
+    val isPhotos = dest?.hierarchy?.any { it.hasRoute(PhotosRoute::class) } == true
+    BackHandler(enabled = isTopLevelDestination(dest) && !isPhotos && !viewerState.open) {
+        navController.navigate(PhotosRoute) {
+            popUpTo(0) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalHideTabs provides hideTabs,
         LocalIsTopLevel provides isTopLevelDestination(dest),
+        LocalViewerOverlay provides viewerState,
+        LocalThumbBounds provides thumbBounds,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets())) {
             // NavHost 只在一个组合位置：平板侧栏布局与手机布局切换时用 movableContentOf 移动它，
@@ -583,6 +606,7 @@ private fun MainScaffold() {
             } else {
                 body()
             }
+            ViewerOverlay(viewerState)
         }
     }
 }

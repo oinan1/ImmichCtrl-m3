@@ -87,6 +87,8 @@ fun AssetThumb(
     localUri: String? = null,
     /** Locked-folder photos: kept in memory only, never written to the image cache on disk. */
     isPrivate: Boolean = false,
+    /** 占位背景色；查看页过渡层传透明，避免 Fit 留白露出浅色占位色（闪白）。 */
+    background: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val c = LocalContext.current.container
     val url = remember(assetId, size, localUri) { localUri ?: c.api.thumbnailUrl(assetId, size, thumbhash?.take(12)) }
@@ -101,7 +103,7 @@ fun AssetThumb(
     }
     val gate = remember(url) { BlurGate() }
     val scope = rememberCoroutineScope()
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Box(modifier.background(background)) {
         if (blur != null) {
             // Not drawn any more once the thumbnail covers it completely (see BlurGate).
             Image(blur, null, Modifier.fillMaxSize().drawWithContent { if (!gate.covered) drawContent() }, contentScale = contentScale)
@@ -429,11 +431,12 @@ fun Badge(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null
 
 /** The thumbnail for any [com.oinanleo.immichctrl.m3.data.api.Asset], wherever it lives. */
 @Composable
-fun AssetThumb(asset: com.oinanleo.immichctrl.m3.data.api.Asset, modifier: Modifier = Modifier, size: String = "thumbnail", contentScale: ContentScale = ContentScale.Crop) =
+fun AssetThumb(asset: com.oinanleo.immichctrl.m3.data.api.Asset, modifier: Modifier = Modifier, size: String = "thumbnail", contentScale: ContentScale = ContentScale.Crop, background: Color = MaterialTheme.colorScheme.surfaceContainerHigh) =
     AssetThumb(
         asset.id, asset.thumbhash, modifier, size, contentScale,
         localUri = if (asset.isLocalOnly || asset.localUri?.startsWith("file:") == true) asset.localUri else null,
         isPrivate = asset.visibility == "locked",
+        background = background,
     )
 
 /** Image model for Coil: locked-folder images skip the disk cache, so they're never left on storage. */

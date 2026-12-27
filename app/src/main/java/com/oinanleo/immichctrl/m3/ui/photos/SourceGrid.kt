@@ -36,6 +36,7 @@ import com.oinanleo.immichctrl.m3.ui.components.LoaderStore
 import com.oinanleo.immichctrl.m3.ui.components.MessageView
 import com.oinanleo.immichctrl.m3.ui.nav.LocalHideTabs
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.viewer.LocalViewerOverlay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -96,6 +97,8 @@ fun SourceGrid(
 ) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
+    val viewerOverlay = LocalViewerOverlay.current
+    val thumbBounds = LocalThumbBounds.current
     val hideTabs = LocalHideTabs.current
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -115,7 +118,9 @@ fun SourceGrid(
                 selection = sel,
                 columns = settings.columns,
                 onColumnsChange = { n -> scope.launch { c.settings.update { it.copy(columns = n) } } },
-                onOpen = if (openViewer != null) { i, a -> openViewer.invoke(source.key, i, a.id) } else { i, a -> nav.viewer(source.key, i, a.id) },
+                onOpen = if (openViewer != null) { i, a -> openViewer.invoke(source.key, i, a.id) }
+                    else if (viewerOverlay != null) { i, a -> viewerOverlay.show(source.key, i, a.id, thumbBounds?.get(a.id)) }
+                    else { i, a -> nav.viewer(source.key, i, a.id) },
                 groupBy = groupBy ?: settings.groupBy,
                 state = state,
                 topPadding = topPadding,

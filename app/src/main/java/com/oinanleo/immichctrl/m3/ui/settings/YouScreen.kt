@@ -236,7 +236,7 @@ fun YouScreen() {
 
             // Immich changes its API between major versions; warn if this server is outside what the app knows.
             val major = majorVersion(acc.serverVersion)
-            if (major != null && major !in 2..3) {
+            if (major != null && major !in 2..4) {
                 Group {
                     GroupRow(
                         stringResource(R.string.server_version_not_supported),
