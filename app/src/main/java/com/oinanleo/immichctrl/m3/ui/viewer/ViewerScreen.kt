@@ -182,7 +182,7 @@ private enum class Overlay { NONE, TEXT, FACES }
  * Tap to show or hide the controls; swipe down to close, up for details.
  */
 @Composable
-fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, backProgress: () -> Float = { 0f }) {
+fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss: (() -> Unit)? = null, backProgress: () -> Float = { 0f }, onCurrentAsset: (String) -> Unit = {}) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val dismiss = onDismiss ?: { nav.back() }
@@ -341,6 +341,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         overlay = Overlay.NONE
         stackShown = null
         stack = null
+        source.assetAt(pager.currentPage)?.id?.let(onCurrentAsset)
     }
     // Load the stack for photos that have one.
     LaunchedEffect(pageAsset?.id) {
@@ -484,8 +485,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), Color.Transparent)))
                     .statusBarsPadding()
+                    .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), Color.Transparent)))
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
