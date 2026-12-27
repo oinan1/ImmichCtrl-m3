@@ -451,9 +451,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     }
 
     val screenSize = LocalWindowInfo.current.containerSize
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         // 内容层：黑背景 + pager + 控件；飞行（进场/退场/手势）时隐藏或随手势渐隐，露出网格
-        Box(
+        BoxWithConstraints(
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = if (closing || open.value < 0.999f) 0f
                         else if (peel.value > 0f) 1f - peel.value
@@ -820,6 +820,7 @@ VideoControls(
             ) { c.trash(listOf(a), false); confirmDelete = null }
         }
         }
+    }
         // 飞入飞出 Canvas：压在内容层之上，只在进场/退场/手势时绘制
         FlyCanvas(
             asset = current,
@@ -832,7 +833,6 @@ VideoControls(
             visible = open.value < 0.999f || closing || peel.value > 0f,
         )
     }
-}
 }
 
 /** 查看器底部按钮组的操作项：普通点击 / 收藏切换 / 自定义（带错误色）。 */
