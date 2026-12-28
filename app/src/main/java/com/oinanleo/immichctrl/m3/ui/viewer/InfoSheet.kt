@@ -102,7 +102,7 @@ fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, 
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
                         IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    Box(Modifier.weight(1f)) { InfoSheetBody(asset, onDismiss, onEditDate, onEditLocation) }
+                    Box(Modifier.weight(1f)) { InfoPanel(asset, onDismiss, onEditDate, onEditLocation) }
                 }
             }
         } else {
@@ -112,14 +112,14 @@ fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, 
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 shape = CtrlShapes.Sheet,
             ) {
-                InfoSheetBody(asset, onDismiss, onEditDate, onEditLocation)
+                InfoPanel(asset, onDismiss, onEditDate, onEditLocation)
             }
         }
     }
 }
 
 @Composable
-private fun InfoSheetBody(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit, onEditLocation: () -> Unit) {
+fun InfoPanel(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, onEditLocation: () -> Unit = {}) {
     val c = LocalContext.current.container
     if (asset.isLocalOnly || asset.id.startsWith("external:")) {
         LocalInfo(asset)

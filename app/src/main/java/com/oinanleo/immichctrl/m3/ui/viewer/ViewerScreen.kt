@@ -128,6 +128,11 @@ import kotlin.math.min
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.Animatable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
@@ -248,7 +253,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     var speed by remember { mutableStateOf(1f) }
     var speedSheet by remember { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(false) }
+    val infoProgress = remember { Animatable(0f) }
+    fun openInfo() { pageScope.launch { infoProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) } }
+    fun closeInfo() { pageScope.launch { infoProgress.animateTo(0f, tween(250, easing = FastOutSlowInEasing)) } }
     var pickAlbum by remember { mutableStateOf(false) }
     var pickTag by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
@@ -286,7 +293,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val mainActions = current?.let { a -> buildList {
         when {
             readOnly -> {
-                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+                add(click(Icons.Outlined.Info, stringResource(R.string.details)) { openInfo() })
             }
             a.isLocalOnly -> {
                 if (c.sessions.active.value != null) add(click(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) })
@@ -309,13 +316,13 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                     if (a.isImage) add(click(Icons.Outlined.Crop, stringResource(R.string.edit)) { nav.navigate(EditorRoute(a.id)) })
                     else add(click(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) { nav.navigate(com.oinanleo.immichctrl.m3.ui.nav.TrimRoute(assetId = a.id, localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs)) })
                 }
-        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { openInfo() })
                 if (mine) add(click(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false) })
             }
         }
     } } ?: emptyList()
     val moreActions = current?.let { a -> buildList {
-        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { info = true })
+        add(click(Icons.Outlined.Info, stringResource(R.string.details)) { openInfo() })
         add(click(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { c.download(listOf(a)) })
         add(click(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { linkOptions = true })
         add(click(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) })
@@ -428,9 +435,19 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                 Text("2x", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
             }
         }
-        val infoWide = info && current != null && maxWidth >= 600.dp
+        val infoOpen = infoProgress.value > 0.01f
+        val infoWide = infoOpen && current != null && maxWidth >= 600.dp
         val contentFraction by animateFloatAsState(if (infoWide) 0.58f else 1f, label = "info-push")
-        Box(Modifier.fillMaxHeight().fillMaxWidth(contentFraction)) {
+        val infoPanelHeight = maxHeight * 0.6f
+        BackHandler(enabled = infoOpen && maxWidth < 600.dp) { closeInfo() }
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(contentFraction)
+                .graphicsLayer {
+                    if (maxWidth < 600.dp) translationY = -infoProgress.value * (infoPanelHeight.value * density)
+                },
+        ) {
             HorizontalPager(
                 state = pager,
                 userScrollEnabled = !zoomed && overlay == Overlay.NONE && !speedBoost,
@@ -494,7 +511,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                             loadOriginal = settings.loadOriginal,
                             onTap = { chrome = !chrome },
                             onDismiss = { dismiss() },
-                            onSwipeUp = { info = true },
+                            onSwipeUp = { openInfo() },
                             onZoomChange = { zoomed = it },
                             isCurrent = pager.settledPage == page,
                             onPage = { dir ->
@@ -529,7 +546,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         }
 
         // ---- Top bar ----
-        AnimatedVisibility(chrome && overlay == Overlay.NONE, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = (1f - backProgress() * 3f).coerceIn(0f, 1f) }) {
+        AnimatedVisibility(chrome && overlay == Overlay.NONE && !infoOpen, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = (1f - backProgress() * 3f).coerceIn(0f, 1f) }) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -624,7 +641,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
         }
         // ---- Bottom: stack strip and the glass island ----
         AnimatedVisibility(
-            chrome && current != null && overlay == Overlay.NONE,
+            chrome && current != null && overlay == Overlay.NONE && !infoOpen,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(contentFraction).graphicsLayer { alpha = (1f - backProgress() * 3f).coerceIn(0f, 1f) },
@@ -709,13 +726,65 @@ VideoControls(
         }
     }
 
-    if (info && a != null) {
-        InfoSheet(
-            a,
-            onDismiss = { info = false },
-            onEditDate = { info = false; pickDate = true },
-            onEditLocation = { info = false; pickPlace = true },
-        )
+    if (infoOpen && a != null) {
+        if (maxWidth >= 600.dp) {
+            InfoSheet(
+                a,
+                onDismiss = { closeInfo() },
+                onEditDate = { closeInfo(); pickDate = true },
+                onEditLocation = { closeInfo(); pickPlace = true },
+            )
+        } else {
+            val panelHeightPx = with(LocalDensity.current) { infoPanelHeight.toPx() }
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(infoPanelHeight)
+                    .zIndex(1f)
+                    .graphicsLayer { translationY = (1f - infoProgress.value) * panelHeightPx },
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shadowElevation = 8.dp,
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .pointerInput(Unit) {
+                                detectVerticalDragGestures(
+                                    onVerticalDrag = { change, drag ->
+                                        change.consume()
+                                        pageScope.launch { infoProgress.snapTo((infoProgress.value - drag / panelHeightPx).coerceIn(0f, 1f)) }
+                                    },
+                                    onDragEnd = { if (infoProgress.value > 0.5f) openInfo() else closeInfo() },
+                                    onDragCancel = { if (infoProgress.value > 0.5f) openInfo() else closeInfo() },
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(width = 40.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        IconButton(onClick = { closeInfo() }) {
+                            Icon(Icons.Filled.Close, stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        InfoPanel(a, { closeInfo() }, { closeInfo(); pickDate = true }, { closeInfo(); pickPlace = true })
+                    }
+                }
+            }
+        }
     }
 
 
