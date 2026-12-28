@@ -323,10 +323,13 @@ private fun RailItems(
             d.hierarchy.any { it.hasRoute(route::class) }
         }
     }
+    // 收起状态下按钮之间上下间距调宽：每个 item 上下各 6dp(相邻即 12dp)，展开状态不变。
+    val itemModifier = if (railExpanded) Modifier else Modifier.padding(vertical = 6.dp)
     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
         // 云同步入口：放在汉堡下方、「照片」之前，保留原同步状态与点击交互。
         WideNavigationRailItem(
             railExpanded = railExpanded,
+            modifier = itemModifier,
             selected = isCurrent(BackupRoute),
             onClick = { onSelect(BackupRoute) },
             icon = {
@@ -352,6 +355,7 @@ private fun RailItems(
         topDestinations.take(3).forEach { top ->
             WideNavigationRailItem(
                 railExpanded = railExpanded,
+                modifier = itemModifier,
                 selected = isCurrent(top.route),
                 onClick = { onSelect(top.route) },
                 icon = { Icon(top.item.icon, contentDescription = top.item.label) },
@@ -360,6 +364,7 @@ private fun RailItems(
         }
         WideNavigationRailItem(
             railExpanded = railExpanded,
+            modifier = itemModifier,
             selected = isCurrent(SettingsRoute),
             onClick = { onSelect(SettingsRoute) },
             icon = { Icon(Icons.Outlined.Settings, null) },
@@ -367,6 +372,7 @@ private fun RailItems(
         )
         WideNavigationRailItem(
             railExpanded = railExpanded,
+            modifier = itemModifier,
             selected = isCurrent(YouRoute),
             onClick = { onSelect(YouRoute) },
             icon = { Icon(Icons.Outlined.AccountCircle, null) },
@@ -385,6 +391,7 @@ private fun RailItems(
                 if (lib.conditional && !features.trash) return@forEach
                 WideNavigationRailItem(
                     railExpanded = railExpanded,
+                    modifier = itemModifier,
                     selected = isCurrent(lib.route),
                     onClick = { onSelect(lib.route) },
                     icon = { Icon(lib.icon, null) },
@@ -427,7 +434,7 @@ private fun PermanentRailLayout(
     Row(Modifier.fillMaxSize()) {
         WideNavigationRail(
             state = railState,
-            modifier = Modifier.fillMaxHeight().widthIn(min = 120.dp),
+            modifier = Modifier.fillMaxHeight(),
             header = {
                 CtrlSquareButton(
                     if (expanded) Icons.AutoMirrored.Outlined.MenuOpen else Icons.Outlined.Menu,
