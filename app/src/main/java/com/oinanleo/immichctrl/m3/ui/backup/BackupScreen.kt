@@ -90,6 +90,7 @@ fun BackupScreen() {
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val work by c.backup.work.collectAsStateWithLifecycle(emptyList())
     var permissionTick by remember { mutableIntStateOf(0) }
+    var askedPerm by remember { mutableStateOf(false) }
     val hasAccess = remember(permissionTick) { LocalMedia.hasPermission(context) }
     val partial = remember(permissionTick) { LocalMedia.isPartialAccess(context) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -105,14 +106,20 @@ fun BackupScreen() {
         com.oinanleo.immichctrl.m3.data.security.expectAppReturn(context)
         // Notifications are asked for together with the photos; that counts as the app's one automatic ask.
         if (com.oinanleo.immichctrl.m3.data.NotifyPermission.permissionMissing(context)) com.oinanleo.immichctrl.m3.data.NotifyPermission.markAsked(context)
-        permissions.launch(
+        val perms = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
             arrayOf(
                 Manifest.permission.READ_MEDIA_IMAGES,
                 Manifest.permission.READ_MEDIA_VIDEO,
                 Manifest.permission.ACCESS_MEDIA_LOCATION,
                 Manifest.permission.POST_NOTIFICATIONS,
-            ),
-        )
+            )
+        else
+            arrayOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
+        android.util.Log.d("BackupPerm", "askPermissions sdk=" + android.os.Build.VERSION.SDK_INT + " perms=" + perms.joinToString())
+        permissions.launch(perms)
     }
     fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
 
@@ -133,10 +140,13 @@ fun BackupScreen() {
                 else stringResource(R.string.backup_needs_to_see_the_photos_and),
                 actionLabel = stringResource(R.string.allow),
                 onAction = {
-                    if (partial) {
+                    android.util.Log.d("BackupPerm", "allow clicked partial=" + partial + " askedPerm=" + askedPerm + " hasAccess=" + hasAccess)
+                    if (partial || askedPerm) {
+                        // 部分访问(Android 14)或之前请求过仍被拒(永久拒绝)：跳系统设置
                         com.oinanleo.immichctrl.m3.data.security.expectAppReturn(context)
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
                     } else {
+                        askedPerm = true
                         askPermissions()
                     }
                 },

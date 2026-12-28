@@ -3,6 +3,7 @@ package com.oinanleo.immichctrl.m3.data.backup
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
@@ -36,8 +37,15 @@ data class LocalItem(
 object LocalMedia {
     private val filesUri: Uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
 
-    fun hasPermission(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
+    fun hasPermission(context: Context): Boolean {
+        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            Manifest.permission.READ_MEDIA_IMAGES
+        else
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        val granted = ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+        android.util.Log.d("BackupPerm", "hasPermission=" + granted + " sdk=" + Build.VERSION.SDK_INT + " perm=" + perm)
+        return granted
+    }
 
     /** Only some photos were shared with the app (Android 14 "select photos"). */
     fun isPartialAccess(context: Context): Boolean =

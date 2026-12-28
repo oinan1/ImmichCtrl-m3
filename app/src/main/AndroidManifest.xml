@@ -9,6 +9,8 @@
          (install-time, no prompt). -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Backup: read the phone's photos and videos, with their location intact. -->
+    <!-- Android 12 及以下(含鸿蒙4.0兼容层)用 READ_EXTERNAL_STORAGE；13+ 用 READ_MEDIA_*。 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
