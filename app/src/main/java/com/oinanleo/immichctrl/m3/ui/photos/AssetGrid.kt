@@ -101,7 +101,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
@@ -589,12 +588,12 @@ private fun DayHeaderRow(item: DayHeader, selection: Selection) {
 @Composable
 fun SelectMark(selected: Boolean) {
     if (selected) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        Box(Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Check, stringResource(R.string.selected), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
     } else {
         Box(
-            Modifier.size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
+            Modifier.size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
         )
     }
 }
@@ -631,9 +630,9 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
     val cellBounds = LocalCellBounds.current
     val viewerController = LocalViewerController.current
     DisposableEffect(a.id) { onDispose { cellBounds.unregister(a.id) } }
-    val scale by animateFloatAsState(if (selected) 0.92f else 1f, label = "sel-scale")
-    // 选中时照片变圆形（带过渡动画）
-    val corner by animateDpAsState(if (selected) 500.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
+    val inset by animateDpAsState(if (selected) 12.dp else 0.dp, tween(durationMillis = 220), label = "sel-inset")
+    // 选中时照片内缩并切 16dp 圆角（Google Photos 式，不再变圆形）
+    val corner by animateDpAsState(if (selected) 16.dp else 0.dp, tween(durationMillis = 220), label = "sel-corner")
     // 打开照片的放大动画：网格缩略图与查看器共享边界
     val animatedScope = LocalAnimatedScope.current
     val sharedScope = LocalSharedTransitionScope.current
@@ -656,7 +655,7 @@ private fun AssetCell(a: Asset, selected: Boolean, selecting: Boolean, cols: Int
             a,
             Modifier
                 .fillMaxSize()
-                .scale(scale)
+                .padding(inset)
                 .clip(RoundedCornerShape(corner))
                 .then(if (selected) Modifier.background(Color.White.copy(alpha = 0.32f)) else Modifier)
                 .then(sharedModifier)

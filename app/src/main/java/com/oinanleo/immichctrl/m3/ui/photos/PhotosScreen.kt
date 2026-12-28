@@ -214,6 +214,7 @@ fun PhotosScreen() {
         },
     )
 
+        if (!selection.active) {
         // 顶栏真实布局折叠：测量高度随 heightOffset 收缩，内容被 clipToBounds 裁掉，背景用不透明页面色。
         // 不再用 graphicsLayer 位移（那只会移绘制层，不改变占位，导致内容穿透、文字按钮悬浮）。
         Column(
@@ -317,6 +318,17 @@ fun PhotosScreen() {
                     onClick = { toggleSection(sec) },
                     modifier = Modifier.align(Alignment.Center),
                 )
+            }
+        }
+        }
+
+        // 多选：顶部胶囊（× + 数量），Google Photos 式
+        if (selection.active) {
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(top = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                SelectionTopBar(selection)
             }
         }
     }

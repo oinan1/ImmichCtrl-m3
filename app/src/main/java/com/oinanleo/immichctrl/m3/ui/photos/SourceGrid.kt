@@ -3,6 +3,9 @@ package com.oinanleo.immichctrl.m3.ui.photos
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
@@ -110,7 +113,17 @@ fun SourceGrid(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            topBar?.invoke()
+            if (sel.active) {
+                // 多选时顶部换成 Google Photos 式胶囊（× + 数量），隐藏原顶栏
+                Box(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SelectionTopBar(sel)
+                }
+            } else {
+                topBar?.invoke()
+            }
             AssetGrid(
                 source = source,
                 selection = sel,

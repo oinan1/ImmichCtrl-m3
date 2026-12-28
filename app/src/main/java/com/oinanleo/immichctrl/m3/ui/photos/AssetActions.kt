@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -50,6 +51,7 @@ import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -328,6 +330,32 @@ class ShareFlow {
 /** Where a selection was made, which decides the actions offered. */
 enum class SelectionContext { TIMELINE, ARCHIVE, TRASH, LOCKED, ALBUM, SHARED, LOCAL }
 
+/** 多选时顶部胶囊：× 关闭 + 已选数量（Google Photos 式，替代原顶栏）。 */
+@Composable
+fun SelectionTopBar(selection: Selection, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        tonalElevation = 2.dp,
+        shadowElevation = 2.dp,
+        modifier = modifier,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { selection.clear() }) {
+                Icon(Icons.Filled.Close, stringResource(R.string.clear_selection))
+            }
+            Text(
+                "${selection.size}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+        }
+    }
+}
+
 /** Floating glass bar shown while photos are selected. */
 @Composable
 fun SelectionBar(
@@ -389,9 +417,6 @@ fun SelectionBar(
             .padding(horizontal = 12.dp)
             .offset(y = -FloatingToolbarDefaults.ScreenOffset)
             .zIndex(1f),
-        leadingContent = {
-            IconButton(onClick = ::done) { Icon(Icons.Filled.Close, stringResource(R.string.clear_selection)) }
-        },
         trailingContent = {
             AppBarRow {
                 when (context) {
@@ -470,12 +495,6 @@ fun SelectionBar(
                     IconButton(onClick = {}) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 }
             }
-        },
-        content = {
-            Text(
-                stringResource(R.string.selected_2, selection.size),
-                style = MaterialTheme.typography.titleMedium,
-            )
         },
     )
 
