@@ -496,6 +496,7 @@ fun SelectionBar(
                 }
             }
         },
+        content = {},
     )
 
     shareFlow.Dialog(onDone = ::done)
