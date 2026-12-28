@@ -80,6 +80,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oinanleo.immichctrl.m3.container
 import com.oinanleo.immichctrl.m3.data.api.MapMarkerDto
+import com.oinanleo.immichctrl.m3.data.api.TimelineQuery
 import com.oinanleo.immichctrl.m3.data.api.asset
 import com.oinanleo.immichctrl.m3.data.api.explore
 import com.oinanleo.immichctrl.m3.data.api.mapMarkersBetween
@@ -228,6 +229,9 @@ fun PlaceScreen(city: String) {
     SourceGrid(source, SelectionContext.TIMELINE, topBar = { ScreenTopBar(city) })
 }
 
+/** 地图可视范围四角（本地索引查询用）。 */
+private data class Bounds(val south: Double, val north: Double, val west: Double, val east: Double)
+
 /** 照片地图：全屏热力图 + 底部可拖拽面板（收起/半屏/全屏）+ 可视范围照片网格。 */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -242,50 +246,44 @@ fun MapScreen() {
         c.api.mapMarkersBetween(settings.withPartners, null, null, null, false)
     }
 
-    // 可视范围的照片（地图移动/缩放后实时更新，防抖在 MapLibreView 的 onCameraIdle 天然带一点节流）
-    var visibleIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    // 可视范围的照片：从本地索引(SyncDb)一次查全，sync 未完成时 fallback 逐张请求前 200 条。
     var visibleAssets by remember { mutableStateOf<List<Asset>>(emptyList()) }
+    var visibleTotal by remember { mutableIntStateOf(0) }
     var loadingVisible by remember { mutableStateOf(false) }
-    var loadingMore by remember { mutableStateOf(false) }
-    var loadedCount by remember { mutableIntStateOf(0) }
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var panel by remember { mutableStateOf(MapPanel.Collapsed) }
+    var bounds by remember { mutableStateOf<Bounds?>(null) }
     val sel = remember { Selection() }
-    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(visibleIds) {
-        if (visibleIds.isEmpty()) { visibleAssets = emptyList(); loadedCount = 0; return@LaunchedEffect }
-        loadingVisible = true
-        // 分页：先加载前 200 条，滚到底部时 loadMore 再加载下一批。
-        val page = visibleIds.take(200)
-        loadedCount = page.size
-        try {
-            visibleAssets = c.api.batchAssets(page).sortedByDescending { it.takenAtMs }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            android.util.Log.w("PhotoMap", "[BATCH] 请求失败: " + e.message)
-        } finally {
-            loadingVisible = false
+    // markers 加载完成后，把经纬度合并进本地索引(SyncDb)
+    LaunchedEffect(markers.state) {
+        val s = markers.state
+        if (s is Load.Ok && s.value.isNotEmpty()) {
+            c.sync.dbFor(TimelineQuery(visibility = "timeline", withStacked = true))?.updateMarkers(s.value)
         }
     }
 
-    fun loadMore() {
-        if (loadingMore || loadingVisible || loadedCount >= visibleIds.size) return
-        scope.launch {
-            loadingMore = true
-            val page = visibleIds.drop(loadedCount).take(200)
-            loadedCount += page.size
-            try {
-                val more = c.api.batchAssets(page)
-                visibleAssets = (visibleAssets + more).distinctBy { it.id }.sortedByDescending { it.takenAtMs }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("PhotoMap", "[BATCH] 加载更多失败: " + e.message)
-            } finally {
-                loadingMore = false
+    LaunchedEffect(bounds) {
+        val b = bounds ?: return@LaunchedEffect
+        loadingVisible = true
+        try {
+            val db = c.sync.dbFor(TimelineQuery(visibility = "timeline", withStacked = true))
+            if (db != null) {
+                val got = db.mapInBounds(b.south, b.north, b.west, b.east)
+                visibleAssets = got
+                visibleTotal = got.size
+            } else {
+                val s = markers.state as? Load.Ok
+                val ids = s?.value?.filter { mk -> mk.lat >= b.south && mk.lat <= b.north && mk.lon >= b.west && mk.lon <= b.east }?.map { it.id } ?: emptyList()
+                visibleAssets = c.api.batchAssets(ids.take(200)).sortedByDescending { it.takenAtMs }
+                visibleTotal = ids.size
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("PhotoMap", "[MAP] 查询失败: " + e.message)
+        } finally {
+            loadingVisible = false
         }
     }
 
@@ -311,7 +309,7 @@ fun MapScreen() {
                 } else {
                     MapLibreView(
                         s.value, styleUrl,
-                        onVisible = { visibleIds = it },
+                        onBounds = { south, north, west, east -> bounds = Bounds(south.toDouble(), north.toDouble(), west.toDouble(), east.toDouble()) },
                         onMapReady = { mapRef = it },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -343,11 +341,9 @@ fun MapScreen() {
         // 底部面板
         MapBottomPanel(
             assets = visibleAssets,
-            total = visibleIds.size,
+            total = visibleTotal,
             loading = loadingVisible,
-            loadingMore = loadingMore,
             selection = sel,
-            onLoadMore = ::loadMore,
             onOpen = ::openAsset,
             onPanelChange = { panel = it },
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -372,12 +368,12 @@ private fun locate(map: MapLibreMap, context: android.content.Context) {
 private fun MapLibreView(
     markers: List<MapMarkerDto>,
     styleUrl: String,
-    onVisible: (List<String>) -> Unit = {},
+    onBounds: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> },
     onMapReady: (MapLibreMap) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val visible by androidx.compose.runtime.rememberUpdatedState(onVisible)
+    val onBoundsState by androidx.compose.runtime.rememberUpdatedState(onBounds)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember {
         android.util.Log.d("PhotoMap", "[T] MapView create start thread=" + Thread.currentThread().name)
@@ -491,8 +487,8 @@ private fun MapLibreView(
                             sampled.map { mk -> Feature.fromGeometry(Point.fromLngLat(mk.lon, mk.lat)) },
                         ),
                     )
-                    visible(allVisible.map { it.id })
-                    android.util.Log.d("PhotoMap", "onVisible ids=" + allVisible.size)
+                    onBoundsState(bounds.latitudeSouth.toFloat(), bounds.latitudeNorth.toFloat(), bounds.longitudeWest.toFloat(), bounds.longitudeEast.toFloat())
+                    android.util.Log.d("PhotoMap", "onBounds filtered=" + allVisible.size)
                 }
                 m.addOnCameraIdleListener { updateVisible() }
                 android.util.Log.d("PhotoMap", "[T] moveCamera start")
@@ -522,9 +518,7 @@ private fun MapBottomPanel(
     assets: List<Asset>,
     total: Int,
     loading: Boolean,
-    loadingMore: Boolean,
     selection: Selection,
-    onLoadMore: () -> Unit,
     onOpen: (Asset) -> Unit,
     onPanelChange: (MapPanel) -> Unit,
     modifier: Modifier = Modifier,
@@ -594,7 +588,7 @@ private fun MapBottomPanel(
                 Text(countLabel(0, R.plurals.count_photos), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.photos_show_up_here_once_they_have_a), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
-            else -> MapPhotoGrid(assets, selection, loadingMore, onLoadMore, onOpen)
+            else -> MapPhotoGrid(assets, selection, onOpen)
         }
     }
 }
@@ -622,8 +616,6 @@ private fun MapGridPlaceholder() {
 private fun MapPhotoGrid(
     assets: List<Asset>,
     selection: Selection,
-    loadingMore: Boolean,
-    onLoadMore: () -> Unit,
     onOpen: (Asset) -> Unit,
 ) {
     val todayLabel = stringResource(R.string.today)
@@ -632,17 +624,6 @@ private fun MapPhotoGrid(
     val cellBounds = LocalCellBounds.current
     val viewerController = LocalViewerController.current
     val gridState = rememberLazyGridState()
-    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val info = gridState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()
-            last != null && info.totalItemsCount > 0 && last.index >= info.totalItemsCount - 4
-        }
-    }
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) currentOnLoadMore()
-    }
     val groups = remember(assets, todayLabel, yesterdayLabel) {
         assets.groupBy { a ->
             val d = a.localDateTime.toLocalDate()
@@ -708,13 +689,6 @@ private fun MapPhotoGrid(
                 }
             }
         }
-            if (loadingMore) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp))
-                    }
-                }
-            }
         }
         MapGridScroller(gridState, Modifier.align(Alignment.CenterEnd))
     }
