@@ -1,6 +1,9 @@
 package com.oinanleo.immichctrl.m3.ui.viewer
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
@@ -75,6 +78,8 @@ fun ZoomableImage(
 
     var pull by remember { mutableFloatStateOf(0f) }   // 超出边缘的原始距离
     var settle by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var fling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
     val page by rememberUpdatedState(onPage)
     val flingPx = with(density) { 800.dp.toPx() }
     val resistance = 0.55f
@@ -82,7 +87,7 @@ fun ZoomableImage(
     val threshold = 0.25f
 
     LaunchedEffect(isCurrent) {
-        if (!isCurrent) { settle?.cancel(); scale = 1f; offset = Offset.Zero; pull = 0f }
+        if (!isCurrent) { settle?.cancel(); fling?.cancel(); scale = 1f; offset = Offset.Zero; pull = 0f }
     }
 
     fun damped(x: Float): Float {
@@ -115,6 +120,7 @@ fun ZoomableImage(
                 detectTapGestures(
                     onTap = { onTap() },
                     onDoubleTap = { p ->
+                        fling?.cancel()
                         scope.launch {
                             val startScale = scale
                             val startOffset = offset
@@ -144,6 +150,7 @@ fun ZoomableImage(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     settle?.cancel()
+                    fling?.cancel()
                     var multi = false
                     val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
@@ -190,6 +197,25 @@ fun ZoomableImage(
                         if (go) page(if (pull < 0f) 1 else -1)
                         settle = scope.launch {
                             androidx.compose.animation.core.animate(pull, 0f, animationSpec = spring()) { v, _ -> pull = v }
+                        }
+                    } else if (!multi && scale > 1.01f) {
+                        // 惯量：松手后按速度继续滑动并减速，碰到边缘停；手指一按 fling?.cancel() 立即停。
+                        val v = tracker.calculateVelocity()
+                        fling = scope.launch {
+                            launch {
+                                AnimationState(offset.x, v.x).animateDecay(decay) {
+                                    val x = clamp(Offset(value, offset.y), scale).x
+                                    offset = offset.copy(x = x)
+                                    if (x != value) cancelAnimation()
+                                }
+                            }
+                            launch {
+                                AnimationState(offset.y, v.y).animateDecay(decay) {
+                                    val y = clamp(Offset(offset.x, value), scale).y
+                                    offset = offset.copy(y = y)
+                                    if (y != value) cancelAnimation()
+                                }
+                            }
                         }
                     }
                     if (vertical) {
