@@ -36,6 +36,8 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,11 +102,17 @@ import com.oinanleo.immichctrl.m3.ui.components.countLabel
 import com.oinanleo.immichctrl.m3.ui.components.rememberLoader
 import com.oinanleo.immichctrl.m3.ui.components.runTask
 import com.oinanleo.immichctrl.m3.ui.nav.LocalNavigator
+import com.oinanleo.immichctrl.m3.ui.nav.LocalCellBounds
 import com.oinanleo.immichctrl.m3.ui.nav.LocalViewerController
 import com.oinanleo.immichctrl.m3.ui.nav.MapRoute
 import com.oinanleo.immichctrl.m3.ui.viewer.rememberMapStyleUrl
 import com.oinanleo.immichctrl.m3.ui.nav.PlaceRoute
+import com.oinanleo.immichctrl.m3.ui.photos.Selection
+import com.oinanleo.immichctrl.m3.ui.photos.SelectionBar
 import com.oinanleo.immichctrl.m3.ui.photos.SelectionContext
+import com.oinanleo.immichctrl.m3.ui.photos.SelectMark
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import com.oinanleo.immichctrl.m3.ui.photos.SourceGrid
 import com.oinanleo.immichctrl.m3.ui.photos.rememberPaged
 import com.oinanleo.immichctrl.m3.ui.theme.Gutter
@@ -229,6 +237,7 @@ fun MapScreen() {
     var loadingVisible by remember { mutableStateOf(false) }
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var panel by remember { mutableStateOf(MapPanel.Collapsed) }
+    val sel = remember { Selection() }
 
     LaunchedEffect(visibleIds) {
         if (visibleIds.isEmpty()) { visibleAssets = emptyList(); return@LaunchedEffect }
@@ -307,10 +316,14 @@ fun MapScreen() {
             assets = visibleAssets,
             total = visibleIds.size,
             loading = loadingVisible,
+            selection = sel,
             onOpen = ::openAsset,
             onPanelChange = { panel = it },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (sel.active) {
+            SelectionBar(sel, SelectionContext.TIMELINE, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -475,6 +488,7 @@ private fun MapBottomPanel(
     assets: List<Asset>,
     total: Int,
     loading: Boolean,
+    selection: Selection,
     onOpen: (Asset) -> Unit,
     onPanelChange: (MapPanel) -> Unit,
     modifier: Modifier = Modifier,
@@ -544,7 +558,7 @@ private fun MapBottomPanel(
                 Text(countLabel(0, R.plurals.count_photos), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.photos_show_up_here_once_they_have_a), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
-            else -> MapPhotoGrid(assets, onOpen)
+            else -> MapPhotoGrid(assets, selection, onOpen)
         }
     }
 }
@@ -567,11 +581,14 @@ private fun MapGridPlaceholder() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MapPhotoGrid(assets: List<Asset>, onOpen: (Asset) -> Unit) {
+private fun MapPhotoGrid(assets: List<Asset>, selection: Selection, onOpen: (Asset) -> Unit) {
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val today = LocalDate.now()
+    val cellBounds = LocalCellBounds.current
+    val viewerController = LocalViewerController.current
     val groups = remember(assets, todayLabel, yesterdayLabel) {
         assets.groupBy { a ->
             val d = a.localDateTime.toLocalDate()
@@ -598,11 +615,22 @@ private fun MapPhotoGrid(assets: List<Asset>, onOpen: (Asset) -> Unit) {
                 )
             }
             items(list, key = { it.id }) { a ->
+                val selected = a.id in selection
+                DisposableEffect(a.id) { onDispose { cellBounds.unregister(a.id) } }
                 Box(
-                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(4.dp))
-                        .clickable { onOpen(a) },
+                    Modifier.aspectRatio(1f)
+                        .clip(RoundedCornerShape(4.dp))
+                        .onGloballyPositioned { cellBounds.register(a.id, it, "thumb-${a.id}") }
+                        .combinedClickable(
+                            onClick = { if (selection.active) selection.toggle(a) else onOpen(a) },
+                            onLongClick = { selection.set(a, true) },
+                        ),
                 ) {
-                    AssetThumb(a, Modifier.fillMaxSize())
+                    AssetThumb(
+                        a,
+                        Modifier.fillMaxSize()
+                            .graphicsLayer { alpha = if (viewerController.current?.assetId == a.id) 0f else 1f },
+                    )
                     if (a.isVideo) {
                         Icon(
                             Icons.Outlined.PlayArrow, null,
@@ -617,6 +645,9 @@ private fun MapPhotoGrid(assets: List<Asset>, onOpen: (Asset) -> Unit) {
                                 .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), CircleShape)
                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                         )
+                    }
+                    if (selection.active) {
+                        Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { SelectMark(selected) }
                     }
                 }
             }
