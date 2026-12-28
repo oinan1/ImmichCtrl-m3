@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.database.sqlite.SQLiteStatement
 import com.oinanleo.immichctrl.m3.data.api.Asset
+import com.oinanleo.immichctrl.m3.data.api.MapMarkerDto
 import com.oinanleo.immichctrl.m3.data.api.TimeBucketDto
 import com.oinanleo.immichctrl.m3.data.api.TimelineQuery
 import com.oinanleo.immichctrl.m3.data.api.parseDurationMs
@@ -75,7 +76,7 @@ class SyncDb private constructor(
             "CREATE TABLE assets (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, file_name TEXT, thumbhash TEXT, " +
                 "taken_ms INTEGER NOT NULL, local_ms INTEGER NOT NULL, local_day TEXT NOT NULL, month TEXT NOT NULL, " +
                 "is_image INTEGER NOT NULL, duration_ms INTEGER, favorite INTEGER NOT NULL, visibility TEXT NOT NULL, " +
-                "live_id TEXT, stack_id TEXT, width INTEGER, height INTEGER, deleted INTEGER NOT NULL)",
+                "live_id TEXT, stack_id TEXT, width INTEGER, height INTEGER, deleted INTEGER NOT NULL, lat REAL, lon REAL)",
         )
         db.execSQL("CREATE INDEX assets_owner ON assets (owner_id, visibility, month)")
         db.execSQL("CREATE INDEX assets_stack ON assets (stack_id)")
@@ -399,8 +400,58 @@ class SyncDb private constructor(
         out
     }
 
+    /** 把 /map/markers 的经纬度按 id 批量写回 assets 表（地图索引的坐标来源）。 */
+    @Synchronized
+    fun updateMarkers(markers: List<MapMarkerDto>): Unit = guarded { db ->
+        db.beginTransaction()
+        try {
+            val st = db.compileStatement("UPDATE assets SET lat = ?, lon = ? WHERE id = ?")
+            markers.forEach { mk ->
+                st.clearBindings()
+                st.bindDouble(1, mk.lat)
+                st.bindDouble(2, mk.lon)
+                st.bindString(3, mk.id)
+                st.executeUpdateDelete()
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** 可视范围内的照片（轻量数据，含经纬度/时间/类型/thumbhash），按拍摄时间倒序；供地图网格直接用，不逐张请求详情。 */
+    fun mapInBounds(south: Double, north: Double, west: Double, east: Double): List<Asset> = guarded { db ->
+        val sql = "SELECT a.id, a.is_image, a.taken_ms, a.local_ms, a.duration_ms, a.thumbhash, a.lat, a.lon, a.width, a.height " +
+            "FROM assets a WHERE a.deleted = 0 AND a.visibility = 'timeline' AND a.lat IS NOT NULL " +
+            "AND a.lat BETWEEN ? AND ? AND a.lon BETWEEN ? AND ? ORDER BY a.taken_ms DESC"
+        val out = ArrayList<Asset>()
+        db.rawQuery(sql, arrayOf(south.toString(), north.toString(), west.toString(), east.toString())).use { c ->
+            while (c.moveToNext()) {
+                val taken = c.getLong(2)
+                out += Asset(
+                    id = c.getString(0),
+                    isImage = c.getInt(1) == 1,
+                    ratio = 1f,
+                    isFavorite = false,
+                    isTrashed = false,
+                    visibility = "timeline",
+                    durationMs = c.longOrNull(4),
+                    thumbhash = c.getString(5),
+                    takenAtMs = taken,
+                    localOffsetHours = (c.getLong(3) - taken) / 3_600_000.0,
+                    livePhotoVideoId = null,
+                    stackCount = 0,
+                    ownerId = userId,
+                    lat = if (c.isNull(6)) null else c.getDouble(6),
+                    lon = if (c.isNull(7)) null else c.getDouble(7),
+                )
+            }
+        }
+        out
+    }
+
     companion object {
-        private const val VERSION = 1
+        private const val VERSION = 2
         const val COMPLETE = "complete"
         const val AUTH = "auth"
         const val SYNCED_AT = "synced_at"

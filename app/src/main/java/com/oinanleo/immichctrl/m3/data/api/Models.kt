@@ -80,6 +80,9 @@ data class Asset(
     val localId: Long? = null,
     val fileName: String? = null,
     val fileSize: Long? = null,
+    /** 经纬度（地图索引从 /map/markers 合并，null 表示无坐标）。 */
+    val lat: Double? = null,
+    val lon: Double? = null,
 ) {
     val isVideo: Boolean get() = !isImage
     val isRemote: Boolean get() = !isLocalOnly

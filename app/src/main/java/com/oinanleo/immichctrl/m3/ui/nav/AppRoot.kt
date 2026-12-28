@@ -423,7 +423,7 @@ private fun PermanentRailLayout(
     val railState = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded)
     val scope = rememberCoroutineScope()
     val expanded = railState.targetValue == WideNavigationRailValue.Expanded
-    Row(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         WideNavigationRail(
             state = railState,
             modifier = Modifier.fillMaxHeight(),
