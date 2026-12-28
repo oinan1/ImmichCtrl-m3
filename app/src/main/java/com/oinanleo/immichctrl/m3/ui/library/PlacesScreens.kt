@@ -36,6 +36,15 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.LaunchedEffect
@@ -235,28 +244,46 @@ fun MapScreen() {
     var visibleIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var visibleAssets by remember { mutableStateOf<List<Asset>>(emptyList()) }
     var loadingVisible by remember { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var loadedCount by remember { mutableIntStateOf(0) }
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var panel by remember { mutableStateOf(MapPanel.Collapsed) }
     val sel = remember { Selection() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(visibleIds) {
-        if (visibleIds.isEmpty()) { visibleAssets = emptyList(); return@LaunchedEffect }
+        if (visibleIds.isEmpty()) { visibleAssets = emptyList(); loadedCount = 0; return@LaunchedEffect }
         loadingVisible = true
-        val t0 = System.currentTimeMillis()
-        // 过渡期分页：只请求前 200 条详情(避免全国视野逐张请求几万张)；数量仍用 visibleIds.size 全量。
+        // 分页：先加载前 200 条，滚到底部时 loadMore 再加载下一批。
         val page = visibleIds.take(200)
-        android.util.Log.d("PhotoMap", "[BATCH] start total=" + visibleIds.size + " page=" + page.size)
+        loadedCount = page.size
         try {
-            val got = c.api.batchAssets(page).sortedByDescending { it.takenAtMs }
-            android.util.Log.d("PhotoMap", "[BATCH] done count=" + got.size + " cost=" + (System.currentTimeMillis() - t0) + "ms")
-            visibleAssets = got
+            visibleAssets = c.api.batchAssets(page).sortedByDescending { it.takenAtMs }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             android.util.Log.w("PhotoMap", "[BATCH] 请求失败: " + e.message)
-            // 保留旧内容，不清空白屏
         } finally {
             loadingVisible = false
+        }
+    }
+
+    fun loadMore() {
+        if (loadingMore || loadingVisible || loadedCount >= visibleIds.size) return
+        scope.launch {
+            loadingMore = true
+            val page = visibleIds.drop(loadedCount).take(200)
+            loadedCount += page.size
+            try {
+                val more = c.api.batchAssets(page)
+                visibleAssets = (visibleAssets + more).distinctBy { it.id }.sortedByDescending { it.takenAtMs }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("PhotoMap", "[BATCH] 加载更多失败: " + e.message)
+            } finally {
+                loadingMore = false
+            }
         }
     }
 
@@ -316,7 +343,9 @@ fun MapScreen() {
             assets = visibleAssets,
             total = visibleIds.size,
             loading = loadingVisible,
+            loadingMore = loadingMore,
             selection = sel,
+            onLoadMore = ::loadMore,
             onOpen = ::openAsset,
             onPanelChange = { panel = it },
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -488,7 +517,9 @@ private fun MapBottomPanel(
     assets: List<Asset>,
     total: Int,
     loading: Boolean,
+    loadingMore: Boolean,
     selection: Selection,
+    onLoadMore: () -> Unit,
     onOpen: (Asset) -> Unit,
     onPanelChange: (MapPanel) -> Unit,
     modifier: Modifier = Modifier,
@@ -558,7 +589,7 @@ private fun MapBottomPanel(
                 Text(countLabel(0, R.plurals.count_photos), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.photos_show_up_here_once_they_have_a), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
-            else -> MapPhotoGrid(assets, selection, onOpen)
+            else -> MapPhotoGrid(assets, selection, loadingMore, onLoadMore, onOpen)
         }
     }
 }
@@ -583,12 +614,30 @@ private fun MapGridPlaceholder() {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MapPhotoGrid(assets: List<Asset>, selection: Selection, onOpen: (Asset) -> Unit) {
+private fun MapPhotoGrid(
+    assets: List<Asset>,
+    selection: Selection,
+    loadingMore: Boolean,
+    onLoadMore: () -> Unit,
+    onOpen: (Asset) -> Unit,
+) {
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val today = LocalDate.now()
     val cellBounds = LocalCellBounds.current
     val viewerController = LocalViewerController.current
+    val gridState = rememberLazyGridState()
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val info = gridState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            last != null && info.totalItemsCount > 0 && last.index >= info.totalItemsCount - 4
+        }
+    }
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) currentOnLoadMore()
+    }
     val groups = remember(assets, todayLabel, yesterdayLabel) {
         assets.groupBy { a ->
             val d = a.localDateTime.toLocalDate()
@@ -599,13 +648,15 @@ private fun MapPhotoGrid(assets: List<Asset>, selection: Selection, onOpen: (Ass
             }
         }
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(4),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
         groups.forEach { (label, list) ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
@@ -652,6 +703,55 @@ private fun MapPhotoGrid(assets: List<Asset>, selection: Selection, onOpen: (Ass
                 }
             }
         }
+            if (loadingMore) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        MapGridScroller(gridState)
+    }
+}
+
+@Composable
+private fun MapGridScroller(state: LazyGridState) {
+    val info = state.layoutInfo
+    val total = info.totalItemsCount
+    if (total <= 1) return
+    val first = info.visibleItemsInfo.firstOrNull()?.index ?: 0
+    val scope = rememberCoroutineScope()
+    var trackH by remember { mutableIntStateOf(0) }
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(20.dp)
+            .onSizeChanged { trackH = it.height }
+            .pointerInput(total, trackH) {
+                detectVerticalDragGestures { change, _ ->
+                    change.consume()
+                    if (trackH <= 0) return@detectVerticalDragGestures
+                    val p = (change.position.y / trackH).coerceIn(0f, 1f)
+                    val target = (p * total).toInt().coerceIn(0, total - 1)
+                    scope.launch { state.scrollToItem(target) }
+                }
+            },
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
+        val thumbH = 40.dp
+        val density = LocalDensity.current
+        val maxOff = (trackH - with(density) { thumbH.toPx() }).coerceAtLeast(0f)
+        val progress = first.toFloat() / total
+        Box(
+            Modifier
+                .width(10.dp)
+                .height(thumbH)
+                .offset(y = with(density) { (maxOff * progress).toDp() })
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
     }
 }
 
