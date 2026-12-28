@@ -159,6 +159,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.LaunchedEffect
@@ -423,10 +424,10 @@ private fun PermanentRailLayout(
     val railState = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded)
     val scope = rememberCoroutineScope()
     val expanded = railState.targetValue == WideNavigationRailValue.Expanded
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxSize()) {
         WideNavigationRail(
             state = railState,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight().widthIn(min = 120.dp),
             header = {
                 CtrlSquareButton(
                     if (expanded) Icons.AutoMirrored.Outlined.MenuOpen else Icons.Outlined.Menu,
