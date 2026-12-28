@@ -396,18 +396,21 @@ private fun MapLibreView(
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        // 不手动调 onStart/onResume：addObserver 会立即同步回调当前生命周期状态，再手动调就是 double call。
         onDispose {
             disposed.set(true)
             lifecycle.removeObserver(observer)
-            android.util.Log.d("PhotoMap", "[T] MapView onPause/onStop/onDestroy")
-            mapView.onPause()
-            mapView.onStop()
-            mapView.onDestroy()
+            // 正常销毁走 observer 的 ON_DESTROY；只有 lifecycle 还没到 DESTROYED 就 onDispose 时，才手动清理一次。
+            if (lifecycle.currentState != Lifecycle.State.DESTROYED) {
+                android.util.Log.d("PhotoMap", "[T] MapView manual onPause/onStop/onDestroy")
+                mapView.onPause()
+                mapView.onStop()
+                mapView.onDestroy()
+            }
         }
     }
 
@@ -713,12 +716,12 @@ private fun MapPhotoGrid(
                 }
             }
         }
-        MapGridScroller(gridState)
+        MapGridScroller(gridState, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 @Composable
-private fun MapGridScroller(state: LazyGridState) {
+private fun MapGridScroller(state: LazyGridState, modifier: Modifier = Modifier) {
     val info = state.layoutInfo
     val total = info.totalItemsCount
     if (total <= 1) return
@@ -726,7 +729,7 @@ private fun MapGridScroller(state: LazyGridState) {
     val scope = rememberCoroutineScope()
     var trackH by remember { mutableIntStateOf(0) }
     Box(
-        Modifier
+        modifier
             .fillMaxHeight()
             .width(20.dp)
             .onSizeChanged { trackH = it.height }
