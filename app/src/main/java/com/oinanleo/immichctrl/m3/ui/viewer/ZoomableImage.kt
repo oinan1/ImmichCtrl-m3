@@ -56,6 +56,8 @@ fun ZoomableImage(
     onSwipeUp: () -> Unit,
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    isCurrent: Boolean = true,
+    onPage: (Int) -> Unit = {},
 ) {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
@@ -71,8 +73,26 @@ fun ZoomableImage(
     val dismiss by rememberUpdatedState(onDismiss)
     val swipeUp by rememberUpdatedState(onSwipeUp)
 
+    var pull by remember { mutableFloatStateOf(0f) }   // 超出边缘的原始距离
+    var settle by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val page by rememberUpdatedState(onPage)
+    val flingPx = with(density) { 800.dp.toPx() }
+    val resistance = 0.55f
+    val minPageScale = 0.9f
+    val threshold = 0.25f
+
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) { settle?.cancel(); scale = 1f; offset = Offset.Zero; pull = 0f }
+    }
+
+    fun damped(x: Float): Float {
+        val w = size.width.toFloat()
+        if (w == 0f) return 0f
+        return kotlin.math.sign(x) * w * (1f - 1f / (abs(x) * resistance / w + 1f))
+    }
+
     LaunchedEffect(scale > 1.01f) { onZoom(scale > 1.01f) }
-    LaunchedEffect(scale) { if (scale > 1.6f && loadOriginal) wantOriginal = true }
+    LaunchedEffect(scale) { if (scale > 1.6f) wantOriginal = true }
 
     fun clamp(o: Offset, s: Float): Offset {
         val maxX = (size.width * (s - 1f)) / 2f
@@ -123,6 +143,10 @@ fun ZoomableImage(
             .pointerInput(asset.id) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    settle?.cancel()
+                    var multi = false
+                    val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
                     var vertical = false
                     var total = Offset.Zero
                     do {
@@ -134,7 +158,16 @@ fun ZoomableImage(
                             val centroid = ev.calculateCentroid(useCurrent = true)
                             val target = (scale * zoom).coerceIn(1f, 8f)
                             if (centroid != Offset.Unspecified) zoomTo(target, centroid)
-                            offset = clamp(offset + pan, scale)
+                            ev.changes.firstOrNull { it.id == down.id }?.let { tracker.addPosition(it.uptimeMillis, it.position) }
+                            if (pointers >= 2) { multi = true; pull = 0f }
+                            var dx = pan.x
+                            if (pull != 0f) {
+                                val next = pull + dx
+                                if (next * pull > 0f) { pull = next; dx = 0f } else { dx = next; pull = 0f }
+                            }
+                            val wanted = offset.x + dx
+                            offset = clamp(Offset(wanted, offset.y + pan.y), scale)
+                            if (!multi && abs(pan.x) > abs(pan.y)) pull += wanted - offset.x
                             if (scale <= 1.01f) {
                                 scale = 1f
                                 offset = Offset.Zero
@@ -151,6 +184,14 @@ fun ZoomableImage(
                             }
                         }
                     } while (ev.changes.any { it.pressed })
+                    if (pull != 0f) {
+                        val vx = tracker.calculateVelocity().x
+                        val go = !multi && (abs(pull) > size.width * threshold || (abs(vx) > flingPx && vx * pull > 0f))
+                        if (go) page(if (pull < 0f) 1 else -1)
+                        settle = scope.launch {
+                            androidx.compose.animation.core.animate(pull, 0f, animationSpec = spring()) { v, _ -> pull = v }
+                        }
+                    }
                     if (vertical) {
                         val dy = dismissY.value
                         when {
@@ -165,9 +206,11 @@ fun ZoomableImage(
                 }
             }
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
+                val progress = if (size.width > 0) (abs(damped(pull)) / (size.width * 0.3f)).coerceIn(0f, 1f) else 0f
+                val pageScale = 1f - (1f - minPageScale) * progress
+                scaleX = scale * pageScale
+                scaleY = scale * pageScale
+                translationX = offset.x + damped(pull)
                 translationY = offset.y + dismissY.value
                 val fade = (abs(dismissY.value) / (dismissPx * 3)).coerceIn(0f, 0.5f)
                 alpha = 1f - fade
@@ -190,12 +233,23 @@ fun ZoomableImage(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit,
         )
-        if (wantOriginal && localFile == null) {
+        if (wantOriginal && (localFile != null || loadOriginal)) {
+            val ctx = LocalContext.current
+            val data = localFile ?: c.api.originalUrl(asset.id)
+            val request = remember(data, isPrivate) {
+                coil3.request.ImageRequest.Builder(ctx)
+                    .data(data)
+                    .size(coil3.size.Size.ORIGINAL)
+                    .apply { if (isPrivate) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
+                    .build()
+            }
             AsyncImage(
-                model = com.oinanleo.immichctrl.m3.ui.components.privateImageModel(c.api.originalUrl(asset.id), isPrivate),
+                model = request,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
+                onSuccess = { android.util.Log.d("HDPhoto", "${it.result.image.width}x${it.result.image.height}") },
+                onError = { android.util.Log.e("HDPhoto", "load failed", it.result.throwable) },
             )
         }
     }

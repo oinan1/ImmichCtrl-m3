@@ -232,6 +232,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
     val fallback = Sources[sourceKey] == null
     val initial = remember { if (fallback) 0 else source.indexOf(startId).takeIf { it >= 0 } ?: startIndex }
     val pager = rememberPagerState(initialPage = initial) { source.total }
+    val pageScope = rememberCoroutineScope()
     val shareFlow = remember { ShareFlow() }
     // The player of the video on screen, for the seekbar above the island.
     var videoPlayer by remember { mutableStateOf<androidx.media3.common.Player?>(null) }
@@ -495,6 +496,11 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                             onDismiss = { dismiss() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
+                            isCurrent = pager.settledPage == page,
+                            onPage = { dir ->
+                                val target = page + dir
+                                if (target in 0 until source.total) pageScope.launch { pager.animateScrollToPage(target) }
+                            },
                             modifier = if (animatedScope != null && sharedScope != null && !SHARED_DISABLED) {
                                 with(sharedScope) {
                                     Modifier.sharedElement(
