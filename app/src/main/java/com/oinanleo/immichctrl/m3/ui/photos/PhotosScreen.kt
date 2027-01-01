@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -224,6 +225,7 @@ fun PhotosScreen() {
                 .then(if (topBarMeasured) Modifier.height(with(density) { visibleHeightPx.toDp() }) else Modifier)
                 .clipToBounds()
                 .background(pageBg)
+                .pointerInput(Unit) { detectTapGestures { } }
                 .statusBarsPadding(),
         ) {
             Column(
@@ -309,7 +311,8 @@ fun PhotosScreen() {
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(top = with(density) { maxOf(visibleHeightPx, statusBarPx).toDp() } + 8.dp),
+                .padding(top = with(density) { maxOf(visibleHeightPx, statusBarPx).toDp() } + 8.dp)
+                .pointerInput(Unit) { detectTapGestures { } },
         ) {
             currentSection?.let { sec ->
                 DateLocationPill(

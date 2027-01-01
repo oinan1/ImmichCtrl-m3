@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlColors
 import com.oinanleo.immichctrl.m3.ui.theme.CtrlShapes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +96,7 @@ fun ScreenTopBar(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding()
             .padding(start = Gutter, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .heightIn(min = 48.dp),
