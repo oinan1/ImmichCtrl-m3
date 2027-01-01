@@ -499,6 +499,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String, onDismiss:
                             loop = settings.loopVideos,
                             showControls = chrome,
                             onPlayer = { p, on -> if (on) videoPlayer = p else if (videoPlayer === p) videoPlayer = null },
+                            poster = {
+                                AssetThumb(a, Modifier.fillMaxSize(), size = "preview", contentScale = ContentScale.Fit, background = Color.Black)
+                            },
                         )
                     }
                     }

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,9 @@ import androidx.compose.foundation.layout.Row
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -40,6 +45,8 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.oinanleo.immichctrl.m3.container
 import androidx.compose.ui.res.stringResource
+import android.util.Log
+import androidx.compose.ui.graphics.Color
 import com.oinanleo.immichctrl.m3.R
 
 /**
@@ -64,9 +71,13 @@ fun VideoPlayer(
      * ones: called with (player, true) while this page is the one on screen, (player, false) when not.
      */
     onPlayer: ((Player, Boolean) -> Unit)? = null,
+    /** 首帧渲染出来前盖在视频上的封面缩略图。 */
+    poster: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = context.container
+    val url = if (isUri) videoAssetId else c.api.videoUrl(videoAssetId)
+    Log.d("VideoPlayer", "video url=$url (isUri=$isUri)")
     val player = remember(videoAssetId) {
         ExoPlayer.Builder(context)
             // Server videos go through the app's HTTP client (credentials); phone and offline files are read directly.
@@ -75,17 +86,34 @@ fun VideoPlayer(
             .setUsePlatformDiagnostics(false)
             .build()
             .apply {
-                setMediaItem(MediaItem.fromUri(if (isUri) videoAssetId else c.api.videoUrl(videoAssetId)))
+                setMediaItem(MediaItem.fromUri(url))
                 prepare()
             }
     }
     val ended by rememberUpdatedState(onEnded)
     var buffering by remember { mutableStateOf(false) }
+    var error by remember(videoAssetId) { mutableStateOf<String?>(null) }
+    var ready by remember(videoAssetId) { mutableStateOf(false) }
+    fun retry() {
+        error = null
+        ready = false
+        player.stop()
+        player.prepare()
+    }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
+                Log.d("VideoPlayer", "state=$state url=$url")
                 if (state == Player.STATE_ENDED) ended?.invoke()
                 buffering = state == Player.STATE_BUFFERING
+            }
+            override fun onPlayerError(e: PlaybackException) {
+                Log.e("VideoPlayer", "error=${e.errorCodeName} msg=${e.message} url=$url", e)
+                error = e.message ?: e.errorCodeName
+            }
+            override fun onRenderedFirstFrame() {
+                Log.d("VideoPlayer", "first frame rendered url=$url")
+                ready = true
             }
         }
         player.addListener(listener)
@@ -130,8 +158,25 @@ fun VideoPlayer(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        if (buffering) {
+        // 首帧渲染出来前显示封面缩略图
+        if (!ready && error == null && poster != null) {
+            poster()
+        }
+        if (buffering && error == null) {
             CircularWavyProgressIndicator(Modifier.align(Alignment.Center))
+        }
+        // 失败：显示原因 + 重试按钮
+        if (error != null) {
+            Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(error ?: "", color = Color.White)
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { retry() }) {
+                    Text(stringResource(R.string.retry))
+                }
+            }
         }
     }
 }
